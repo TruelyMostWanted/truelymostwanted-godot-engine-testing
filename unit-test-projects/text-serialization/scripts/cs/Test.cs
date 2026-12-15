@@ -25,13 +25,12 @@ public partial class Test : FeatureTest
     private const string SwordIni = "[root]\n$type=\"Item\"\n$format_version=1\nname=\"Sword\"\ncount=1\nweight=0.5\nrarity=\"Epic\"\noffset=Vector2(0.5, -2)\ncode=\"007\"\n";
     private const string SwordXml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<resource type=\"Item\" format_version=\"1\">\n  <name>Sword</name>\n  <count>1</count>\n  <weight>0.5</weight>\n  <rarity>Epic</rarity>\n  <offset kind=\"array\">0.5, -2.0</offset>\n  <code kind=\"string\">007</code>\n</resource>\n";
     private const string SwordToml = "\"$type\" = \"Item\"\n\"$format_version\" = 1\nname = \"Sword\"\ncount = 1\nweight = 0.5\nrarity = \"Epic\"\noffset = [0.5, -2.0]\ncode = \"007\"\n";
-    private const string SwordYaml = "$type: Item\n$format_version: 1\nname: Sword\ncount: 1\nweight: 0.5\nrarity: Epic\noffset: [0.5, -2.0]\ncode: \"007\"\n";
     private const string TableCsv = "name,count,weight,rarity,offset,code\nSword,1,0.5,Epic,\"0.5, -2.0\",007\nPotion,3,0.5,Common,\"0.0, 0.0\",\n";
 
     private static readonly ResourceTextSerializer.Format[] ResourceFormats =
     [
         ResourceTextSerializer.Format.Json, ResourceTextSerializer.Format.Ini, ResourceTextSerializer.Format.Xml,
-        ResourceTextSerializer.Format.Toml, ResourceTextSerializer.Format.Yaml,
+        ResourceTextSerializer.Format.Toml,
     ];
 
     protected override Task RunTests()
@@ -124,20 +123,17 @@ public partial class Test : FeatureTest
     private void TestFormats()
     {
         int[] formats = ResourceTextSerializer.GetAvailableFormats();
-        Expect(formats.SequenceEqual([0, 1, 2, 3, 4, 5]), "GetAvailableFormats() lists all six formats");
+        Expect(formats.SequenceEqual([0, 1, 2, 3, 4]), "GetAvailableFormats() lists all five formats");
         Expect(ResourceTextSerializer.IsFormatAvailable(ResourceTextSerializer.Format.Toml), "IsFormatAvailable(Toml)");
-        Expect(ResourceTextSerializer.IsFormatAvailable(ResourceTextSerializer.Format.Yaml), "IsFormatAvailable(Yaml)");
         Expect(!ResourceTextSerializer.IsFormatAvailable(ResourceTextSerializer.Format.Max), "IsFormatAvailable(Max) is false");
         ExpectEqual(ResourceTextSerializer.GetFormatExtension(ResourceTextSerializer.Format.Json), "json", "GetFormatExtension(Json)");
         ExpectEqual(ResourceTextSerializer.GetFormatExtension(ResourceTextSerializer.Format.Ini), "ini", "GetFormatExtension(Ini)");
         ExpectEqual(ResourceTextSerializer.GetFormatExtension(ResourceTextSerializer.Format.Csv), "csv", "GetFormatExtension(Csv)");
         ExpectEqual(ResourceTextSerializer.GetFormatExtension(ResourceTextSerializer.Format.Xml), "xml", "GetFormatExtension(Xml)");
         ExpectEqual(ResourceTextSerializer.GetFormatExtension(ResourceTextSerializer.Format.Toml), "toml", "GetFormatExtension(Toml)");
-        ExpectEqual(ResourceTextSerializer.GetFormatExtension(ResourceTextSerializer.Format.Yaml), "yaml", "GetFormatExtension(Yaml)");
-        ExpectEqual(ResourceTextSerializer.GetFormatFromExtension(".YML"), ResourceTextSerializer.Format.Yaml, "GetFormatFromExtension(\".YML\") ignores case and dot");
         ExpectEqual(ResourceTextSerializer.GetFormatFromExtension("ini"), ResourceTextSerializer.Format.Ini, "GetFormatFromExtension(\"ini\")");
         ExpectEqual(ResourceTextSerializer.GetFormatFromExtension("tres"), ResourceTextSerializer.Format.Max, "GetFormatFromExtension() of an unknown extension is Max");
-        ExpectEqual((int)ResourceTextSerializer.Format.Max, 6, "Format.Max is 6");
+        ExpectEqual((int)ResourceTextSerializer.Format.Max, 5, "Format.Max is 5");
         ExpectEqual(ResourceTextSerializer.TextLayoutVersion, 1, "TextLayoutVersion is 1");
     }
 
@@ -148,7 +144,6 @@ public partial class Test : FeatureTest
         ExpectEqual(ResourceTextSerializer.Serialize(sword, ResourceTextSerializer.Format.Ini, MetaOptions()), SwordIni, "INI text of the sword");
         ExpectEqual(ResourceTextSerializer.Serialize(sword, ResourceTextSerializer.Format.Xml, MetaOptions()), SwordXml, "XML text of the sword");
         ExpectEqual(ResourceTextSerializer.Serialize(sword, ResourceTextSerializer.Format.Toml, MetaOptions()), SwordToml, "TOML text of the sword");
-        ExpectEqual(ResourceTextSerializer.Serialize(sword, ResourceTextSerializer.Format.Yaml, MetaOptions()), SwordYaml, "YAML text of the sword");
         Resource potion = New("item.gd");
         potion.Set("name", "Potion");
         potion.Set("count", 3);
@@ -162,7 +157,7 @@ public partial class Test : FeatureTest
     private void TestFiles()
     {
         Resource inventory = MakeInventory();
-        foreach (string extension in new[] { "json", "ini", "xml", "toml", "yaml", "yml" })
+        foreach (string extension in new[] { "json", "ini", "xml", "toml" })
         {
             string path = Root + "inventory." + extension;
             ResourceTextSerializer.Format format = ResourceTextSerializer.GetFormatFromExtension(extension);
@@ -190,7 +185,7 @@ public partial class Test : FeatureTest
         Resource inventory = New("inventory.gd");
         inventory.Set("notes", new Dictionary { ["lives"] = 3, ["ratio"] = 1.0, ["empty"] = new Dictionary(), ["none"] = default });
         inventory.Set("anything", new Array { 1, 2.5, "3", true, default });
-        foreach (ResourceTextSerializer.Format format in new[] { ResourceTextSerializer.Format.Xml, ResourceTextSerializer.Format.Yaml })
+        foreach (ResourceTextSerializer.Format format in new[] { ResourceTextSerializer.Format.Xml })
         {
             string label = ResourceTextSerializer.GetFormatExtension(format);
             string text = ResourceTextSerializer.Serialize(inventory, format);

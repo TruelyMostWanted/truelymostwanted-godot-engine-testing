@@ -13,7 +13,6 @@ const SWORD_JSON_COMPACT := "{\"$format_version\":1,\"$type\":\"Item\",\"code\":
 const SWORD_INI := "[root]\n$type=\"Item\"\n$format_version=1\nname=\"Sword\"\ncount=1\nweight=0.5\nrarity=\"Epic\"\noffset=Vector2(0.5, -2)\ncode=\"007\"\n"
 const SWORD_XML := "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<resource type=\"Item\" format_version=\"1\">\n  <name>Sword</name>\n  <count>1</count>\n  <weight>0.5</weight>\n  <rarity>Epic</rarity>\n  <offset kind=\"array\">0.5, -2.0</offset>\n  <code kind=\"string\">007</code>\n</resource>\n"
 const SWORD_TOML := "\"$type\" = \"Item\"\n\"$format_version\" = 1\nname = \"Sword\"\ncount = 1\nweight = 0.5\nrarity = \"Epic\"\noffset = [0.5, -2.0]\ncode = \"007\"\n"
-const SWORD_YAML := "$type: Item\n$format_version: 1\nname: Sword\ncount: 1\nweight: 0.5\nrarity: Epic\noffset: [0.5, -2.0]\ncode: \"007\"\n"
 const TABLE_CSV := "name,count,weight,rarity,offset,code\nSword,1,0.5,Epic,\"0.5, -2.0\",007\nPotion,3,0.5,Common,\"0.0, 0.0\",\n"
 
 
@@ -82,20 +81,17 @@ func _expect_inventory(loaded: Resource, label: String) -> void:
 
 func _test_formats() -> void:
 	var formats: PackedInt32Array = ResourceTextSerializer.get_available_formats()
-	expect_equal(formats, PackedInt32Array([0, 1, 2, 3, 4, 5]), "get_available_formats() lists all six formats")
+	expect_equal(formats, PackedInt32Array([0, 1, 2, 3, 4]), "get_available_formats() lists all five formats")
 	expect(ResourceTextSerializer.is_format_available(ResourceTextSerializer.FORMAT_TOML), "is_format_available(FORMAT_TOML)")
-	expect(ResourceTextSerializer.is_format_available(ResourceTextSerializer.FORMAT_YAML), "is_format_available(FORMAT_YAML)")
 	expect(not ResourceTextSerializer.is_format_available(ResourceTextSerializer.FORMAT_MAX), "is_format_available(FORMAT_MAX) is false")
 	expect_equal(ResourceTextSerializer.get_format_extension(ResourceTextSerializer.FORMAT_JSON), "json", "get_format_extension(FORMAT_JSON)")
 	expect_equal(ResourceTextSerializer.get_format_extension(ResourceTextSerializer.FORMAT_INI), "ini", "get_format_extension(FORMAT_INI)")
 	expect_equal(ResourceTextSerializer.get_format_extension(ResourceTextSerializer.FORMAT_CSV), "csv", "get_format_extension(FORMAT_CSV)")
 	expect_equal(ResourceTextSerializer.get_format_extension(ResourceTextSerializer.FORMAT_XML), "xml", "get_format_extension(FORMAT_XML)")
 	expect_equal(ResourceTextSerializer.get_format_extension(ResourceTextSerializer.FORMAT_TOML), "toml", "get_format_extension(FORMAT_TOML)")
-	expect_equal(ResourceTextSerializer.get_format_extension(ResourceTextSerializer.FORMAT_YAML), "yaml", "get_format_extension(FORMAT_YAML)")
-	expect_equal(ResourceTextSerializer.get_format_from_extension(".YML"), ResourceTextSerializer.FORMAT_YAML, "get_format_from_extension(\".YML\") ignores case and dot")
 	expect_equal(ResourceTextSerializer.get_format_from_extension("ini"), ResourceTextSerializer.FORMAT_INI, "get_format_from_extension(\"ini\")")
 	expect_equal(ResourceTextSerializer.get_format_from_extension("tres"), ResourceTextSerializer.FORMAT_MAX, "get_format_from_extension() of an unknown extension is FORMAT_MAX")
-	expect_equal(ResourceTextSerializer.FORMAT_MAX, 6, "FORMAT_MAX is 6")
+	expect_equal(ResourceTextSerializer.FORMAT_MAX, 5, "FORMAT_MAX is 5")
 	expect_equal(ResourceTextSerializer.TEXT_LAYOUT_VERSION, 1, "TEXT_LAYOUT_VERSION is 1")
 
 
@@ -105,7 +101,6 @@ func _test_compare_formats() -> void:
 	expect_equal(ResourceTextSerializer.serialize(sword, ResourceTextSerializer.FORMAT_INI, _with_metadata()), SWORD_INI, "INI text of the sword")
 	expect_equal(ResourceTextSerializer.serialize(sword, ResourceTextSerializer.FORMAT_XML, _with_metadata()), SWORD_XML, "XML text of the sword")
 	expect_equal(ResourceTextSerializer.serialize(sword, ResourceTextSerializer.FORMAT_TOML, _with_metadata()), SWORD_TOML, "TOML text of the sword")
-	expect_equal(ResourceTextSerializer.serialize(sword, ResourceTextSerializer.FORMAT_YAML, _with_metadata()), SWORD_YAML, "YAML text of the sword")
 	var potion := Item.new()
 	potion.name = "Potion"
 	potion.count = 3
@@ -116,7 +111,7 @@ func _test_compare_formats() -> void:
 
 func _test_files() -> void:
 	var inventory := _make_inventory()
-	for extension: String in ["json", "ini", "xml", "toml", "yaml", "yml"]:
+	for extension: String in ["json", "ini", "xml", "toml"]:
 		var path := ROOT + "inventory." + extension
 		var format: int = ResourceTextSerializer.get_format_from_extension(extension)
 		expect_equal(ResourceSaver.save(inventory, path), OK, ".%s: ResourceSaver.save()" % extension)
@@ -128,7 +123,7 @@ func _test_files() -> void:
 
 func _test_round_trip() -> void:
 	var inventory := _make_inventory()
-	for format: int in [ResourceTextSerializer.FORMAT_JSON, ResourceTextSerializer.FORMAT_INI, ResourceTextSerializer.FORMAT_XML, ResourceTextSerializer.FORMAT_TOML, ResourceTextSerializer.FORMAT_YAML]:
+	for format: int in [ResourceTextSerializer.FORMAT_JSON, ResourceTextSerializer.FORMAT_INI, ResourceTextSerializer.FORMAT_XML, ResourceTextSerializer.FORMAT_TOML]:
 		var text: String = ResourceTextSerializer.serialize(inventory, format)
 		var copy: Resource = ResourceTextSerializer.deserialize(text, format, &"Inventory")
 		_expect_inventory(copy, "deserialize(%s)" % ResourceTextSerializer.get_format_extension(format))
@@ -138,7 +133,7 @@ func _test_variant_values() -> void:
 	var inventory := Inventory.new()
 	inventory.notes = { "lives": 3, "ratio": 1.0, "empty": {}, "none": null }
 	inventory.anything = [1, 2.5, "3", true, null]
-	for format: int in [ResourceTextSerializer.FORMAT_XML, ResourceTextSerializer.FORMAT_YAML]:
+	for format: int in [ResourceTextSerializer.FORMAT_XML]:
 		var label: String = ResourceTextSerializer.get_format_extension(format)
 		var text: String = ResourceTextSerializer.serialize(inventory, format)
 		var copy := ResourceTextSerializer.deserialize(text, format, &"Inventory") as Inventory
@@ -172,7 +167,7 @@ func _with_metadata() -> SerializerOptions:
 func _test_type_hint() -> void:
 	var options := SerializerOptions.new()
 	options.include_metadata = false
-	for format: int in [ResourceTextSerializer.FORMAT_JSON, ResourceTextSerializer.FORMAT_INI, ResourceTextSerializer.FORMAT_XML, ResourceTextSerializer.FORMAT_TOML, ResourceTextSerializer.FORMAT_YAML]:
+	for format: int in [ResourceTextSerializer.FORMAT_JSON, ResourceTextSerializer.FORMAT_INI, ResourceTextSerializer.FORMAT_XML, ResourceTextSerializer.FORMAT_TOML]:
 		var label: String = ResourceTextSerializer.get_format_extension(format)
 		var text: String = ResourceTextSerializer.serialize(_make_sword(), format, options)
 		expect(not text.contains("Item"), "%s: include_metadata = false writes no marker" % label)
