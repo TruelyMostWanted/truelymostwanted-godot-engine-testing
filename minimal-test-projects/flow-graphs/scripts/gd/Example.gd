@@ -55,11 +55,8 @@ func _ready() -> void:
 	# Save, load and copy (user:// instead of res://graphs/)
 	ResourceSaver.save(graph, "user://intro.tres")
 	var loaded := load("user://intro.tres") as FlowGraph
-	var json: String = ResourceTextSerializer.serialize(graph, ResourceTextSerializer.FORMAT_JSON)
-	var from_json := ResourceTextSerializer.deserialize(json, ResourceTextSerializer.FORMAT_JSON, &"FlowGraph") as FlowGraph
 	var copy: FlowGraph = graph.duplicate(true)
 	print("Nodes loaded: ", loaded.get_node_ids().size())
-	print("Nodes from JSON: ", from_json.get_node_ids().size())
 	print("Nodes of the copy: ", copy.get_node_ids().size())
 
 	get_tree().quit()

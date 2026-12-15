@@ -32,10 +32,6 @@ public partial class Example : Node
             GD.Print($"Line {mermaid.GetErrorLine()}: {mermaid.GetErrorMessage()}");
         }
 
-        // JSON, YAML and TOML
-        string yaml = ResourceTextSerializer.Serialize(graph, ResourceTextSerializer.Format.Yaml);
-        var yamlCopy = ResourceTextSerializer.Deserialize(yaml, ResourceTextSerializer.Format.Yaml, "FlowGraph") as FlowGraph;
-        GD.Print("YAML copy has nodes: ", string.Join(", ", yamlCopy.GetNodeIds()));
 
         GetTree().Quit();
     }
