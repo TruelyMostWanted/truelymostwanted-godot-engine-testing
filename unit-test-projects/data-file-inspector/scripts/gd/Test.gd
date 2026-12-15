@@ -6,12 +6,6 @@ extends FeatureTest
 const UNITS := "res://resources/units.csv"
 const UNITS_SCHEMA := "res://resources/units_schema.tres"
 const BROKEN := "res://resources/broken.json"
-# The output of the wiki section "A data check before the game starts".
-const ISSUES := [
-	"row 3, column 1: \"class\": \"unknown\" is not one of: warrior,ranger,caster.",
-	"row 3, column 2: \"hp\": 500 is outside the range 1.0 to 200.0.",
-	"row 3, column 3: \"ranged\" must be of type bool, not \"maybe\".",
-]
 
 
 func _run_tests() -> void:
@@ -57,19 +51,16 @@ func _test_parse_status() -> void:
 
 
 func _test_schema_status() -> void:
-	var units := CSV.new()
-	units.load(UNITS)
-	var schema := load(UNITS_SCHEMA) as DataTableSchema
-	expect(UNITS.match(schema.file_patterns[0]), "units_schema.tres lists units.csv in file_patterns")
-	var result: DataTableValidation = units.validate(schema)
-	var lines := []
-	for i in result.get_issue_count():
-		lines.append("row %d, column %d: %s" % [result.get_issue_row(i), result.get_issue_column(i), result.get_issue_message(i)])
-	expect_equal(lines, ISSUES, "units.csv: the three issues of the wiki guide")
+	## #879: DataTableSchema and DataTableValidation are gone; the layout types the columns and validate() returns a DataResult.
+	var records: Array = CSVDeserializer.deserialize_from_file(UNITS)
+	var units := DataTable.create_from_records(records)
+	units.layout = load(UNITS_SCHEMA) as DataLayout
+	units.key_column = &"name"
+	var result: DataResult = units.validate()
+	expect(result.is_ok(), "units.csv: the key column name has no empty or repeated key")
 	var enemies := load("res://resources/enemies.json") as JSON
 	var slime: Dictionary = enemies.data["enemies"][0]
 	expect_equal(typeof(slime["hp"]), TYPE_FLOAT, "a JSON number is a float (Slime 12.0)")
-
 
 func _test_tree_types() -> void:
 	var settings := load("res://resources/settings.ini") as INI

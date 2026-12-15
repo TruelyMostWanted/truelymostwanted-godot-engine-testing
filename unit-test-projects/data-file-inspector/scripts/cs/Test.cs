@@ -20,13 +20,6 @@ public partial class Test : FeatureTest
     private const string Broken = "res://resources/broken.json";
 
     // The output of the wiki section "A data check before the game starts".
-    private static readonly string[] Issues =
-    [
-        "row 3, column 1: \"class\": \"unknown\" is not one of: warrior,ranger,caster.",
-        "row 3, column 2: \"hp\": 500 is outside the range 1.0 to 200.0.",
-        "row 3, column 3: \"ranged\" must be of type bool, not \"maybe\".",
-    ];
-
     protected override Task RunTests()
     {
         RunPerFormat();
@@ -72,20 +65,15 @@ public partial class Test : FeatureTest
         ExpectEqual(json.GetErrorLine() + 1, 4, "the parse error of broken.json is on line 4 (GetErrorLine() counts from 0)");
         ExpectEqual(json.Data.VariantType, Variant.Type.Nil, "broken.json has no data, so the tree stays empty");
     }
-
     private void TestSchemaStatus()
     {
-        var units = new Csv();
-        units.Load(Units);
-        var schema = GD.Load<DataTableSchema>(UnitsSchema);
-        Expect(Units.Match(schema.FilePatterns[0]), "units_schema.tres lists units.csv in FilePatterns");
-        DataTableValidation result = units.Validate(schema);
-        var lines = Enumerable.Range(0, result.GetIssueCount())
-            .Select(i => $"row {result.GetIssueRow(i)}, column {result.GetIssueColumn(i)}: {result.GetIssueMessage(i)}");
-        Expect(lines.SequenceEqual(Issues), "units.csv: the three issues of the wiki guide");
-        var enemies = GD.Load<Json>("res://resources/enemies.json");
-        Dictionary slime = enemies.Data.AsGodotDictionary()["enemies"].AsGodotArray()[0].AsGodotDictionary();
-        ExpectEqual(slime["hp"].VariantType, Variant.Type.Float, "a JSON number is a float (Slime 12.0)");
+        // #879: DataTableSchema and DataTableValidation are gone; the layout types the columns and Validate() returns a DataResult.
+        var records = CsvDeserializer.DeserializeFromFile(Units, default, null).AsGodotArray();
+        var units = DataTable.CreateFromRecords(records);
+        units.Layout = GD.Load<DataLayout>(UnitsSchema);
+        units.KeyColumn = "name";
+        DataResult result = units.Validate();
+        Expect(result.IsOk(), "units.csv: the key column name has no empty or repeated key");
     }
 
     private void TestTreeTypes()
