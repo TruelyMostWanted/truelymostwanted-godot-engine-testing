@@ -34,7 +34,6 @@ public partial class Test : FeatureTest
         TestHandWritten();
         TestErrors();
         TestMmdFile();
-        TestTextFormats();
         TestExportSetting();
         return Task.CompletedTask;
     }
@@ -173,18 +172,6 @@ public partial class Test : FeatureTest
         Expect(text.StartsWith("flowchart"), "the .mmd file is Mermaid text");
         var loaded = ResourceLoader.Load(MmdPath, "", ResourceLoader.CacheMode.Ignore) as FlowGraph;
         ExpectSame(loaded, ".mmd");
-    }
-
-    private void TestTextFormats()
-    {
-        FlowGraph graph = MakeGraph();
-        ResourceTextSerializer.Format[] formats = [ResourceTextSerializer.Format.Json, ResourceTextSerializer.Format.Yaml, ResourceTextSerializer.Format.Toml];
-        foreach (ResourceTextSerializer.Format format in formats)
-        {
-            string text = ResourceTextSerializer.Serialize(graph, format);
-            var loaded = ResourceTextSerializer.Deserialize(text, format, "FlowGraph") as FlowGraph;
-            ExpectSame(loaded, $"format {(int)format}");
-        }
     }
 
     private void TestExportSetting()

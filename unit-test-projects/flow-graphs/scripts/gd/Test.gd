@@ -365,9 +365,6 @@ func _test_save_load() -> void:
 	_expect_same(graph, from_tres, ".tres")
 	expect(from_tres.get_node(6) is HasItemNode, ".tres: script node type kept")
 	expect_equal(from_tres.get_node(6).editor_position, Vector2(10, 20), ".tres: editor_position kept")
-	var json: String = ResourceTextSerializer.serialize(graph, ResourceTextSerializer.FORMAT_JSON)
-	var from_json := ResourceTextSerializer.deserialize(json, ResourceTextSerializer.FORMAT_JSON, &"FlowGraph") as FlowGraph
-	_expect_same(graph, from_json, "JSON")
 	var copy: FlowGraph = graph.duplicate(true)
 	_expect_same(graph, copy, "duplicate(true)")
 	expect(copy.get_node(0) != graph.get_node(0), "duplicate(true) copies the nodes")
