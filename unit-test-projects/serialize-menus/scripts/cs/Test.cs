@@ -12,6 +12,7 @@ public partial class Test : FeatureTest
     private const string Dir = "user://serialize_menus_checks";
 
     private GDScript _recordScript;
+    private GDScript _nodeScript;
 
     private sealed record Format(
         string Name,
@@ -24,12 +25,16 @@ public partial class Test : FeatureTest
     protected override Task RunTests()
     {
         _recordScript = GD.Load<GDScript>("res://scripts/gd/Record.gd");
+        _nodeScript = GD.Load<GDScript>("res://scripts/gd/MenuNode.gd");
         DirAccess.MakeDirRecursiveAbsolute(Dir);
         foreach (Format format in Formats())
         {
             TestFormat(format);
         }
         TestNestedDictionary();
+        TestIniDictionaryWithList();
+        TestBinaryLayoutTarget();
+        TestSqliteTarget();
         Cleanup();
         return Task.CompletedTask;
     }
@@ -104,6 +109,130 @@ public partial class Test : FeatureTest
         var list = back["weapons"].AsGodotArray();
         ExpectEqual(list.Count, 2, "nested Dictionary: the list comes back");
         ExpectEqual((string)list[1].AsGodotDictionary()["name"], "axe", "nested Dictionary: the inner value");
+    }
+
+    private static Godot.Collections.Dictionary Weapons()
+    {
+        var weapons = new Godot.Collections.Array
+        {
+            new Godot.Collections.Dictionary { { "id", 1 }, { "name", "bow" } },
+            new Godot.Collections.Dictionary { { "id", 2 }, { "name", "axe" } },
+        };
+        return new Godot.Collections.Dictionary { { "weapons", weapons } };
+    }
+
+    private void TestIniDictionaryWithList()
+    {
+        var value = Weapons();
+        string path = Dir + "/nested.ini";
+        ExpectEqual(IniSerializer.SerializeToFile(path, value), Error.Ok, "INI Dictionary with a list: write");
+        ExpectEqual(Read(path), IniSerializer.Serialize(value), "INI Dictionary with a list: the file equals the Serialize() result");
+        Variant back = IniDeserializer.DeserializeFromFile(path, default);
+        bool hasKey = back.VariantType == Variant.Type.Dictionary && back.AsGodotDictionary().ContainsKey("weapons");
+        Expect(hasKey, "INI Dictionary with a list: the key comes back");
+        if (hasKey)
+        {
+            var list = back.AsGodotDictionary()["weapons"].AsGodotArray();
+            ExpectEqual(list.Count, 2, "INI Dictionary with a list: the list comes back");
+            if (list.Count == 2)
+            {
+                ExpectEqual((string)list[1].AsGodotDictionary()["name"], "axe", "INI Dictionary with a list: the inner value");
+            }
+        }
+    }
+
+    private BinaryLayout MakeBinaryLayout(GDScript script)
+    {
+        var layout = BinaryLayout.CreateFromClass(script);
+        layout.SetTextSize("label", 16);
+        return layout;
+    }
+
+    // S13: Binary Layout as the Serialize As target.
+    private void TestBinaryLayoutTarget()
+    {
+        var layout = MakeBinaryLayout(_recordScript);
+        Variant items = Factory().Call("make_items");
+        string path = Dir + "/records.bin";
+        ExpectEqual(BinaryRecordSerializer.SerializeToFile(path, items, layout), Error.Ok, "Binary Layout: write the array of 3 records");
+        byte[] bytes = FileAccess.GetFileAsBytes(path);
+        ExpectEqual((long)bytes.Length, 3 * layout.GetRecordSize(), "Binary Layout: 3 records of the layout size");
+        ExpectEqual(BinaryRecordSerializer.Serialize(items, layout).Length, bytes.Length, "Binary Layout: the file equals the Serialize() result");
+        Variant back = Factory().Call("make_typed_array");
+        ExpectEqual(BinaryRecordDeserializer.DeserializeFromFileInto(path, back, layout), Error.Ok, "Binary Layout: read the file into a typed array");
+        var list = back.AsGodotArray();
+        ExpectEqual(list.Count, 3, "Binary Layout: all 3 records come back");
+        if (list.Count == 3)
+        {
+            ExpectEqual((long)((GodotObject)list[0]).Get("id") + (long)((GodotObject)list[1]).Get("id") * 10 + (long)((GodotObject)list[2]).Get("id") * 100, 321L, "Binary Layout: the ids");
+            ExpectEqual((string)((GodotObject)list[2]).Get("label"), "item3", "Binary Layout: the label");
+            Expect(Mathf.IsEqualApprox((double)((GodotObject)list[1]).Get("price"), 3.0), "Binary Layout: the price");
+        }
+        var dictLayout = new BinaryLayout();
+        dictLayout.AddField("id", BinaryLayout.FieldKind.Int32);
+        dictLayout.AddField("label", BinaryLayout.FieldKind.Text, 16);
+        dictLayout.AddField("price", BinaryLayout.FieldKind.Float64);
+        var one = new Godot.Collections.Dictionary { { "id", 7 }, { "label", "dict" }, { "price", 2.5 } };
+        var dictResult = BinaryRecordSerializer.TrySerialize(one, dictLayout);
+        Expect(dictResult.IsOk(), $"Binary Layout: a Dictionary is written ({dictResult.GetErrorMessage()})");
+        var node = (Node)_nodeScript.New();
+        var nodeResult = BinaryRecordSerializer.TrySerialize(node, MakeBinaryLayout(_nodeScript));
+        Expect(nodeResult.IsOk(), $"Binary Layout: a node is written ({nodeResult.GetErrorMessage()})");
+        node.Free();
+        var single = (GodotObject)_recordScript.New();
+        var singleResult = BinaryRecordSerializer.TrySerialize(single, layout);
+        Expect(singleResult.IsOk(), $"Binary Layout: a Resource is written ({singleResult.GetErrorMessage()})");
+        var noneResult = BinaryRecordSerializer.TrySerialize(items, null);
+        Expect(!noneResult.IsOk(), "Binary Layout: no layout is an error, not a write");
+    }
+
+    // Q1, Q6, Q7: SQLite as the Serialize As target (Create New Table).
+    private void TestSqliteTarget()
+    {
+        string dbPath = Dir + "/menus.db";
+        var db = new SQLiteDatabase();
+        ExpectEqual(db.Open(dbPath), Error.Ok, "SQLite: open a new database");
+        var options = new SQLiteOptions { Key = "id" };
+        Variant items = Factory().Call("make_items");
+        ExpectEqual(SQLiteSerializer.SerializeToTable(db, "records", items, options), Error.Ok, "SQLite: Create New Table from Array[MenuRecord]");
+        ExpectEqual(db.GetRowCount("records"), 3L, "SQLite: one row per record");
+        var names = new List<string>();
+        foreach (SQLiteColumn column in db.GetColumns("records"))
+        {
+            names.Add(column.Name);
+        }
+        ExpectEqual(string.Join(",", names), "id,label,price", "SQLite: the columns come from the class");
+        Variant back = Factory().Call("make_typed_array");
+        ExpectEqual(SQLiteDeserializer.DeserializeTableInto(db, "records", back, options), Error.Ok, "SQLite: read the table back");
+        var list = back.AsGodotArray();
+        ExpectEqual(list.Count, 3, "SQLite: 3 records come back");
+        if (list.Count == 3)
+        {
+            ExpectEqual((string)((GodotObject)list[2]).Get("label"), "item3", "SQLite: the label");
+        }
+        var single = (GodotObject)_recordScript.New();
+        single.Set("id", 5);
+        ExpectEqual(SQLiteSerializer.SerializeToTable(db, "one_resource", single, options), Error.Ok, "SQLite: a Resource is a one-row table");
+        ExpectEqual(db.GetRowCount("one_resource"), 1L, "SQLite: the Resource row");
+        var dictionaries = new Godot.Collections.Array
+        {
+            new Godot.Collections.Dictionary { { "id", 1 }, { "label", "a" }, { "price", 1.5 } },
+            new Godot.Collections.Dictionary { { "id", 2 }, { "label", "b" }, { "price", 2.5 } },
+        };
+        ExpectEqual(SQLiteSerializer.SerializeToTable(db, "from_dictionaries", dictionaries, options), Error.Ok, "SQLite: an Array of Dictionaries");
+        ExpectEqual(db.GetRowCount("from_dictionaries"), 2L, "SQLite: one row per Dictionary");
+        var node = (Node)_nodeScript.New();
+        ExpectEqual(SQLiteSerializer.SerializeToTable(db, "one_node", node, options), Error.Ok, "SQLite: a node is a one-row table");
+        ExpectEqual(db.GetRowCount("one_node"), 1L, "SQLite: the node row");
+        node.Free();
+        db.Close();
+        ExpectEqual(db.Open(dbPath, SQLiteDatabase.OpenMode.ReadOnly), Error.Ok, "SQLite: open read-only");
+        ExpectEqual(SQLiteSerializer.TrySerializeToTable(db, "late", items, options).GetError(), Error.FileCantWrite, "SQLite: a read-only database is an error");
+        db.Close();
+        ExpectEqual(db.Open(dbPath), Error.Ok, "SQLite: reopen for writing");
+        Expect(!new List<string>(db.GetTableNames()).Contains("late"), "SQLite: the failed write left no table");
+        ExpectEqual(db.GetRowCount("records"), 3L, "SQLite: the failed write left the rows alone");
+        db.Close();
     }
 
     private static void Cleanup()
