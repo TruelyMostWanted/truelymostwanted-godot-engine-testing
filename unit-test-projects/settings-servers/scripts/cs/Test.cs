@@ -256,10 +256,9 @@ public partial class Test : FeatureTest
         Expect(changedText.Contains("Quality"), "a changed value is written");
         Expect(!changedText.Contains("Volume"), "a value equal to the default is not written");
         changed.Free();
-        string[] extensions = ["json", "ini", "csv", "xml", "toml", "yaml"];
-        foreach (SettingsServer.TextFormat format in new[] { SettingsServer.TextFormat.Xml, SettingsServer.TextFormat.Toml, SettingsServer.TextFormat.Yaml })
+        // The enum SettingsServer.TextFormat has no YAML: a path ending in .yaml or .yml is read and written as YAML.
+        foreach (string extension in new[] { "xml", "toml", "yaml" })
         {
-            string extension = extensions[(int)format];
             TestDomain writer = NewDomain("format." + extension);
             writer.SetValue("Quality", 2);
             writer.Apply();

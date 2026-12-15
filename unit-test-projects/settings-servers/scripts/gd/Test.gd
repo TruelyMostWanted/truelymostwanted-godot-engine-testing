@@ -226,9 +226,8 @@ func _test_save_and_load() -> void:
 	expect(changed_text.contains("quality"), "a changed value is written")
 	expect(not changed_text.contains("volume"), "a value equal to the default is not written")
 	changed.free()
-	var extensions: Array[String] = ["json", "ini", "csv", "xml", "toml", "yaml"]
-	for format: int in [SettingsServer.TEXT_FORMAT_XML, SettingsServer.TEXT_FORMAT_TOML, SettingsServer.TEXT_FORMAT_YAML]:
-		var extension: String = extensions[format]
+	# The enum SettingsServer.TextFormat has no YAML: a path ending in .yaml or .yml is read and written as YAML.
+	for extension: String in ["xml", "toml", "yaml"]:
 		var writer := _new_domain("format." + extension)
 		writer.set_value(&"quality", 2)
 		writer.apply()
