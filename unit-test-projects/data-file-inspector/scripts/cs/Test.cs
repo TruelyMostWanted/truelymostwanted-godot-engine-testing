@@ -74,6 +74,9 @@ public partial class Test : FeatureTest
         units.KeyColumn = "name";
         DataResult result = units.Validate();
         Expect(result.IsOk(), "units.csv: the key column name has no empty or repeated key");
+        var enemies = GD.Load<Json>("res://resources/enemies.json");
+        var slime = enemies.Data.AsGodotDictionary()["enemies"].AsGodotArray()[0].AsGodotDictionary();
+        ExpectEqual(slime["hp"].VariantType, Variant.Type.Float, "a JSON number is a float (Slime 12.0)");
     }
 
     private void TestTreeTypes()
