@@ -14,23 +14,23 @@ func _ready() -> void:
 
 
 func _same_data_from_code() -> void:
-	var units := CSV.new()
-	units.load("res://data-file-inspector/resources/units.csv")
-	print("%d rows, %d columns" % [units.get_row_count(), units.get_column_count()])
-	print(units.header)
+	var records: Array = CSVDeserializer.deserialize_from_file("res://data-file-inspector/resources/units.csv")
+	print("%d rows, %d columns" % [records.size(), records[0].size()])
+	print(records[0].keys())
 	var enemies := load("res://data-file-inspector/resources/enemies.json") as JSON
 	print(enemies.data["enemies"].size())
 
 
 func _data_check() -> void:
-	# CSV.new() and load(path) instead of load(): the engine prints a false "Resource file not found" for a Keep File CSV.
-	var units := CSV.new()
-	units.load("res://data-file-inspector/resources/units.csv")
-	var schema := load("res://data-file-inspector/resources/units_schema.tres") as DataTableSchema
-	var result := units.validate(schema)
-	print("%d issues" % result.get_issue_count())
-	for i in result.get_issue_count():
-		print("row %d, column %d: %s" % [result.get_issue_row(i), result.get_issue_column(i), result.get_issue_message(i)])
+	# The layout gives the columns and the value types; validate() checks the key column (name) for empty and repeated keys.
+	var records: Array = CSVDeserializer.deserialize_from_file("res://data-file-inspector/resources/units.csv")
+	var table := DataTable.create_from_records(records)
+	table.layout = load("res://data-file-inspector/resources/units_schema.tres") as DataLayout
+	table.key_column = &"name"
+	var result: DataResult = table.validate()
+	print("%d issues" % result.get_warnings().size())
+	for warning in result.get_warnings():
+		print(warning)
 	var enemies := load("res://data-file-inspector/resources/enemies.json") as JSON
 	for enemy: Dictionary in enemies.data["enemies"]:
 		print(enemy["name"], " ", enemy["hp"])

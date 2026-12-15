@@ -38,7 +38,7 @@ func _ready() -> void:
 	if loaded.load_from_file(DIR + "icons.atlas.json") != OK:
 		return
 	loaded.save_to_file("user://hero.atlas.csv")
-	var ini: String = loaded.to_text(ResourceTextSerializer.FORMAT_INI)
+	var ini: String = loaded.to_text(SpriteSheet.TEXT_FORMAT_INI)
 	print("INI export:\n", ini)
 
 	# Import a TexturePacker sheet

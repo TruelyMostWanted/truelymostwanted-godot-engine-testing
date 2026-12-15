@@ -8,19 +8,17 @@ public partial class ExampleCsharp : Node
 {
     public override void _Ready()
     {
-        // Save a list of your own class to any format
+        // Save a list of your own class: the rows become a table, the table goes to a CSV file
         var items = new List<Item>();
         items.Add(new Item { Id = 1, Name = "Iron Sword", ItemType = ItemType.Weapon, Rarity = Rarity.Common, BuyPrice = 50 });
         items.Add(new Item { Id = 2, Name = "Elixir", ItemType = ItemType.Potion, Rarity = Rarity.Rare, BuyPrice = 400 });
-        DataTableRows.SaveAll<Item>(items, "user://example_items.csv");
-        // Load all rows
-        List<Item> loaded = DataTableRows.LoadAll<Item>("user://example_items.csv");
-        GD.Print(loaded.Count, " ", loaded[1].Name, " ", loaded[1].ItemType);
-        // Load as an array
-        Item[] array = DataTableRows.LoadArray<Item>("user://example_items.csv");
-        GD.Print(array.Length);
-        // Read pages
-        using DataTableRows<Item> rows = DataTableRows.Open<Item>("user://example_items.csv");
+        DataTable table = DataTableRows.ToTable(items);
+        CsvSerializer.SerializeToFile("user://example_items.csv", table);
+        // Read the file back as records (plain dictionaries)
+        var records = CsvDeserializer.DeserializeFromFile("user://example_items.csv").AsGodotArray();
+        GD.Print(records.Count, " ", records[1].AsGodotDictionary()["Name"]);
+        // Read the rows of the table as your own class, a page at a time
+        using DataTableRows<Item> rows = DataTableRows.Open<Item>(table);
         List<Item> page = rows.ReadPage(1);
         GD.Print(page.Count, " ", rows.Position, " ", rows.IsEof);
         // Find a row by key

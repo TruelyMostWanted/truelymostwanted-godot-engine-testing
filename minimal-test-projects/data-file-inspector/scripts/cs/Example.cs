@@ -16,25 +16,25 @@ public partial class Example : Node
 
     private static void SameDataFromCode()
     {
-        var units = new Csv();
-        units.Load("res://data-file-inspector/resources/units.csv");
-        GD.Print($"{units.GetRowCount()} rows, {units.GetColumnCount()} columns");
-        GD.Print(string.Join(", ", units.Header));
+        var records = CsvDeserializer.DeserializeFromFile("res://data-file-inspector/resources/units.csv").AsGodotArray();
+        GD.Print($"{records.Count} rows, {records[0].AsGodotDictionary().Count} columns");
+        GD.Print(string.Join(", ", records[0].AsGodotDictionary().Keys));
         var enemies = GD.Load<Json>("res://data-file-inspector/resources/enemies.json");
         GD.Print(enemies.Data.AsGodotDictionary()["enemies"].AsGodotArray().Count);
     }
 
     private static void DataCheck()
     {
-        // new Csv() and Load(path) instead of GD.Load(): the engine prints a false "Resource file not found" for a Keep File CSV.
-        var units = new Csv();
-        units.Load("res://data-file-inspector/resources/units.csv");
-        var schema = GD.Load<DataTableSchema>("res://data-file-inspector/resources/units_schema.tres");
-        DataTableValidation result = units.Validate(schema);
-        GD.Print($"{result.GetIssueCount()} issues");
-        for (int i = 0; i < result.GetIssueCount(); i++)
+        var records = CsvDeserializer.DeserializeFromFile("res://data-file-inspector/resources/units.csv");
+        var table = DataTable.CreateFromRecords(records.AsGodotArray());
+        table.Layout = GD.Load<Godot.DataLayout>("res://data-file-inspector/resources/units_schema.tres");
+        table.KeyColumn = "name";
+        DataResult result = table.Validate();
+        string[] warnings = result.GetWarnings();
+        GD.Print($"{warnings.Length} issues");
+        foreach (string warning in warnings)
         {
-            GD.Print($"row {result.GetIssueRow(i)}, column {result.GetIssueColumn(i)}: {result.GetIssueMessage(i)}");
+            GD.Print(warning);
         }
         var enemies = GD.Load<Json>("res://data-file-inspector/resources/enemies.json");
         foreach (Variant enemy in enemies.Data.AsGodotDictionary()["enemies"].AsGodotArray())

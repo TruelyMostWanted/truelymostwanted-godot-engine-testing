@@ -38,15 +38,14 @@ public partial class Example : Node
         catalog.SetNote("menu.play", "12", "", "max_length");
         GD.Print(catalog.GetNote("menu.play"));
 
-        var options = new DataTableValidationOptions { MaxIssues = -1 };
-        DataTableValidation result = catalog.Validate(options);
-        for (int i = 0; i < result.GetIssueCount(); i++)
+        DataResult result = catalog.Validate(true);
+        foreach (string warning in result.GetWarnings())
         {
-            GD.Print(result.GetIssuePath(i), " ", result.GetIssueColumnName(i), " line ", result.GetIssueLine(i));
+            GD.Print(warning);
         }
 
-        var semicolonCsv = new Csv { Delimiter = ";" };
-        GD.Print(catalog.ToText(ResourceTextSerializer.Format.Csv, semicolonCsv));
+        ProjectSettings.SetSetting("filesystem/resources/text_formats/csv_delimiter", ";");
+        GD.Print(catalog.ToText(LocalizationCatalog.TextFormat.Csv));
         using FileAccess potFile = FileAccess.Open("user://ui.pot", FileAccess.ModeFlags.Write);
         potFile.StoreString(catalog.ToPo());
     }

@@ -48,11 +48,10 @@ public partial class Example : Node
         units.SortRows(hpColumn, DataTable.SortOrder.Descending);
         GD.Print("Names by hp: ", string.Join(", ", units.GetColumnValues(units.FindColumn("name")).AsStringArray()));
 
-        // Validate with the rules of the columns.
-        DataTableColumn hpField = units.Schema.GetColumn("hp");
-        hpField.Required = true;
-        DataTableValidation validation = units.Validate();
-        GD.Print("Issues: ", validation.GetIssueCount());
+        // Validate: the key column must be filled and unique.
+        units.KeyColumn = "id";
+        DataResult validation = units.Validate();
+        GD.Print("Issues: ", validation.GetWarnings().Length);
 
         // Records (JSON, YAML, TOML).
         Array records = Json.ParseString("[{\"id\": 1, \"tags\": [\"fast\"]}, {\"id\": 2}]").AsGodotArray();
@@ -60,68 +59,43 @@ public partial class Example : Node
         GD.Print("JSON columns: ", fromJson.GetColumnCount());
         GD.Print("Back to JSON: ", Json.Stringify(fromJson.Rows));
 
-        // Formats: save the same table in every format, then load it back.
-        var items = new DataTable();
-        items.TableName = "Items";
-        items.RowName = "Item";
-        items.AddColumn("Id", Variant.Type.Int);
-        items.AddColumn("Name", Variant.Type.String);
-        items.AddRow(new Dictionary { { "Id", 1 }, { "Name", "Sword" } });
-        items.AddRow(new Dictionary { { "Id", 2 }, { "Name", "Shield" } });
-        items.Save("user://items.json");
-        items.Save("user://items.csv");
-        items.Save("user://items.ini");
-        items.Save("user://items.xml");
-        items.Save("user://items.yaml");
-        items.Save("user://items.toml");
-        items.Save("user://items.db");
-        DataTable loaded = DataTable.LoadTable("user://items.yaml", items.Schema);
-        GD.Print("Loaded rows: ", loaded.GetRowCount());
-        DataTable csvTable = DataTable.LoadTable("user://items.csv");
-        GD.Print("CSV columns: ", csvTable.GetColumnCount());
+        // Formats: save the same rows in every format, then load them back.
+        var itemRecords = new Array<Dictionary> { new Dictionary { { "Id", 1 }, { "Name", "Sword" } }, new Dictionary { { "Id", 2 }, { "Name", "Shield" } } };
+        JsonSerializer.SerializeToFile("user://items.json", itemRecords);
+        CsvSerializer.SerializeToFile("user://items.csv", itemRecords);
+        IniSerializer.SerializeToFile("user://items.ini", itemRecords);
+        XmlSerializer.SerializeToFile("user://items.xml", itemRecords);
+        YamlSerializer.SerializeToFile("user://items.yaml", itemRecords);
+        TomlSerializer.SerializeToFile("user://items.toml", itemRecords);
+        Array loadedRows = CsvDeserializer.DeserializeFromFile("user://items.csv").AsGodotArray();
+        GD.Print("Loaded rows: ", loadedRows.Count);
 
-        // The same table as text, in each format.
-        GD.Print(items.ToText(DataTable.Format.Json));
-        GD.Print(items.ToText(DataTable.Format.Csv));
-        GD.Print(items.ToText(DataTable.Format.Ini));
-        GD.Print(items.ToText(DataTable.Format.Xml));
-        GD.Print(items.ToText(DataTable.Format.Yaml));
-        GD.Print(items.ToText(DataTable.Format.Toml));
-        GD.Print(items.ToText(DataTable.Format.Sqlite));
+        // The same rows as text, in each format.
+        GD.Print(JsonSerializer.Serialize(itemRecords));
+        GD.Print(CsvSerializer.Serialize(itemRecords));
+        GD.Print(IniSerializer.Serialize(itemRecords));
+        GD.Print(XmlSerializer.Serialize(itemRecords));
+        GD.Print(YamlSerializer.Serialize(itemRecords));
+        GD.Print(TomlSerializer.Serialize(itemRecords));
 
-        // A nested column does not fit CSV.
-        var stats = new DataTable();
-        stats.AddColumn("Id", Variant.Type.Int);
-        stats.AddColumn("Tags", Variant.Type.Array);
-        stats.AddRow(new Dictionary { { "Id", 1 }, { "Tags", new Array { "fast" } } });
-        GD.Print("Issue: ", stats.GetFormatIssue(DataTable.Format.Csv));
-
-        // A Key column writes a dictionary of records.
+        // A key column: the row of a key is read with GetValue.
         var weapons = new DataTable();
         weapons.AddColumn("Key", Variant.Type.String);
         weapons.AddColumn("Damage", Variant.Type.Int);
-        weapons.Schema.KeyColumn = "Key";
+        weapons.KeyColumn = "Key";
         weapons.AddRow(new Dictionary { { "Key", "sword" }, { "Damage", 5 } });
-        GD.Print(weapons.ToText(DataTable.Format.Json));
+        GD.Print("Sword damage: ", weapons.GetValue("sword", "Damage"));
 
-        // Share the columns between tables.
-        DataTableSchema shared = DataTableSchema.CreateFromData(new Dictionary { { "id", (int)Variant.Type.Int }, { "name", (int)Variant.Type.String } });
-        var heroes = new DataTable();
-        heroes.Schema = shared;
-        var villains = new DataTable();
-        villains.Schema = shared;
-        heroes.AddColumn("level", Variant.Type.Int);
-        GD.Print("Villain columns: ", villains.GetColumnCount());
 
         // Names, bulk rows and find_row() by the key column.
         units.TableName = "units";
         units.RowName = "unit";
         units.AddRows(new Array<Dictionary> { new Dictionary { { "id", 5 }, { "name", "Druid" } } });
-        units.Schema.KeyColumn = "id";
+        units.KeyColumn = "id";
         GD.Print("Row of id 2: ", units.FindRow(2));
 
         // A schema from a class, also from an empty typed array.
-        DataTableSchema fromClass = DataTableSchema.CreateFromClass(new Array<UnitRecord>());
+        Godot.DataLayout fromClass = Godot.DataLayout.CreateFromArray((Godot.Collections.Array)new Array<UnitRecord>());
         GD.Print("Class columns: ", fromClass.Columns.Count);
 
         // Show the table in a grid, and let the user rename and retype columns.
@@ -138,9 +112,8 @@ public partial class Example : Node
         GD.Print("Rows shown: ", grid.GetShownRowCount(), " of ", units.GetRowCount());
         grid.FilterText = "";
 
-        // An enum column: the editor is an OptionButton.
+        // A string column for the rank.
         units.AddColumn("rank", Variant.Type.String);
-        units.Schema.GetColumn("rank").SetEnumValues(new[] { "bronze", "silver", "gold" });
         grid.EditCell(0, units.FindColumn("rank"));
         grid.SubmitCellEdit("gold");
         GD.Print("Archer rank: ", units.GetCell(0, units.FindColumn("rank")));
@@ -181,8 +154,8 @@ public partial class Example : Node
 
         // Plain C# classes: DataTableExtensions.
         var plainSquad = new List<UnitPoco> { new() { Id = 1, Name = "Unit 1", Hp = 40 } };
-        plainSquad.SaveList("user://squad.csv");
-        List<UnitPoco>? loadedSquad = DataTableExtensions.LoadList<UnitPoco>("user://squad.csv");
+        DataTable plainTable = plainSquad.FromEnumerable();
+        List<UnitPoco> loadedSquad = plainTable.ToList<UnitPoco>();
         GD.Print("Loaded units: ", loadedSquad?.Count);
 
         // Row header and matrix: a levels x stats matrix with int keys.
@@ -193,7 +166,7 @@ public partial class Example : Node
 
         // The key column is marked in the file: CSV leaves the corner cell empty, XML writes key="Level".
         const string matrixPath = "user://levels_example.gdtable";
-        levels.Save(matrixPath);
+        ResourceSaver.Save(levels, matrixPath);
         var reader = new DataTableReader();
         reader.Open(matrixPath);
         GD.Print("Key column of the file: ", reader.GetKeyColumn());
@@ -215,12 +188,12 @@ public partial class Example : Node
         string orcName = monsters.GetValue(2, "name").AsString();
         GD.Print("Monster 2: ", orcName);
 
-        // Choose the columns of an array of resources and flatten nested resources (SerializerOptions).
+        // Choose the columns of an array of resources (DataMapperOptions).
         var entries = new Array<ItemEntry> { new ItemEntry { Name = "Sword", Tint = Colors.Red, Data = new PriceData { Price = 15 } } };
-        var tableOptions = new SerializerOptions { PropertyFilter = ["p:Name", "t:Color", "p:Data.Price"], NestedMode = SerializerOptions.NestedLayout.Flatten };
+        var tableOptions = new DataMapperOptions { Selection = new PropertySelection { Properties = new[] { "name", "tint" } } };
         DataTable itemTable = DataTable.CreateFromArray((Godot.Collections.Array)entries, null, tableOptions);
         GD.Print("Item columns: ", itemTable.GetColumnCount());
-        DataTable.SaveArray((Godot.Collections.Array)entries, "user://items.csv", tableOptions);
+        CsvSerializer.SerializeToFile("user://items.csv", entries);
         GetTree().Quit();
     }
 

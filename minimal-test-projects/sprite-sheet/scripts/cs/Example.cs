@@ -43,7 +43,7 @@ public partial class Example : Node
             return;
         }
         loaded.SaveToFile("user://hero.atlas.csv");
-        string ini = loaded.ToText(ResourceTextSerializer.Format.Ini);
+        string ini = loaded.ToText(SpriteSheet.TextFormat.Ini);
         GD.Print("INI export:\n", ini);
 
         // Import a TexturePacker sheet
