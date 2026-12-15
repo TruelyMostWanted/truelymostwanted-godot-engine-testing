@@ -254,8 +254,8 @@ public partial class Test : TruelyInteractive.UserClassRowsCsharp.TestCsharp
         }
         var page = reader.ReadColumns(2);
         ExpectEqual(page.Count, names.Count, "hooks: one array per column");
-        var idColumn = names.IndexOf("Id");
-        var nameColumn = names.IndexOf("ItemName");
+        var idColumn = names.IndexOf("id");
+        var nameColumn = names.IndexOf("item_name");
         var ids = page[idColumn].AsInt64Array();
         Expect(ids.Length == 2 && ids[0] == 1 && ids[1] == 2, "hooks: int column is a long[]");
         var texts = page[nameColumn].AsStringArray();

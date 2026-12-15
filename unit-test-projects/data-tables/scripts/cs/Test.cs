@@ -53,7 +53,7 @@ public partial class Test : FeatureTest
         DataTable table = DataTable.CreateFromArray((Godot.Collections.Array)units);
         ExpectEqual(table.GetRowCount(), 3, "one row per element");
         ExpectEqual(table.GetColumnCount(), 3, "one column per exported property");
-        ExpectEqual(table.GetCell(1, table.FindColumn("Name")).AsString(), "Knight", "a cell is the property of the element");
+        ExpectEqual(table.GetCell(1, table.FindColumn("name")).AsString(), "Knight", "a cell is the property of the element");
         var back = new Array<UnitRecord>();
         ExpectEqual(table.FillArray((Godot.Collections.Array)back), Error.Ok, "FillArray fills a typed array");
         ExpectEqual(back.Count, 3, "one element per row");
@@ -62,7 +62,7 @@ public partial class Test : FeatureTest
         var empty = new Array<UnitRecord>();
         DataTable emptyTable = DataTable.CreateFromArray((Godot.Collections.Array)empty);
         ExpectEqual(emptyTable.GetRowCount(), 0, "an empty typed array has no rows");
-        Expect(emptyTable.FindColumn("Hp") != -1, "an empty typed array still has the columns of its class");
+        Expect(emptyTable.FindColumn("hp") != -1, "an empty typed array still has the columns of its class");
 
         var partial = new DataTable();
         partial.AddColumn("Id", Variant.Type.Int);
@@ -114,11 +114,11 @@ public partial class Test : FeatureTest
         var entries = (Godot.Collections.Array)MakeEntries();
         var byName = new DataMapperOptions { Selection = new PropertySelection { Properties = ["Name"] } };
         DataTable named = DataTable.CreateFromArray(entries, null, byName);
-        ExpectEqual(ColumnNames(named), "Name", "selection.Properties keeps one column");
+        ExpectEqual(ColumnNames(named), "name", "selection.Properties keeps one column");
         ExpectEqual(named.GetCell(1, 0).AsString(), "Shield", "selection.Properties keeps the cells");
         var two = new DataMapperOptions { Selection = new PropertySelection { Properties = ["Name", "Count"] } };
         string[] twoNames = ColumnNames(DataTable.CreateFromArray(entries, null, two)).Split(',');
-        Expect(twoNames.Length == 2 && twoNames.Contains("Name") && twoNames.Contains("Count"), "selection.Properties keeps the listed columns");
+        Expect(twoNames.Length == 2 && twoNames.Contains("name") && twoNames.Contains("count"), "selection.Properties keeps the listed columns");
     }
 
     // Resources in files and sub-resources in one column: each row comes back in its own form (engine #497).
@@ -830,7 +830,12 @@ public partial class Test : FeatureTest
         ExpectEqual(fromArray.Columns.Count, 3, "an empty typed array gives the columns of its class");
         ExpectEqual(fromArray.GetColumn("Name").ValueType, Variant.Type.String, "the typed array keeps the column types");
         var table = new DataTable { Layout = fromArray };
-        table.AddRow(new Dictionary { { "Id", 1 }, { "Name", "Archer" }, { "Hp", 40 } });
+        table.AddRow(new Dictionary { { "id", 1 }, { "name", "Archer" }, { "hp", 40 } });
         ExpectEqual(table.GetCell(0, 2).AsInt32(), 40, "a table of the class keeps its cells");
+        var declared = new DataMapperOptions { NameCase = DataMapperOptions.NameStyle.AsDeclared };
+        var units = new Array<UnitRecord> { new UnitRecord { Id = 1, Name = "Archer", Hp = 40 } };
+        DataTable asDeclared = DataTable.CreateFromArray((Godot.Collections.Array)units, null, declared);
+        Expect(asDeclared.FindColumn("Name") != -1 && asDeclared.FindColumn("Hp") != -1, "NameCase = AsDeclared keeps the declared column names");
+        Expect(asDeclared.FindColumn("name") == -1, "NameCase = AsDeclared has no snake_case column");
     }
 }

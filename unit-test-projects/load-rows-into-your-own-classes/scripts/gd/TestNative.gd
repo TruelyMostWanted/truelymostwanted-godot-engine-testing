@@ -196,7 +196,7 @@ func _native_test_keys() -> void:
 
 func _native_test_errors() -> void:
 	var path := "user://native_rows_errors.csv"
-	# Expected errors: each load_array() below prints an ERROR and leaves the target as it is.
+	# Expected errors: each deserialize_from_file_into() below prints an ERROR and leaves the target as it is.
 	var loaded := _native_make_items()
 	expect(CSVDeserializer.deserialize_from_file_into("user://native_rows_missing.csv", loaded) != OK, "missing file is an error")
 	expect_equal(loaded.size(), 3, "target stays after a missing file")
@@ -210,7 +210,7 @@ abc,Sword
 	DirAccess.remove_absolute(path)
 
 
-# The C++ helper ShopItemNative.load_rows() calls DataTable::load_array() through godot-cpp.
+# The C++ helper ShopItemNative.load_rows() calls CSVDeserializer::deserialize_from_file_into() through godot-cpp.
 func _native_test_load_rows() -> void:
 	var path := "user://native_rows_helper.csv"
 	_native_write_text(path, "id,item_name

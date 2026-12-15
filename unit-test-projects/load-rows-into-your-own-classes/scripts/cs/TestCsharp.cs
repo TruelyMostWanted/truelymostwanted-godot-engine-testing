@@ -95,10 +95,37 @@ public abstract partial class TestCsharp : FeatureTest
         return path.GetExtension() == "gdtable" ? ResourceSaver.Save(table, path) : SaveRows((Godot.Collections.Array)table.Rows, path);
     }
 
-    /// <summary>The file read row by row into a table (DataTableReader), then the rows of the table.</summary>
+    /// <summary>The file read row by row into a table: DataTableReader for .gdtable, CSV and JSON; the reader of its module for INI, XML, YAML and TOML.</summary>
     private static DataTable ReadTable(string path)
     {
         var table = new DataTable();
+        GodotObject moduleReader = path.GetExtension() switch
+        {
+            "ini" => IniReader.Open(path),
+            "xml" => XmlReader.Open(path),
+            "yaml" => YamlReader.Open(path),
+            "toml" => TomlReader.Open(path),
+            _ => null,
+        };
+        if (moduleReader != null)
+        {
+            if (!(bool)moduleReader.Call("is_open"))
+            {
+                return null;
+            }
+            table.Layout = DataTableRows.ToTable(new List<Item>()).Layout;
+            while (!(bool)moduleReader.Call("is_eof"))
+            {
+                var record = moduleReader.Call("read_record");
+                if (record.VariantType != Variant.Type.Dictionary)
+                {
+                    break;
+                }
+                table.AddRow(record.AsGodotDictionary());
+            }
+            moduleReader.Call("close");
+            return table;
+        }
         var reader = new DataTableReader();
         if (reader.Open(path) != Error.Ok)
         {
