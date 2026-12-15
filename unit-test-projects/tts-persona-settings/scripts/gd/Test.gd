@@ -99,14 +99,14 @@ func _test_default_persona() -> void:
 
 
 func _test_csv() -> void:
-	ProjectSettings.set_setting("settings/general/default_format", ResourceTextSerializer.FORMAT_CSV)
+	ProjectSettings.set_setting("settings/general/default_format", SettingsServer.TEXT_FORMAT_CSV)
 	expect_equal(TTSPersonaSettingsServer.get_file_path(), PERSONAS_CSV, "the personas can be stored as CSV")
-	ProjectSettings.set_setting("settings/general/default_format", ResourceTextSerializer.FORMAT_INI)
+	ProjectSettings.set_setting("settings/general/default_format", SettingsServer.TEXT_FORMAT_INI)
 	ProjectSettings.set_setting("settings/tts_personas/override_format", true)
-	ProjectSettings.set_setting("settings/tts_personas/format", ResourceTextSerializer.FORMAT_CSV)
+	ProjectSettings.set_setting("settings/tts_personas/format", SettingsServer.TEXT_FORMAT_CSV)
 	expect_equal(TTSPersonaSettingsServer.get_file_path(), PERSONAS_CSV, "override_format stores only this domain as CSV")
 	ProjectSettings.set_setting("settings/tts_personas/override_format", false)
-	ProjectSettings.set_setting("settings/tts_personas/format", ResourceTextSerializer.FORMAT_INI)
+	ProjectSettings.set_setting("settings/tts_personas/format", SettingsServer.TEXT_FORMAT_INI)
 	expect_equal(TTSPersonaSettingsServer.get_file_path(), PERSONAS_FILE, "without override_format the default format is used")
 	var path: String = TEST_DIR.path_join("personas.csv")
 	TTSPersonaSettingsServer.add_persona(_make_persona(&"guard", "", "de", 0.8))
