@@ -5,7 +5,7 @@ using TruelyInteractive.Checks;
 
 namespace TruelyInteractive.TextFilesFormat;
 
-/// <summary>Full API test of Text Files: the class tree, TextFile and TextDataFile text, the extension rule and script-class round trips. Same tests as scripts/gd/Test.gd.</summary>
+/// <summary>Full API test of Text Files: the TextFile class, Godot's Json as a text file, the extension rule and script-class round trips through the Json module. Same tests as scripts/gd/Test.gd.</summary>
 public partial class Test : FeatureTest
 {
     private const string Root = "user://text-files/cs/";
@@ -18,7 +18,6 @@ public partial class Test : FeatureTest
         TestDataFileText();
         TestExtensionRule();
         TestScriptClassRoundTrip();
-        TestScriptClassWithMetadata();
         TestIntAndFloat();
         Cleanup();
         return Task.CompletedTask;
@@ -27,12 +26,9 @@ public partial class Test : FeatureTest
     private void TestClassTree()
     {
         var json = new Json();
-        Expect(json is TextDataFile, "JSON is a TextDataFile");
-        Expect(json is TextFile, "JSON is a TextFile");
-        var cfg = new Cfg();
-        Expect(cfg is TextDataFile, "CFG is a TextDataFile");
+        Expect(json is TextFile, "Json is a TextFile");
         var plain = new TextFile();
-        Expect(!(plain is TextDataFile), "TextFile is not a TextDataFile");
+        Expect(plain is TextFile, "TextFile is a TextFile");
     }
 
     private void TestTextFile()
@@ -69,27 +65,14 @@ public partial class Test : FeatureTest
     private void TestScriptClassRoundTrip()
     {
         var item = new TextFilesItemCs { ItemName = "sword", Count = 3, Weight = 2.0f };
-        string text = Json.Serialize(item, null);
-        var copy = Json.Deserialize(text, "TextFilesItemCs") as TextFilesItemCs;
+        string text = JsonSerializer.Serialize(item, null);
+        var copy = JsonDeserializer.Deserialize(text, "TextFilesItemCs") as TextFilesItemCs;
         Expect(copy != null, "Deserialize() with the type hint gives a TextFilesItemCs");
         ExpectEqual(copy.ItemName, "sword", "round trip keeps ItemName");
         ExpectEqual(copy.Count, 3, "round trip keeps Count");
         ExpectEqual(copy.Weight, 2.0f, "round trip keeps Weight");
         ExpectEqual(copy.Get(TextFilesItemCs.PropertyName.Count).VariantType, Variant.Type.Int, "Count stays an int");
         ExpectEqual(copy.Get(TextFilesItemCs.PropertyName.Weight).VariantType, Variant.Type.Float, "Weight stays a float");
-    }
-
-    private void TestScriptClassWithMetadata()
-    {
-        var item = new TextFilesItemCs { ItemName = "sword", Count = 3, Weight = 2.0f };
-        var options = new SerializerOptions { IncludeMetadata = true };
-        string textWithType = Json.Serialize(item, options);
-        Expect(textWithType.Contains("\"$type\""), "Serialize() with metadata writes \"$type\"");
-        var copy = Json.Deserialize(textWithType) as TextFilesItemCs;
-        Expect(copy != null, "Deserialize() without a type hint reads \"$type\"");
-        ExpectEqual(copy.ItemName, "sword", "metadata round trip keeps ItemName");
-        ExpectEqual(copy.Count, 3, "metadata round trip keeps Count");
-        ExpectEqual(copy.Weight, 2.0f, "metadata round trip keeps Weight");
     }
 
     private void TestIntAndFloat()

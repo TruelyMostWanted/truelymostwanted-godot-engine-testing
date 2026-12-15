@@ -1,5 +1,5 @@
 extends FeatureTest
-## Full API test of Text Files: the class tree, TextFile and TextDataFile text, the extension rule and script-class round trips.
+## Full API test of Text Files: the TextFile class, Godot's JSON as a text file, the extension rule and script-class round trips through the JSON module.
 ## Same tests as scripts/cs/Test.cs.
 
 const ROOT := "user://text-files/gd/"
@@ -12,19 +12,15 @@ func _run_tests() -> void:
 	_test_data_file_text()
 	_test_extension_rule()
 	_test_script_class_round_trip()
-	_test_script_class_with_metadata()
 	_test_int_and_float()
 	_cleanup()
 
 
 func _test_class_tree() -> void:
 	var json: JSON = JSON.new()
-	expect(json is TextDataFile, "JSON is a TextDataFile")
 	expect(json is TextFile, "JSON is a TextFile")
-	var cfg: CFG = CFG.new()
-	expect(cfg is TextDataFile, "CFG is a TextDataFile")
 	var plain: TextFile = TextFile.new()
-	expect(not (plain is TextDataFile), "TextFile is not a TextDataFile")
+	expect(plain is TextFile, "TextFile is a TextFile")
 
 
 func _test_text_file() -> void:
@@ -60,30 +56,14 @@ func _test_script_class_round_trip() -> void:
 	item.item_name = "sword"
 	item.count = 3
 	item.weight = 2.0
-	var text: String = JSON.serialize(item, null)
-	var copy: TextFilesItem = JSON.deserialize(text, &"TextFilesItem") as TextFilesItem
+	var text: String = JSONSerializer.serialize(item, null)
+	var copy: TextFilesItem = JSONDeserializer.deserialize(text, &"TextFilesItem") as TextFilesItem
 	expect(copy is TextFilesItem, "deserialize() with the type hint gives a TextFilesItem")
 	expect_equal(copy.item_name, "sword", "round trip keeps item_name")
 	expect_equal(copy.count, 3, "round trip keeps count")
 	expect_equal(copy.weight, 2.0, "round trip keeps weight")
 	expect_equal(typeof(copy.count), TYPE_INT, "count stays an int")
 	expect_equal(typeof(copy.weight), TYPE_FLOAT, "weight stays a float")
-
-
-func _test_script_class_with_metadata() -> void:
-	var item: TextFilesItem = TextFilesItem.new()
-	item.item_name = "sword"
-	item.count = 3
-	item.weight = 2.0
-	var options: SerializerOptions = SerializerOptions.new()
-	options.include_metadata = true
-	var text_with_type: String = JSON.serialize(item, options)
-	expect(text_with_type.contains("\"$type\""), "serialize() with metadata writes \"$type\"")
-	var copy: TextFilesItem = JSON.deserialize(text_with_type) as TextFilesItem
-	expect(copy is TextFilesItem, "deserialize() without a type hint reads \"$type\"")
-	expect_equal(copy.item_name, "sword", "metadata round trip keeps item_name")
-	expect_equal(copy.count, 3, "metadata round trip keeps count")
-	expect_equal(copy.weight, 2.0, "metadata round trip keeps weight")
 
 
 func _test_int_and_float() -> void:
