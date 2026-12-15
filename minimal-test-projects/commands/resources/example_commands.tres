@@ -1,49 +1,39 @@
-[gd_resource type="Commands" load_steps=12 format=3]
+[gd_resource type="Commands" load_steps=13 format=3]
 
-[sub_resource type="DataTableColumn" id="emote_value"]
+[sub_resource type="DataLayoutColumn" id="emote_value"]
 name = &"Emote"
-required = true
-hint = 2
-hint_string = "Dance,Laugh,Wave"
-description = "The emote to play."
+value_type = 2
+kind = 1
+enum_names = PackedStringArray("Dance", "Laugh", "Wave")
 
-[sub_resource type="DataTableColumn" id="emote_target"]
+[sub_resource type="DataLayoutColumn" id="emote_target"]
 name = &"Target"
-type = 2
-description = "The player the emote is aimed at; 0 for nobody."
+value_type = 2
 
-[sub_resource type="DataTableSchema" id="emote_schema"]
-columns = Array[DataTableColumn]([SubResource("emote_value"), SubResource("emote_target")])
+[sub_resource type="DataLayout" id="emote_schema"]
+columns = Array[DataLayoutColumn]([SubResource("emote_value"), SubResource("emote_target")])
 
-[sub_resource type="DataTableColumn" id="item_name"]
+[sub_resource type="DataLayoutColumn" id="item_name"]
 name = &"ItemName"
-required = true
-description = "The item to add."
+value_type = 4
 
-[sub_resource type="DataTableColumn" id="item_amount"]
+[sub_resource type="DataLayoutColumn" id="item_amount"]
 name = &"ItemAmount"
-type = 2
-hint = 1
-hint_string = "1,99"
-default_value = 1
-description = "How many items, 1 to 99."
+value_type = 2
 
-[sub_resource type="DataTableColumn" id="item_target"]
+[sub_resource type="DataLayoutColumn" id="item_target"]
 name = &"TargetInventory"
-type = 2
-description = "The inventory that gets the items."
+value_type = 2
 
-[sub_resource type="DataTableSchema" id="item_add_schema"]
-columns = Array[DataTableColumn]([SubResource("item_name"), SubResource("item_amount"), SubResource("item_target")])
+[sub_resource type="DataLayout" id="item_add_schema"]
+columns = Array[DataLayoutColumn]([SubResource("item_name"), SubResource("item_amount"), SubResource("item_target")])
 
-[sub_resource type="DataTableColumn" id="slot_index"]
+[sub_resource type="DataLayoutColumn" id="slot_index"]
 name = &"Slot"
-type = 2
-required = true
-description = "The slot to fill."
+value_type = 2
 
-[sub_resource type="DataTableSchema" id="item_slot_set_schema"]
-columns = Array[DataTableColumn]([SubResource("slot_index"), SubResource("item_name"), SubResource("item_amount"), SubResource("item_target")])
+[sub_resource type="DataLayout" id="item_slot_set_schema"]
+columns = Array[DataLayoutColumn]([SubResource("slot_index"), SubResource("item_name"), SubResource("item_amount"), SubResource("item_target")])
 
 [sub_resource type="Command" id="reload"]
 domain = "reload"
@@ -56,6 +46,7 @@ kind = 1
 flags = 2
 call_name = &"commands_example/emote"
 parameters = SubResource("emote_schema")
+default_values = [null]
 description = "Plays an emote."
 
 [sub_resource type="Command" id="item_add"]
@@ -63,7 +54,8 @@ domain = "item"
 name = "add"
 call_name = &"commands_example/item_add"
 parameters = SubResource("item_add_schema")
-description = "Adds items to an inventory."
+default_values = [1, null]
+description = "Adds items to an inventory (ItemAmount 1 to 99, checked by the game's callable)."
 
 [sub_resource type="Command" id="item_slot_set"]
 domain = "item"
@@ -71,6 +63,7 @@ name = "slot"
 subcommand = "set"
 call_name = &"commands_example/item_slot_set"
 parameters = SubResource("item_slot_set_schema")
+default_values = [1, null]
 description = "Puts items into one slot of an inventory."
 
 [resource]

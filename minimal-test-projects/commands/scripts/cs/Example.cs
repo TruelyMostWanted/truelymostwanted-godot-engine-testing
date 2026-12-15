@@ -97,7 +97,7 @@ public partial class Example : Node
 
     private string Emote(Godot.Collections.Dictionary args)
     {
-        return $"you {((string)args["Emote"]).ToLower()}";
+        return $"you {new[] { "dance", "laugh", "wave" }[(int)args["Emote"]]}";
     }
 
     private string AddItem(Godot.Collections.Dictionary args)

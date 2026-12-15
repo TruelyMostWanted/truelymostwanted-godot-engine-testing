@@ -55,22 +55,20 @@ public partial class Test : FeatureTest
         _outputs.Add((text, level));
     }
 
-    private static DataTableColumn Column(string name, Variant.Type type, bool required, Variant defaultValue = default, PropertyHint hint = PropertyHint.None, string hintString = "")
+    private static DataLayoutColumn Column(string name, Variant.Type type, DataLayoutColumn.ColumnKind kind = DataLayoutColumn.ColumnKind.None, string[] enumNames = null)
     {
-        var column = new DataTableColumn();
+        var column = new DataLayoutColumn();
         column.Name = name;
-        column.Type = type;
-        column.Required = required;
-        column.DefaultValue = defaultValue;
-        column.Hint = hint;
-        column.HintString = hintString;
+        column.ValueType = type;
+        column.Kind = kind;
+        column.EnumNames = enumNames ?? System.Array.Empty<string>();
         return column;
     }
 
-    private static Command MakeCommand(string domain, string name, string subcommand, DataTableColumn[] columns = null, Command.CommandKind kind = Command.CommandKind.Gameplay, Command.CommandFlag flags = 0)
+    private static Command MakeCommand(string domain, string name, string subcommand, DataLayoutColumn[] columns = null, Command.CommandKind kind = Command.CommandKind.Gameplay, Command.CommandFlag flags = 0, Array defaults = null)
     {
-        var schema = new DataTableSchema();
-        schema.Columns = new Array<DataTableColumn>(columns ?? System.Array.Empty<DataTableColumn>());
+        var layout = new DataLayout();
+        layout.Columns = new Array<DataLayoutColumn>(columns ?? System.Array.Empty<DataLayoutColumn>());
         var command = new Command();
         command.Domain = domain;
         command.Name = name;
@@ -78,7 +76,8 @@ public partial class Test : FeatureTest
         command.Kind = kind;
         command.Flags = flags;
         command.CallName = Record;
-        command.Parameters = schema;
+        command.Parameters = layout;
+        command.DefaultValues = defaults ?? new Array();
         return command;
     }
 
@@ -116,9 +115,9 @@ public partial class Test : FeatureTest
 
     private void TestCommandResource()
     {
-        DataTableColumn amount = Column("ItemAmount", Variant.Type.Int, false, 1, PropertyHint.Range, "1,99");
-        DataTableColumn nameColumn = Column("ItemName", Variant.Type.String, true);
-        Command command = MakeCommand("item", "slot", "set", new[] { nameColumn, amount });
+        DataLayoutColumn amount = Column("ItemAmount", Variant.Type.Int);
+        DataLayoutColumn nameColumn = Column("ItemName", Variant.Type.String);
+        Command command = MakeCommand("item", "slot", "set", new[] { nameColumn, amount }, Command.CommandKind.Gameplay, 0, new Array { 1 });
         ExpectEqual(command.GetFullName(), "item slot set", "GetFullName joins domain, name and subcommand");
         ExpectEqual(command.GetUsage(), "/item slot set <ItemName: String> [ItemAmount: int = 1]", "GetUsage lists required and optional columns");
         ExpectEqual(command.Kind, Command.CommandKind.Gameplay, "Kind");
@@ -134,18 +133,20 @@ public partial class Test : FeatureTest
         CommandServer.HistoryPath = "";
         CommandServer.ClearHistory();
         CommandServer.OutputAdded += OnOutputAdded;
-        DataTableColumn itemName = Column("ItemName", Variant.Type.String, true);
-        DataTableColumn itemAmount = Column("ItemAmount", Variant.Type.Int, false, 1, PropertyHint.Range, "1,99");
-        DataTableColumn target = Column("TargetInventory", Variant.Type.Int, false);
-        DataTableColumn slot = Column("Slot", Variant.Type.Int, true);
-        DataTableColumn emote = Column("Emote", Variant.Type.String, true, default, PropertyHint.Enum, "Dance,Laugh,Wave");
+        DataLayoutColumn itemName = Column("ItemName", Variant.Type.String);
+        DataLayoutColumn itemAmount = Column("ItemAmount", Variant.Type.Int);
+        DataLayoutColumn target = Column("TargetInventory", Variant.Type.Int);
+        DataLayoutColumn slot = Column("Slot", Variant.Type.Int);
+        DataLayoutColumn emote = Column("Emote", Variant.Type.Int, DataLayoutColumn.ColumnKind.Enum, new[] { "Dance", "Laugh", "Wave" });
+        var optionalLast = new Array { default(Variant) };
+        var amountThenLast = new Array { 1, default(Variant) };
         var list = new Array<Command>();
         list.Add(MakeCommand("reload", "", ""));
-        list.Add(MakeCommand("emote", "", "", new[] { emote, Column("Target", Variant.Type.Int, false) }, Command.CommandKind.Chat, Command.CommandFlag.ShortValues));
-        list.Add(MakeCommand("item", "", "", new[] { Column("Query", Variant.Type.String, false, "all") }));
-        list.Add(MakeCommand("item", "add", "", new[] { itemName, itemAmount, target }));
-        list.Add(MakeCommand("item", "add all", "", new[] { target }));
-        list.Add(MakeCommand("item", "slot", "set", new[] { slot, itemName, itemAmount, target }));
+        list.Add(MakeCommand("emote", "", "", new[] { emote, Column("Target", Variant.Type.Int) }, Command.CommandKind.Chat, Command.CommandFlag.ShortValues, optionalLast));
+        list.Add(MakeCommand("item", "", "", new[] { Column("Query", Variant.Type.String) }, Command.CommandKind.Gameplay, 0, new Array { "all" }));
+        list.Add(MakeCommand("item", "add", "", new[] { itemName, itemAmount, target }, Command.CommandKind.Gameplay, 0, amountThenLast));
+        list.Add(MakeCommand("item", "add all", "", new[] { target }, Command.CommandKind.Gameplay, 0, optionalLast));
+        list.Add(MakeCommand("item", "slot", "set", new[] { slot, itemName, itemAmount, target }, Command.CommandKind.Gameplay, 0, amountThenLast));
         list.Add(MakeCommand("item", "slot", "clear", new[] { slot }));
         list.Add(MakeCommand("god", "", "", null, Command.CommandKind.Cheat));
         list.Add(MakeCommand("cheats", "", "enable", null, Command.CommandKind.Api));
@@ -196,7 +197,7 @@ public partial class Test : FeatureTest
         Dictionary longForm = LastCall();
         Expect(CommandServer.Run("/dance").Ok, "/dance runs");
         Expect(SameArgs(LastCall(), longForm), "/dance equals /emote dance");
-        Expect(SameArgs(longForm, Args(("Emote", "Dance"), ("Target", 0))), "enum names match case-insensitively");
+        Expect(SameArgs(longForm, Args(("Emote", 0), ("Target", 0))), "enum names match case-insensitively and give the index");
     }
 
     private void TestQuoting()
@@ -226,8 +227,7 @@ public partial class Test : FeatureTest
         CommandResult result = CommandServer.Run("/item add torch many");
         ExpectEqual(result.Error, Error.InvalidData, "conversion error");
         ExpectEqual(result.Message, "ItemAmount expects int, got \"many\".", "the message names the column");
-        ExpectEqual(CommandServer.Run("/item add torch 500").Error, Error.ParameterRangeError, "range hint");
-        ExpectEqual(CommandServer.Run("/emote fly").Error, Error.ParameterRangeError, "enum hint");
+        ExpectEqual(CommandServer.Run("/emote fly").Error, Error.InvalidData, "an unknown enum name does not convert");
         ExpectEqual(CommandServer.Run("/god").Error, Error.Unauthorized, "Cheat is not enabled");
         ExpectEqual(CommandServer.Run("/broken").Error, Error.Unconfigured, "no callable under CallName");
         Expect(!CommandServer.Run("/god").Ok, "Ok is false on error");

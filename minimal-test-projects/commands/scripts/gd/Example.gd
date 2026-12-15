@@ -88,7 +88,7 @@ func reload(_args: Dictionary) -> String:
 
 
 func emote(args: Dictionary) -> String:
-	return "you %s" % args.Emote.to_lower()
+	return "you %s" % ["dance", "laugh", "wave"][args.Emote]
 
 
 func add_item(args: Dictionary) -> String:
