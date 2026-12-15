@@ -1,5 +1,5 @@
 extends FeatureTest
-## Full API test of Text Files: the TextFile class, Godot's JSON as a text file, the extension rule and script-class round trips through the JSON module.
+## Full API test of Text Files: the TextFile class, Godot's JSON (no TextFile since #879), the extension rule, UTF-8 and byte order mark of .md files, the extension rule and script-class round trips through the JSON module.
 ## Same tests as scripts/cs/Test.cs.
 
 const ROOT := "user://text-files/gd/"
@@ -11,6 +11,8 @@ func _run_tests() -> void:
 	_test_text_file()
 	_test_data_file_text()
 	_test_extension_rule()
+	_test_invalid_utf8()
+	_test_byte_order_mark()
 	_test_script_class_round_trip()
 	_test_int_and_float()
 	_cleanup()
@@ -18,7 +20,8 @@ func _run_tests() -> void:
 
 func _test_class_tree() -> void:
 	var json: JSON = JSON.new()
-	expect(json is TextFile, "JSON is a TextFile")
+	expect(not ClassDB.is_parent_class(json.get_class(), "TextFile"), "JSON is Godot's class again and no TextFile")
+	expect(json is Resource, "JSON is a Resource")
 	var plain: TextFile = TextFile.new()
 	expect(plain is TextFile, "TextFile is a TextFile")
 
@@ -38,17 +41,71 @@ func _test_text_file() -> void:
 func _test_data_file_text() -> void:
 	var j: JSON = JSON.new()
 	j.data = {"a": 1}
-	expect(j.has_text(), "has_text() of a data file after set_data() without parse")
-	expect(j.get_text() != "", "get_text() of a data file after set_data() is not empty")
-	var parsed: Dictionary = JSON.parse_string(j.get_text())
-	expect_equal(parsed["a"], 1, "the text of set_data() parses back")
+	var text := JSON.stringify(j.data, "\t")
+	var parsed: Dictionary = JSON.parse_string(text)
+	expect_equal(parsed["a"], 1, "the text of JSON.stringify() parses back")
+	var path: String = ROOT + "tf_data.json"
+	expect_equal(ResourceSaver.save(j, path), OK, "ResourceSaver.save() of JSON to .json")
+	expect_equal(FileAccess.get_file_as_string(path).strip_edges(), "{\n\t\"a\": 1\n}", "a saved .json is indented with tabs")
+	var empty: JSON = JSON.new()
+	expect_equal(ResourceSaver.save(empty, ROOT + "tf_null.json"), OK, "ResourceSaver.save() of a JSON without data")
+	expect_equal(FileAccess.get_file_as_string(ROOT + "tf_null.json").strip_edges(), "null", "a JSON without data saves null")
+	var loaded := load(path) as JSON
+	expect(loaded != null and not ClassDB.is_parent_class(loaded.get_class(), "TextFile"), "load() of a .json gives a JSON and no TextFile")
+	expect_equal(loaded.data["a"], 1.0, "the loaded data is read")
+	var again: JSON = JSON.new()
+	expect_equal(again.parse("{\"a\": ", true), ERR_PARSE_ERROR, "parse() of broken text returns an error")
+	expect_equal(again.parse("{\"b\": 2}", true), OK, "a later good parse() returns OK")
+	expect_equal(again.get_parsed_text(), "{\"b\": 2}", "get_parsed_text() returns the kept text")
 
 
 func _test_extension_rule() -> void:
-	var j: JSON = JSON.new()
-	j.data = {"a": 1}
+	var t: TextFile = TextFile.new()
+	t.set_text("x")
 	# The console error of this check is expected: ResourceSaver refuses the .tres extension for a text file class.
-	expect_equal(ResourceSaver.save(j, ROOT + "tf_test.tres"), ERR_FILE_UNRECOGNIZED, "ResourceSaver.save() of JSON to .tres fails")
+	expect_equal(ResourceSaver.save(t, ROOT + "tf_test.tres"), ERR_FILE_UNRECOGNIZED, "ResourceSaver.save() of TextFile to .tres fails")
+
+
+func _write_bytes(path: String, bytes: PackedByteArray) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(bytes)
+	file.close()
+
+
+func _test_invalid_utf8() -> void:
+	# Console errors of this check are expected: the refused load and the two refused saves are reported.
+	var path: String = ROOT + "tf_latin1.md"
+	var other: String = ROOT + "tf_latin1_other.md"
+	var bytes := PackedByteArray([0x43, 0x61, 0x66, 0xE9, 0x0A])  # "Caf" + 0xE9 (latin-1 e-acute) + newline
+	_write_bytes(path, bytes)
+	var file: TextFile = TextFile.new()
+	expect(file.load(path) != OK, "TextFile.load() of a .md that is not UTF-8 gives an error")
+	expect(not file.get_error_message().is_empty(), "the error message is set")
+	expect_equal(file.save(path), ERR_FILE_CANT_WRITE, "save() to the same path is refused")
+	expect_equal(FileAccess.get_file_as_bytes(path), bytes, "the bytes stay after the refused save")
+	file.set_text("new")
+	expect_equal(file.save(path), ERR_FILE_CANT_WRITE, "save() after set_text() is refused too")
+	expect_equal(FileAccess.get_file_as_bytes(path), bytes, "the bytes stay after the refused save with a text")
+	expect_equal(file.save(other), OK, "save() to another path works")
+	expect_equal(FileAccess.get_file_as_string(other), "new", "the other path holds the text")
+	_write_bytes(path, "Cafe\n".to_utf8_buffer())
+	expect_equal(file.load(path), OK, "load() of the file after it is UTF-8")
+	expect_equal(file.save(path), OK, "save() works after load() read the file")
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(other)
+
+
+func _test_byte_order_mark() -> void:
+	var path: String = ROOT + "tf_bom.md"
+	var bom := PackedByteArray([0xEF, 0xBB, 0xBF])
+	var bytes := bom + "# Title\n".to_utf8_buffer()
+	_write_bytes(path, bytes)
+	var file: TextFile = TextFile.new()
+	expect_equal(file.load(path), OK, "load() of a .md with a byte order mark")
+	expect_equal(file.get_text(), "# Title\n", "get_text() does not show the byte order mark")
+	expect_equal(file.save(path), OK, "save() of the .md")
+	expect_equal(FileAccess.get_file_as_bytes(path), bytes, "the byte order mark is kept on save")
+	DirAccess.remove_absolute(path)
 
 
 func _test_script_class_round_trip() -> void:
@@ -72,4 +129,5 @@ func _test_int_and_float() -> void:
 
 
 func _cleanup() -> void:
-	DirAccess.remove_absolute(ROOT + "tf_test.txt")
+	for name in ["tf_test.txt", "tf_data.json", "tf_null.json"]:
+		DirAccess.remove_absolute(ROOT + name)

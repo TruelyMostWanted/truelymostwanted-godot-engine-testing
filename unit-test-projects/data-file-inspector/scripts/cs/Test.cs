@@ -54,6 +54,7 @@ public partial class Test : FeatureTest
         ExpectEqual(level.GetRoot().GetChildren().Count, 3, "XML: 3 child nodes");
         var enemies = GD.Load<Json>("res://resources/enemies.json");
         ExpectEqual(enemies.Data.AsGodotDictionary().Count, 2, "JSON: Dictionary, 2 keys");
+        Expect(enemies != null && !(((GodotObject)enemies) is TextFile), "JSON: Load() gives Godot's Json, no TextFile (#879)");
         var server = GD.Load<Toml>("res://resources/server.toml");
         ExpectEqual(server.Data.AsGodotDictionary().Count, 3, "TOML: Dictionary, 3 keys");
     }

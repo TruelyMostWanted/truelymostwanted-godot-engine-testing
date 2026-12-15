@@ -153,7 +153,7 @@ func _test_files() -> void:
 	var json_path := "user://localization_catalogs_hint.json"
 	catalog.save_to_file(json_path)
 	var hinted: Resource = ResourceLoader.load(json_path, "", ResourceLoader.CACHE_MODE_IGNORE)
-	expect(hinted is TextFile, "load() of a .json data file gives a TextFile (run with the next build)")
+	expect(hinted is JSON and not ClassDB.is_parent_class(hinted.get_class(), "TextFile"), "load() of a .json gives Godot's JSON and no TextFile")
 	DirAccess.remove_absolute(json_path)
 
 

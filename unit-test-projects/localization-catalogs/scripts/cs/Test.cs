@@ -214,7 +214,7 @@ public partial class Test : FeatureTest
         const string jsonPath = "user://localization_catalogs_hint_cs.json";
         catalog.SaveToFile(jsonPath);
         Resource hinted = ResourceLoader.Load(jsonPath, "", ResourceLoader.CacheMode.Ignore);
-        Expect(hinted is TextFile, "Load() of a .json data file gives a TextFile (run with the next build)");
+        Expect(hinted is Json && !(hinted is TextFile), "Load() of a .json gives Godot's Json and no TextFile");
         DirAccess.RemoveAbsolute(jsonPath);
     }
 

@@ -39,6 +39,7 @@ func _test_summaries() -> void:
 	expect_equal(level.get_root().get_children().size(), 3, "XML: 3 child nodes")
 	var enemies := load("res://resources/enemies.json") as JSON
 	expect_equal(enemies.data.size(), 2, "JSON: Dictionary, 2 keys")
+	expect(enemies != null and not ClassDB.is_parent_class(enemies.get_class(), "TextFile"), "JSON: load() gives Godot's JSON, no TextFile (#879)")
 	var server := load("res://resources/server.toml") as TOML
 	expect_equal(server.data.size(), 3, "TOML: Dictionary, 3 keys")
 
