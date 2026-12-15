@@ -14,6 +14,7 @@ func _run_tests() -> void:
 	_test_table_names()
 	_test_one_section()
 	_test_list()
+	_test_typed_by_name()
 	_test_write_one_table()
 	DirAccess.remove_absolute(ROOT + "audio.ini")
 	DirAccess.remove_absolute(ROOT + "items.ini")
@@ -58,6 +59,29 @@ func _test_list() -> void:
 	var items: Array = INIDeserializer.deserialize_from_file(path, null, options)
 	expect_equal(items.size(), 2, "the list Items has two records")
 	expect_equal(items[1]["name"], "Shield", "the records keep their order")
+
+
+func _test_typed_by_name() -> void:
+	## A read by name types the records of that section: the layout describes one record, the labels are dropped.
+	var path := _write_audio()
+	var layout := DataLayout.new()
+	var volume := DataLayoutColumn.new()
+	volume.name = &"volume_db"
+	volume.value_type = TYPE_FLOAT
+	var muted := DataLayoutColumn.new()
+	muted.name = &"muted"
+	muted.value_type = TYPE_BOOL
+	layout.columns = [volume, muted] as Array[DataLayoutColumn]
+	var options := INIOptions.new()
+	options.name = "Audiobus"
+	options.layout = layout
+	var records: Array = INIDeserializer.deserialize_from_file(path, null, options)
+	expect_equal(records.size(), 2, "typed by name: two records in file order")
+	expect_equal(typeof(records[0]["volume_db"]), TYPE_FLOAT, "typed by name: volume_db is a float")
+	expect_equal(records[0]["volume_db"], 0.0, "typed by name: the first record is Master")
+	expect_equal(records[1]["volume_db"], -6.0, "typed by name: the second record is Music")
+	expect_equal(typeof(records[1]["muted"]), TYPE_BOOL, "typed by name: muted is a bool")
+	expect_equal(records[1]["muted"], true, "typed by name: muted is true")
 
 
 func _test_write_one_table() -> void:

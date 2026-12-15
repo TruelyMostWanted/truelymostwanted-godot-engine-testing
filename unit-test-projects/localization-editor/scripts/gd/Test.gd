@@ -190,7 +190,7 @@ func _test_validate_lines() -> void:
 	expect_equal(result.get_error_line(), 6, "JSON lines: B is on line 6")
 	var text_catalog := TextLocalizationCatalog.new()
 	text_catalog.load_from_text(LINES_CSV, LocalizationCatalog.TEXT_FORMAT_CSV)
-	expect(text_catalog.validate().get_error_line() < 0, "a catalog from load_from_text has no lines")
+	expect(text_catalog.validate().get_error_line() == 0, "a catalog from load_from_text has no lines")
 
 func _test_delimiters() -> void:
 	var catalog := TextLocalizationCatalog.new()

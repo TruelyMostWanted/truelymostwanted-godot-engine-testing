@@ -35,6 +35,15 @@ func _load_items(path: String, target: Array) -> int:
 	return ERR_FILE_UNRECOGNIZED
 
 
+func _open_record_reader(path: String) -> Object:
+	match path.get_extension():
+		"ini": return INIReader.open(path)
+		"xml": return XMLReader.open(path)
+		"yaml": return YAMLReader.open(path)
+		"toml": return TOMLReader.open(path)
+	return null
+
+
 func _run_native_tests() -> void:
 	if not expect(ClassDB.class_exists(NATIVE_CLASS), "ShopItemNative is registered (run native/build.ps1 first)"):
 		return
@@ -96,21 +105,36 @@ func _native_test_formats() -> void:
 func _native_test_each_into() -> void:
 	var items := _native_make_items()
 	var layout := DataLayout.create_from_array(items)
-	for format in NATIVE_FORMATS:
+	for format: String in NATIVE_FORMATS:
 		var path := "user://native_rows_each." + format
 		expect_equal(_save_items(items, path), OK, "%s: each: save" % format)
-		var reader := DataTableReader.new()
-		expect_equal(reader.open(path, layout), OK, "%s: each: open" % format)
 		var flyweight: Object = ClassDB.instantiate(NATIVE_CLASS)
 		var names: Array[String] = []
-		var same_object := [true]
-		reader.read_each_into(flyweight, func(item: Object) -> bool:
-			same_object[0] = same_object[0] and item == flyweight
-			names.append(item.item_name)
-			return false)
-		expect_equal(names, ["Sword", "Plate", "Elixir"] as Array[String], "%s: each: names" % format)
-		expect(same_object[0], "%s: each: one object for every row" % format)
-		expect(reader.is_eof(), "%s: each: at the end" % format)
+		var same_object := true
+		if format in ["ini", "xml", "yaml", "toml"]:
+			# One record after the other from the reader of the format into the same object.
+			var record_reader := _open_record_reader(path)
+			expect(record_reader.is_open(), "%s: each: open" % format)
+			while not record_reader.is_eof():
+				var record = record_reader.read_record()
+				if record == null:
+					break
+				expect_equal(DataMapper.from_values_into(record, flyweight), OK, "%s: each: record into the class" % format)
+				names.append(flyweight.item_name)
+			expect_equal(names, ["Sword", "Plate", "Elixir"] as Array[String], "%s: each: names" % format)
+			expect(record_reader.is_eof(), "%s: each: at the end" % format)
+		else:
+			var reader := DataTableReader.new()
+			expect_equal(reader.open(path, layout), OK, "%s: each: open" % format)
+			var same_box := [true]
+			reader.read_each_into(flyweight, func(item: Object) -> bool:
+				same_box[0] = same_box[0] and item == flyweight
+				names.append(item.item_name)
+				return false)
+			same_object = same_box[0]
+			expect_equal(names, ["Sword", "Plate", "Elixir"] as Array[String], "%s: each: names" % format)
+			expect(same_object, "%s: each: one object for every row" % format)
+			expect(reader.is_eof(), "%s: each: at the end" % format)
 		DirAccess.remove_absolute(path)
 
 

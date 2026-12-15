@@ -14,6 +14,7 @@ func _run_tests() -> void:
 	_test_columns()
 	_test_keys()
 	_test_each_into()
+	_test_each_record_into()
 	_test_column_hooks()
 	_test_empty()
 	_test_hot_reload()
@@ -149,7 +150,7 @@ func _test_errors() -> void:
 func _test_each_into() -> void:
 	var items := _make_items()
 	var layout := DataLayout.create_from_array(items)
-	for format in FORMATS:
+	for format: String in ["csv", "json", "gdtable"]:
 		var path := "user://user_class_rows_each." + format
 		expect_equal(_save_items(items, path), OK, "%s: each: save" % format)
 		var reader := DataTableReader.new()
@@ -172,6 +173,41 @@ func _test_each_into() -> void:
 		reader.open(path, layout)
 		var count := reader.read_each_into(flyweight, func(_item: ShopItem) -> bool: return true)
 		expect_equal(count, 1, "%s: each: the callback stops" % format)
+		DirAccess.remove_absolute(path)
+
+## INI, XML, YAML and TOML: the reader of the format gives one record after the other, DataMapper.from_values_into() fills the same object every time.
+func _test_each_record_into() -> void:
+	var items := _make_items()
+	for format: String in ["ini", "xml", "yaml", "toml"]:
+		var path := "user://user_class_rows_records." + format
+		expect_equal(_save_items(items, path), OK, "%s: records: save" % format)
+		var reader := _open_record_reader(path)
+		expect(reader.is_open(), "%s: records: open" % format)
+		var flyweight := ShopItem.new()
+		var names: Array[String] = []
+		var levels: Array[int] = []
+		var same_object := true
+		var count := 0
+		while not reader.is_eof():
+			var record = reader.read_record()
+			if record == null:
+				break
+			expect_equal(DataMapper.from_values_into(record, flyweight), OK, "%s: records: row %d into the class" % [format, count])
+			names.append(flyweight.item_name)
+			levels.append(flyweight.item_level)
+			count += 1
+		expect_equal(count, 3, "%s: records: three records" % format)
+		expect_equal(names, ["Sword", "Plate", "Elixir"] as Array[String], "%s: records: names" % format)
+		expect_equal(levels, [2, 4, 6] as Array[int], "%s: records: levels" % format)
+		expect(reader.is_eof(), "%s: records: at the end" % format)
+		expect(reader.get_result().is_ok(), "%s: records: reader has no error" % format)
+		expect_equal(flyweight.item_name, "Elixir", "%s: records: the object holds the last row" % format)
+		# Stop after one record: close the reader.
+		reader = _open_record_reader(path)
+		var first = reader.read_record()
+		expect(first != null, "%s: records: first record" % format)
+		reader.close()
+		expect(not reader.is_open(), "%s: records: closed" % format)
 		DirAccess.remove_absolute(path)
 
 

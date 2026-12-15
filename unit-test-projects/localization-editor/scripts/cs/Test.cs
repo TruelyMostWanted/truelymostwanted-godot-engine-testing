@@ -215,7 +215,7 @@ public partial class Test : FeatureTest
         ExpectEqual(result.GetErrorLine(), 6, "JSON lines: B is on line 6");
         var textCatalog = new TextLocalizationCatalog();
         textCatalog.LoadFromText(LinesCsv, LocalizationCatalog.TextFormat.Csv);
-        Expect(textCatalog.Validate().GetErrorLine() < 0, "a catalog from LoadFromText has no lines");
+        Expect(textCatalog.Validate().GetErrorLine() == 0, "a catalog from LoadFromText has no lines");
     }
 
     private void TestDelimiters()

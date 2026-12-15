@@ -19,6 +19,7 @@ public partial class Test : TruelyInteractive.UserClassRowsCsharp.TestCsharp
         TestColumns();
         TestKeys();
         TestEachInto();
+        TestEachRecordInto();
         TestColumnHooks();
         TestEmpty();
         TestErrors();
@@ -159,7 +160,7 @@ public partial class Test : TruelyInteractive.UserClassRowsCsharp.TestCsharp
     {
         var items = MakeItems();
         var layout = DataLayout.CreateFromArray((Godot.Collections.Array)items);
-        foreach (var format in Formats)
+        foreach (var format in new[] { "csv", "json", "gdtable" })
         {
             var path = "user://user_class_rows_cs_each." + format;
             ExpectEqual(SaveRows((Godot.Collections.Array)items, path), Error.Ok, $"{format}: each: save");
@@ -185,6 +186,56 @@ public partial class Test : TruelyInteractive.UserClassRowsCsharp.TestCsharp
             reader.Open(path, layout);
             var count = reader.ReadEachInto(flyweight, Callable.From((GodotObject item) => true));
             ExpectEqual(count, 1L, $"{format}: each: the callback stops");
+            DirAccess.RemoveAbsolute(path);
+        }
+    }
+
+    private static GodotObject OpenRecordReader(string path)
+    {
+        switch (path.GetExtension())
+        {
+            case "ini": return IniReader.Open(path);
+            case "xml": return XmlReader.Open(path);
+            case "yaml": return YamlReader.Open(path);
+            case "toml": return TomlReader.Open(path);
+        }
+        return null;
+    }
+
+    private void TestEachRecordInto()
+    {
+        var items = MakeItems();
+        foreach (var format in new[] { "ini", "xml", "yaml", "toml" })
+        {
+            var path = "user://user_class_rows_cs_records." + format;
+            ExpectEqual(SaveRows((Godot.Collections.Array)items, path), Error.Ok, $"{format}: records: save");
+            var reader = OpenRecordReader(path);
+            Expect((bool)reader.Call("is_open"), $"{format}: records: open");
+            var flyweight = new ShopItemCs();
+            var names = new System.Collections.Generic.List<string>();
+            var levels = new System.Collections.Generic.List<int>();
+            var count = 0;
+            while (!(bool)reader.Call("is_eof"))
+            {
+                var record = reader.Call("read_record");
+                if (record.VariantType == Variant.Type.Nil)
+                {
+                    break;
+                }
+                ExpectEqual(DataMapper.FromValuesInto(record, flyweight), Error.Ok, $"{format}: records: row {count} into the class");
+                names.Add(flyweight.ItemName);
+                levels.Add(flyweight.ItemLevel);
+                count++;
+            }
+            ExpectEqual(count, 3, $"{format}: records: three records");
+            Expect(string.Join(",", names) == "Sword,Plate,Elixir", $"{format}: records: names");
+            Expect(string.Join(",", levels) == "2,4,6", $"{format}: records: levels");
+            Expect((bool)reader.Call("is_eof"), $"{format}: records: at the end");
+            ExpectEqual(flyweight.ItemName, "Elixir", $"{format}: records: the object holds the last row");
+            reader = OpenRecordReader(path);
+            Expect(reader.Call("read_record").VariantType != Variant.Type.Nil, $"{format}: records: first record");
+            reader.Call("close");
+            Expect(!(bool)reader.Call("is_open"), $"{format}: records: closed");
             DirAccess.RemoveAbsolute(path);
         }
     }

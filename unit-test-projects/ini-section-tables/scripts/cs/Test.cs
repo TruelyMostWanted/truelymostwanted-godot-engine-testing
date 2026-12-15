@@ -19,6 +19,7 @@ public partial class Test : FeatureTest
         TestTableNames();
         TestOneSection();
         TestList();
+        TestTypedByName();
         TestWriteOneTable();
         DirAccess.RemoveAbsolute(Root + "audio.ini");
         DirAccess.RemoveAbsolute(Root + "items.ini");
@@ -71,6 +72,24 @@ public partial class Test : FeatureTest
         var items = IniDeserializer.DeserializeFromFile(path, default, options).AsGodotArray();
         ExpectEqual(items.Count, 2, "the list Items has two records");
         ExpectEqual(items[1].AsGodotDictionary()["name"].AsString(), "Shield", "the records keep their order");
+    }
+
+    private void TestTypedByName()
+    {
+        string path = WriteAudio();
+        var volume = new DataLayoutColumn { Name = "volume_db", ValueType = Variant.Type.Float };
+        var muted = new DataLayoutColumn { Name = "muted", ValueType = Variant.Type.Bool };
+        var layout = new DataLayout { Columns = new Godot.Collections.Array<DataLayoutColumn> { volume, muted } };
+        var options = new IniOptions();
+        options.Name = "Audiobus";
+        options.Layout = layout;
+        var records = IniDeserializer.DeserializeFromFile(path, default, options).AsGodotArray();
+        ExpectEqual(records.Count, 2, "typed by name: two records in file order");
+        ExpectEqual(records[0].AsGodotDictionary()["volume_db"].VariantType, Variant.Type.Float, "typed by name: volume_db is a float");
+        ExpectEqual(records[0].AsGodotDictionary()["volume_db"].AsDouble(), 0.0, "typed by name: the first record is Master");
+        ExpectEqual(records[1].AsGodotDictionary()["volume_db"].AsDouble(), -6.0, "typed by name: the second record is Music");
+        ExpectEqual(records[1].AsGodotDictionary()["muted"].VariantType, Variant.Type.Bool, "typed by name: muted is a bool");
+        ExpectEqual(records[1].AsGodotDictionary()["muted"].AsBool(), true, "typed by name: muted is true");
     }
 
     private void TestWriteOneTable()
