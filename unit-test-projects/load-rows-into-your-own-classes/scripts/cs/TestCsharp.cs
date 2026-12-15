@@ -8,7 +8,41 @@ namespace TruelyInteractive.UserClassRowsCsharp;
 /// <summary>Full API test of C# DataTableRows&lt;T&gt;: every format, pages, keys, enums, renamed columns, Resource rows.</summary>
 public abstract partial class TestCsharp : FeatureTest
 {
-    private static readonly string[] Formats = ["csv", "tsv", "json", "ini", "xml", "yaml", "toml", "gdtable", "sqlite"];
+    private static readonly string[] Formats = ["csv", "json", "ini", "xml", "yaml", "toml", "gdtable"];
+
+    /// <summary>Writes the rows in the format of the extension: the serializer of the format, or a table saved as .gdtable.</summary>
+    protected static Error SaveRows(Godot.Collections.Array rows, string path)
+    {
+        switch (path.GetExtension())
+        {
+            case "csv": return CsvSerializer.SerializeToFile(path, rows);
+            case "json": return JsonSerializer.SerializeToFile(path, rows);
+            case "ini": return IniSerializer.SerializeToFile(path, rows);
+            case "xml": return XmlSerializer.SerializeToFile(path, rows);
+            case "yaml": return YamlSerializer.SerializeToFile(path, rows);
+            case "toml": return TomlSerializer.SerializeToFile(path, rows);
+            case "gdtable": return ResourceSaver.Save(DataTable.CreateFromArray(rows), path);
+        }
+        return Error.FileUnrecognized;
+    }
+
+    /// <summary>Reads the file into the typed array with the deserializer of the format.</summary>
+    protected static Error LoadRows(string path, Godot.Collections.Array target)
+    {
+        switch (path.GetExtension())
+        {
+            case "csv": return CsvDeserializer.DeserializeFromFileInto(path, target);
+            case "json": return JsonDeserializer.DeserializeFromFileInto(path, target);
+            case "ini": return IniDeserializer.DeserializeFromFileInto(path, target);
+            case "xml": return XmlDeserializer.DeserializeFromFileInto(path, target);
+            case "yaml": return YamlDeserializer.DeserializeFromFileInto(path, target);
+            case "toml": return TomlDeserializer.DeserializeFromFileInto(path, target);
+            case "gdtable":
+                var table = ResourceLoader.Load<DataTable>(path, null, ResourceLoader.CacheMode.Ignore);
+                return table != null ? table.FillArray(target) : Error.FileCantOpen;
+        }
+        return Error.FileUnrecognized;
+    }
 
     private static List<Item> MakeItems()
     {
@@ -54,6 +88,39 @@ public abstract partial class TestCsharp : FeatureTest
         return Task.CompletedTask;
     }
 
+    /// <summary>The rows as the records of a table, written in the format of the extension.</summary>
+    private static Error SaveAll<T>(List<T> items, string path) where T : IDataTableRow<T>, new()
+    {
+        DataTable table = DataTableRows.ToTable(items);
+        return path.GetExtension() == "gdtable" ? ResourceSaver.Save(table, path) : SaveRows((Godot.Collections.Array)table.Rows, path);
+    }
+
+    /// <summary>The file read row by row into a table (DataTableReader), then the rows of the table.</summary>
+    private static DataTable ReadTable(string path)
+    {
+        var table = new DataTable();
+        var reader = new DataTableReader();
+        if (reader.Open(path) != Error.Ok)
+        {
+            return null;
+        }
+        reader.ReadRows(table, int.MaxValue, 0);
+        reader.Close();
+        return table;
+    }
+
+    private static DataTableRows<T> OpenRows<T>(string path) where T : IDataTableRow<T>, new()
+    {
+        DataTable table = ReadTable(path);
+        return table == null ? null : DataTableRows.Open<T>(table);
+    }
+
+    private static List<T> LoadAll<T>(string path) where T : IDataTableRow<T>, new()
+    {
+        using DataTableRows<T> rows = OpenRows<T>(path);
+        return rows?.ReadPage(int.MaxValue);
+    }
+
     private static string TempPath(string name) => "user://rows_test_" + name;
 
     private static void Remove(string path)
@@ -65,8 +132,8 @@ public abstract partial class TestCsharp : FeatureTest
     {
         string path = TempPath("items." + format);
         List<Item> items = MakeItems();
-        ExpectEqual(DataTableRows.SaveAll<Item>(items, path), Error.Ok, format + ": save");
-        List<Item> loaded = DataTableRows.LoadAll<Item>(path);
+        ExpectEqual(SaveAll<Item>(items, path), Error.Ok, format + ": save");
+        List<Item> loaded = LoadAll<Item>(path);
         Expect(loaded != null, format + ": load");
         if (loaded != null)
         {
@@ -83,7 +150,7 @@ public abstract partial class TestCsharp : FeatureTest
             ExpectEqual(item.Tradable, false, format + ": bool");
             ExpectEqual(loaded[0].Tradable, true, format + ": bool true");
         }
-        Item[] array = DataTableRows.LoadArray<Item>(path);
+        Item[] array = LoadAll<Item>(path)?.ToArray();
         ExpectEqual(array?.Length ?? -1, 25, format + ": array");
         Remove(path);
     }
@@ -91,8 +158,8 @@ public abstract partial class TestCsharp : FeatureTest
     private void TestPages()
     {
         string path = TempPath("pages.csv");
-        DataTableRows.SaveAll<Item>(MakeItems(), path);
-        using DataTableRows<Item> rows = DataTableRows.Open<Item>(path);
+        SaveAll<Item>(MakeItems(), path);
+        using DataTableRows<Item> rows = OpenRows<Item>(path);
         ExpectEqual(rows.RowCount, 25, "row count of the file");
         ExpectEqual(rows.ReadPage(10).Count, 10, "first page");
         ExpectEqual(rows.Position, 10, "position after a page");
@@ -114,8 +181,8 @@ public abstract partial class TestCsharp : FeatureTest
     private void TestKey()
     {
         string path = TempPath("key.json");
-        DataTableRows.SaveAll<Item>(MakeItems(), path);
-        using DataTableRows<Item> rows = DataTableRows.Open<Item>(path);
+        SaveAll<Item>(MakeItems(), path);
+        using DataTableRows<Item> rows = OpenRows<Item>(path);
         Item item = rows.GetByKey(12);
         ExpectEqual(item?.Name, "Item 12", "row by key");
         Expect(rows.GetByKey(999) == null, "no row for an unknown key");
@@ -129,7 +196,7 @@ public abstract partial class TestCsharp : FeatureTest
         {
             file.StoreString("ID,ITEM_NAME,itemtype,rarity\n7,Spear,potion,RARE\n8,Cloak,2,1\n");
         }
-        List<Item> loaded = DataTableRows.LoadAll<Item>(path);
+        List<Item> loaded = LoadAll<Item>(path);
         ExpectEqual(loaded[0].Id, 7L, "column names match ignoring case");
         ExpectEqual(loaded[0].Name, "Spear", "the renamed column matches ignoring case");
         ExpectEqual(loaded[0].ItemType, ItemType.Potion, "enum name matches ignoring case");
@@ -146,7 +213,7 @@ public abstract partial class TestCsharp : FeatureTest
         {
             file.StoreString("Id,Extra\n1,x\n");
         }
-        List<Item> loaded = DataTableRows.LoadAll<Item>(path);
+        List<Item> loaded = LoadAll<Item>(path);
         ExpectEqual(loaded.Count, 1, "a file with other columns loads");
         ExpectEqual(loaded[0].MaxStackSize, 1, "a missing column keeps the constructor value");
         Remove(path);
@@ -160,8 +227,8 @@ public abstract partial class TestCsharp : FeatureTest
             new() { Id = 1, Name = "A", Rarity = Rarity.Epic },
             new() { Id = 2, Name = "B", Rarity = Rarity.Common },
         };
-        ExpectEqual(DataTableRows.SaveAll<ItemResource>(items, path), Error.Ok, "save Resource rows");
-        List<ItemResource> loaded = DataTableRows.LoadAll<ItemResource>(path);
+        ExpectEqual(SaveAll<ItemResource>(items, path), Error.Ok, "save Resource rows");
+        List<ItemResource> loaded = LoadAll<ItemResource>(path);
         ExpectEqual(loaded.Count, 2, "Resource rows load");
         ExpectEqual(loaded[0].Rarity, Rarity.Epic, "enum of a Resource");
         ExpectEqual(loaded[1].Name, "B", "string of a Resource");
@@ -175,7 +242,7 @@ public abstract partial class TestCsharp : FeatureTest
         {
             file.StoreString("[{\"Id\":1,\"item_name\":\"A\",\"MaxStackSize\":5},{\"Id\":2}]");
         }
-        List<Item> loaded = DataTableRows.LoadAll<Item>(path);
+        List<Item> loaded = LoadAll<Item>(path);
         ExpectEqual(loaded.Count, 2, "rows with absent cells load");
         ExpectEqual(loaded[1].Name, "", "an absent text cell gives the default of the type");
         ExpectEqual(loaded[1].MaxStackSize, 0, "an absent cell gives the default of its type, not the constructor value");
@@ -186,10 +253,10 @@ public abstract partial class TestCsharp : FeatureTest
     private void TestEmpty()
     {
         string path = TempPath("empty.csv");
-        ExpectEqual(DataTableRows.SaveAll<Item>(new List<Item>(), path), Error.Ok, "save an empty list");
-        List<Item> loaded = DataTableRows.LoadAll<Item>(path);
+        ExpectEqual(SaveAll<Item>(new List<Item>(), path), Error.Ok, "save an empty list");
+        List<Item> loaded = LoadAll<Item>(path);
         ExpectEqual(loaded?.Count ?? -1, 0, "an empty list loads as no rows");
-        using DataTableRows<Item> rows = DataTableRows.Open<Item>(path);
+        using DataTableRows<Item> rows = OpenRows<Item>(path);
         ExpectEqual(rows.RowCount, 0, "row count of an empty file");
         Expect(rows.IsEof, "an empty file is at the end");
         ExpectEqual(rows.ReadPage(10).Count, 0, "no page of an empty file");
@@ -197,7 +264,7 @@ public abstract partial class TestCsharp : FeatureTest
         {
             file.StoreString("Id,item_name\n");
         }
-        ExpectEqual(DataTableRows.LoadAll<Item>(path)?.Count ?? -1, 0, "a file with only a header has no rows");
+        ExpectEqual(LoadAll<Item>(path)?.Count ?? -1, 0, "a file with only a header has no rows");
         Remove(path);
     }
 
@@ -209,8 +276,8 @@ public abstract partial class TestCsharp : FeatureTest
             new() { Id = 1, Name = "Sword", Damage = 7, Speed = 1.5 },
             new() { Id = 2, Name = "Axe", Damage = 9 },
         };
-        ExpectEqual(DataTableRows.SaveAll<Weapon>(weapons, path), Error.Ok, "save rows with a base class");
-        using DataTableRows<Weapon> rows = DataTableRows.Open<Weapon>(path);
+        ExpectEqual(SaveAll<Weapon>(weapons, path), Error.Ok, "save rows with a base class");
+        using DataTableRows<Weapon> rows = OpenRows<Weapon>(path);
         Weapon axe = rows.GetByKey(2);
         ExpectEqual(axe?.Name, "Axe", "a member of the base class is a column");
         ExpectEqual(axe?.Damage ?? -1, 9, "a member of the derived class is a column");
@@ -221,8 +288,8 @@ public abstract partial class TestCsharp : FeatureTest
     private void TestNoKey()
     {
         string path = TempPath("nokey.csv");
-        DataTableRows.SaveAll<NoKeyRow>(new List<NoKeyRow> { new() { Id = 1 } }, path);
-        using DataTableRows<NoKeyRow> rows = DataTableRows.Open<NoKeyRow>(path);
+        SaveAll<NoKeyRow>(new List<NoKeyRow> { new() { Id = 1 } }, path);
+        using DataTableRows<NoKeyRow> rows = OpenRows<NoKeyRow>(path);
         bool thrown = false;
         try
         {
@@ -239,8 +306,8 @@ public abstract partial class TestCsharp : FeatureTest
     private void TestDisposed()
     {
         string path = TempPath("disposed.csv");
-        DataTableRows.SaveAll<Item>(MakeItems(), path);
-        DataTableRows<Item> rows = DataTableRows.Open<Item>(path);
+        SaveAll<Item>(MakeItems(), path);
+        DataTableRows<Item> rows = OpenRows<Item>(path);
         rows.Dispose();
         bool thrown = false;
         try
@@ -262,7 +329,7 @@ public abstract partial class TestCsharp : FeatureTest
         {
             file.StoreString("[{\"Id\":1,\"BuyPrice\":2.75,\"SellPrice\":4},{\"Id\":2,\"BuyPrice\":3.0,\"SellPrice\":\"abc\"}]");
         }
-        using DataTableRows<Item> rows = DataTableRows.Open<Item>(path);
+        using DataTableRows<Item> rows = OpenRows<Item>(path);
         List<Item> loaded = rows.ReadPage(10);
         ExpectEqual(loaded[0].BuyPrice, 0, "a float with a fraction does not convert to an integer member and gives the default");
         ExpectEqual(loaded[1].BuyPrice, 3, "a whole float converts to an integer member");

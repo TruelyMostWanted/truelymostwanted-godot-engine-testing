@@ -1,8 +1,9 @@
 extends "res://scripts/gd/TestNative.gd"
-## Full API test of typed rows: DataTable.load_array() into your own classes (typed cells, enums by name, setters, _set(), missing and extra columns) and DataTableArrayIndex. Same tests as scripts/cs/Test.cs.
+## Full API test of typed rows: the deserializers of the formats into your own classes (typed cells, enums by name, setters, _set(), missing and extra columns) and DataTableArrayIndex. Same tests as scripts/cs/Test.cs.
 ## Then the native C++ class of the GDExtension in native/ (scripts/gd/TestNative.gd).
 
-const FORMATS: Array[String] = ["csv", "tsv", "json", "ini", "xml", "yaml", "toml", "gdtable", "sqlite"]
+const FORMATS: Array[String] = ["csv", "json", "ini", "xml", "yaml", "toml", "gdtable"]
+
 
 
 func _run_tests() -> void:
@@ -50,9 +51,9 @@ func _test_formats() -> void:
 	var items := _make_items()
 	for format in FORMATS:
 		var path := "user://user_class_rows." + format
-		expect_equal(DataTable.save_array(items, path), OK, "%s: save_array" % format)
+		expect_equal(_save_items(items, path), OK, "%s: save" % format)
 		var loaded: Array[ShopItem] = []
-		expect_equal(DataTable.load_array(path, loaded), OK, "%s: load_array" % format)
+		expect_equal(_load_items(path, loaded), OK, "%s: load" % format)
 		expect_equal(loaded.size(), 3, "%s: row count" % format)
 		for i in 3:
 			expect_equal(loaded[i].id, items[i].id, "%s: id of row %d" % [format, i])
@@ -74,7 +75,7 @@ func _test_enum_names() -> void:
 	var path := "user://user_class_rows_enums.csv"
 	_write_text(path, "id,item_type,rarity\n1,ARMOR,rare\n2,potion,Epic\n3,2,3\n")
 	var loaded: Array[ShopItem] = []
-	expect_equal(DataTable.load_array(path, loaded), OK, "enums: load_array")
+	expect_equal(CSVDeserializer.deserialize_from_file_into(path, loaded), OK, "enums: load")
 	expect_equal(loaded[0].item_type, ShopItem.ItemType.ARMOR, "enum by name in capitals")
 	expect_equal(loaded[0].rarity, ShopItem.Rarity.RARE, "enum by name in lower case")
 	expect_equal(loaded[1].item_type, ShopItem.ItemType.POTION, "enum by name in lower case")
@@ -88,11 +89,11 @@ func _test_setter() -> void:
 	var path := "user://user_class_rows_checked.csv"
 	_write_text(path, "level\n5\n500\n")
 	var loaded: Array[ShopItemChecked] = []
-	var validation := DataTableValidation.new()
-	expect_equal(DataTable.load_array(path, loaded, null, validation), OK, "setter: load_array")
+	var result := CSVDeserializer.try_deserialize_from_file_into(path, loaded)
+	expect(result.is_ok(), "setter: load")
 	expect_equal(loaded[0].level, 5, "setter keeps a value in range")
 	expect_equal(loaded[1].level, 99, "setter limits the value")
-	expect_equal(validation.get_issue_count(), 0, "setter: an adjusted value is no issue")
+	expect_equal(result.get_warnings().size(), 0, "setter: an adjusted value is no warning")
 	DirAccess.remove_absolute(path)
 
 
@@ -100,7 +101,7 @@ func _test_set_override() -> void:
 	var path := "user://user_class_rows_dynamic.csv"
 	_write_text(path, "stat_hp\n7\n9\n")
 	var loaded: Array[ShopItemDynamic] = []
-	expect_equal(DataTable.load_array(path, loaded), OK, "_set: load_array")
+	expect_equal(CSVDeserializer.deserialize_from_file_into(path, loaded), OK, "_set: load")
 	expect_equal(loaded.size(), 2, "_set: row count")
 	expect_equal(loaded[0].stats.get("hp"), 7, "_set() received the first cell")
 	expect_equal(loaded[1].stats.get("hp"), 9, "_set() received the second cell")
@@ -111,19 +112,12 @@ func _test_columns() -> void:
 	var path := "user://user_class_rows_columns.csv"
 	_write_text(path, "id,item_name,color\n7,Axe,red\n")
 	var loaded: Array[ShopItem] = []
-	var validation := DataTableValidation.new()
-	expect_equal(DataTable.load_array(path, loaded, null, validation), OK, "columns: load_array")
+	var result := CSVDeserializer.try_deserialize_from_file_into(path, loaded)
+	expect(result.is_ok(), "columns: load")
 	expect_equal(loaded[0].id, 7, "columns: id")
 	expect_equal(loaded[0].weight, 0.5, "missing column keeps the default")
-	var unknown := 0
-	var missing := 0
-	for i in validation.get_issue_count():
-		if validation.get_issue_kind(i) == DataTableValidation.ISSUE_KIND_UNKNOWN_COLUMN:
-			unknown += 1
-		if validation.get_issue_kind(i) == DataTableValidation.ISSUE_KIND_MISSING_COLUMN:
-			missing += 1
-	expect_equal(unknown, 1, "one extra column in the validation")
-	expect_equal(missing, 10, "ten missing columns in the validation")
+	print("columns warnings: ", result.get_warnings())
+	expect_equal(result.get_warnings().size(), 11, "one extra and ten missing columns are warnings")
 	DirAccess.remove_absolute(path)
 
 
@@ -148,18 +142,18 @@ func _test_keys() -> void:
 func _test_errors() -> void:
 	var loaded: Array[ShopItem] = _make_items()
 	# Expected error: the file does not exist, the target stays as it is.
-	expect(DataTable.load_array("user://user_class_rows_missing.csv", loaded) != OK, "missing file is an error")
+	expect(CSVDeserializer.deserialize_from_file_into("user://user_class_rows_missing.csv", loaded) != OK, "missing file is an error")
 	expect_equal(loaded.size(), 3, "target stays after an error")
 
 
 func _test_each_into() -> void:
 	var items := _make_items()
-	var schema := DataTable.create_from_array(items).schema
+	var layout := DataLayout.create_from_array(items)
 	for format in FORMATS:
 		var path := "user://user_class_rows_each." + format
-		expect_equal(DataTable.save_array(items, path), OK, "%s: each: save_array" % format)
+		expect_equal(_save_items(items, path), OK, "%s: each: save" % format)
 		var reader := DataTableReader.new()
-		expect_equal(reader.open(path, null, schema), OK, "%s: each: open" % format)
+		expect_equal(reader.open(path, layout), OK, "%s: each: open" % format)
 		var flyweight := ShopItem.new()
 		var names: Array[String] = []
 		var levels: Array[int] = []
@@ -175,7 +169,7 @@ func _test_each_into() -> void:
 		expect(reader.is_eof(), "%s: each: at the end" % format)
 		expect_equal(flyweight.item_name, "Elixir", "%s: each: the object holds the last row" % format)
 		# Stop after one row: the callback returns true.
-		reader.open(path, null, schema)
+		reader.open(path, layout)
 		var count := reader.read_each_into(flyweight, func(_item: ShopItem) -> bool: return true)
 		expect_equal(count, 1, "%s: each: the callback stops" % format)
 		DirAccess.remove_absolute(path)
@@ -184,7 +178,7 @@ func _test_each_into() -> void:
 func _test_column_hooks() -> void:
 	var items := _make_items()
 	var path := "user://user_class_rows_columns.gdtable"
-	expect_equal(DataTable.save_array(items, path), OK, "hooks: save_array")
+	expect_equal(_save_items(items, path), OK, "hooks: save")
 	var reader := DataTableReader.new()
 	expect_equal(reader.open(path), OK, "hooks: open")
 	var names: Array = []
@@ -220,12 +214,12 @@ func _test_empty() -> void:
 	var path := "user://user_class_rows_empty.csv"
 	_write_text(path, "")
 	var loaded: Array[ShopItem] = _make_items()
-	expect_equal(DataTable.load_array(path, loaded), OK, "an empty file: load_array")
+	expect_equal(CSVDeserializer.deserialize_from_file_into(path, loaded), OK, "an empty file: load")
 	expect_equal(loaded.size(), 0, "an empty file gives no rows")
 	_write_text(path, "id,item_name
 ")
 	loaded = _make_items()
-	expect_equal(DataTable.load_array(path, loaded), OK, "a file with only a header: load_array")
+	expect_equal(CSVDeserializer.deserialize_from_file_into(path, loaded), OK, "a file with only a header: load")
 	expect_equal(loaded.size(), 0, "a file with only a header gives no rows")
 	DirAccess.remove_absolute(path)
 
@@ -241,7 +235,7 @@ func _test_hot_reload() -> void:
 "
 	expect_equal(script.reload(), OK, "reload: the first version compiles")
 	var first := Array([], TYPE_OBJECT, &"Resource", script)
-	expect_equal(DataTable.load_array(path, first), OK, "reload: load_array with the first version")
+	expect_equal(CSVDeserializer.deserialize_from_file_into(path, first), OK, "reload: load with the first version")
 	expect_equal(first[0].id, 1, "reload: id with the first version")
 	expect_equal(first[0].get("bonus"), null, "reload: the new property is not there yet")
 	_write_text(path, "id,bonus
@@ -255,7 +249,7 @@ func _test_hot_reload() -> void:
 "
 	expect_equal(script.reload(), OK, "reload: the second version compiles")
 	var second := Array([], TYPE_OBJECT, &"Resource", script)
-	expect_equal(DataTable.load_array(path, second), OK, "reload: load_array with the second version")
+	expect_equal(CSVDeserializer.deserialize_from_file_into(path, second), OK, "reload: load with the second version")
 	expect_equal(second[0].id, 1, "reload: id with the second version")
 	expect_equal(second[0].get("bonus"), 5, "reload: the new property gets its cell")
 	DirAccess.remove_absolute(path)

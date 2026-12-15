@@ -5,10 +5,10 @@ using TruelyInteractive.Checks;
 
 namespace TruelyInteractive.UserClassRows;
 
-/// <summary>Full API test of typed rows: DataTable.LoadArray() into your own classes and DataTableArrayIndex. Same tests as scripts/gd/Test.gd, except hot reload: that is GDScript-only.</summary>
+/// <summary>Full API test of typed rows: the deserializers of the formats into your own classes and DataTableArrayIndex. Same tests as scripts/gd/Test.gd, except hot reload: that is GDScript-only.</summary>
 public partial class Test : TruelyInteractive.UserClassRowsCsharp.TestCsharp
 {
-    private static readonly string[] Formats = { "csv", "tsv", "json", "ini", "xml", "yaml", "toml", "gdtable", "sqlite" };
+    private static readonly string[] Formats = { "csv", "json", "ini", "xml", "yaml", "toml", "gdtable" };
 
     protected override Task RunTests()
     {
@@ -61,9 +61,9 @@ public partial class Test : TruelyInteractive.UserClassRowsCsharp.TestCsharp
         foreach (string format in Formats)
         {
             string path = "user://user_class_rows_cs." + format;
-            ExpectEqual(DataTable.SaveArray((Godot.Collections.Array)items, path), Error.Ok, $"{format}: SaveArray");
+            ExpectEqual(SaveRows((Godot.Collections.Array)items, path), Error.Ok, $"{format}: save");
             var loaded = new Array<ShopItemCs>();
-            ExpectEqual(DataTable.LoadArray(path, (Godot.Collections.Array)loaded), Error.Ok, $"{format}: LoadArray");
+            ExpectEqual(LoadRows(path, (Godot.Collections.Array)loaded), Error.Ok, $"{format}: load");
             ExpectEqual(loaded.Count, 3, $"{format}: row count");
             for (int i = 0; i < loaded.Count; i++)
             {
@@ -89,7 +89,7 @@ public partial class Test : TruelyInteractive.UserClassRowsCsharp.TestCsharp
         string path = "user://user_class_rows_cs_enums.csv";
         WriteText(path, "Id,ItemType,Rarity\n1,ARMOR,rare\n2,potion,Epic\n3,2,3\n");
         var loaded = new Array<ShopItemCs>();
-        ExpectEqual(DataTable.LoadArray(path, (Godot.Collections.Array)loaded), Error.Ok, "enums: LoadArray");
+        ExpectEqual(CsvDeserializer.DeserializeFromFileInto(path, (Godot.Collections.Array)loaded), Error.Ok, "enums: load");
         ExpectEqual(loaded[0].ItemType, ShopItemCs.ItemTypeKind.Armor, "enum by name in capitals");
         ExpectEqual(loaded[0].Rarity, ShopItemCs.RarityKind.Rare, "enum by name in lower case");
         ExpectEqual(loaded[1].ItemType, ShopItemCs.ItemTypeKind.Potion, "enum by name in lower case");
@@ -104,11 +104,11 @@ public partial class Test : TruelyInteractive.UserClassRowsCsharp.TestCsharp
         string path = "user://user_class_rows_cs_checked.csv";
         WriteText(path, "Level\n5\n500\n");
         var loaded = new Array<ShopItemCheckedCs>();
-        var validation = new DataTableValidation();
-        ExpectEqual(DataTable.LoadArray(path, (Godot.Collections.Array)loaded, null, validation), Error.Ok, "setter: LoadArray");
+        DataResult result = CsvDeserializer.TryDeserializeFromFileInto(path, (Godot.Collections.Array)loaded);
+        Expect(result.IsOk(), "setter: load");
         ExpectEqual(loaded[0].Level, 5, "setter keeps a value in range");
         ExpectEqual(loaded[1].Level, 99, "setter limits the value");
-        ExpectEqual(validation.GetIssueCount(), 0, "setter: an adjusted value is no issue");
+        ExpectEqual(result.GetWarnings().Length, 0, "setter: an adjusted value is no warning");
         DirAccess.RemoveAbsolute(path);
     }
 
@@ -117,7 +117,7 @@ public partial class Test : TruelyInteractive.UserClassRowsCsharp.TestCsharp
         string path = "user://user_class_rows_cs_dynamic.csv";
         WriteText(path, "stat_hp\n7\n9\n");
         var loaded = new Array<ShopItemDynamicCs>();
-        ExpectEqual(DataTable.LoadArray(path, (Godot.Collections.Array)loaded), Error.Ok, "_Set: LoadArray");
+        ExpectEqual(CsvDeserializer.DeserializeFromFileInto(path, (Godot.Collections.Array)loaded), Error.Ok, "_Set: load");
         ExpectEqual(loaded.Count, 2, "_Set: row count");
         ExpectEqual((int)loaded[0].Stats["hp"], 7, "_Set() received the first cell");
         ExpectEqual((int)loaded[1].Stats["hp"], 9, "_Set() received the second cell");
@@ -129,25 +129,12 @@ public partial class Test : TruelyInteractive.UserClassRowsCsharp.TestCsharp
         string path = "user://user_class_rows_cs_columns.csv";
         WriteText(path, "Id,ItemName,Color\n7,Axe,red\n");
         var loaded = new Array<ShopItemCs>();
-        var validation = new DataTableValidation();
-        ExpectEqual(DataTable.LoadArray(path, (Godot.Collections.Array)loaded, null, validation), Error.Ok, "columns: LoadArray");
+        DataResult result = CsvDeserializer.TryDeserializeFromFileInto(path, (Godot.Collections.Array)loaded);
+        Expect(result.IsOk(), "columns: load");
         ExpectEqual(loaded[0].Id, 7, "columns: Id");
         ExpectEqual(loaded[0].Weight, 0.5, "missing column keeps the default");
-        int unknown = 0;
-        int missing = 0;
-        for (int i = 0; i < validation.GetIssueCount(); i++)
-        {
-            if (validation.GetIssueKind(i) == DataTableValidation.IssueKind.UnknownColumn)
-            {
-                unknown++;
-            }
-            if (validation.GetIssueKind(i) == DataTableValidation.IssueKind.MissingColumn)
-            {
-                missing++;
-            }
-        }
-        ExpectEqual(unknown, 1, "one extra column in the validation");
-        ExpectEqual(missing, 10, "ten missing columns in the validation");
+        GD.Print("columns warnings: ", string.Join(" | ", result.GetWarnings()));
+        ExpectEqual(result.GetWarnings().Length, 11, "one extra and ten missing columns are warnings");
         DirAccess.RemoveAbsolute(path);
     }
 
@@ -171,13 +158,13 @@ public partial class Test : TruelyInteractive.UserClassRowsCsharp.TestCsharp
     private void TestEachInto()
     {
         var items = MakeItems();
-        var schema = DataTable.CreateFromArray((Godot.Collections.Array)items).Schema;
+        var layout = DataLayout.CreateFromArray((Godot.Collections.Array)items);
         foreach (var format in Formats)
         {
             var path = "user://user_class_rows_cs_each." + format;
-            ExpectEqual(DataTable.SaveArray((Godot.Collections.Array)items, path), Error.Ok, $"{format}: each: SaveArray");
+            ExpectEqual(SaveRows((Godot.Collections.Array)items, path), Error.Ok, $"{format}: each: save");
             var reader = new DataTableReader();
-            ExpectEqual(reader.Open(path, null, schema), Error.Ok, $"{format}: each: Open");
+            ExpectEqual(reader.Open(path, layout), Error.Ok, $"{format}: each: Open");
             var flyweight = new ShopItemCs();
             var names = new System.Collections.Generic.List<string>();
             var levels = new System.Collections.Generic.List<int>();
@@ -195,7 +182,7 @@ public partial class Test : TruelyInteractive.UserClassRowsCsharp.TestCsharp
             Expect(sameObject, $"{format}: each: one object for every row");
             Expect(reader.IsEof(), $"{format}: each: at the end");
             ExpectEqual(flyweight.ItemName, "Elixir", $"{format}: each: the object holds the last row");
-            reader.Open(path, null, schema);
+            reader.Open(path, layout);
             var count = reader.ReadEachInto(flyweight, Callable.From((GodotObject item) => true));
             ExpectEqual(count, 1L, $"{format}: each: the callback stops");
             DirAccess.RemoveAbsolute(path);
@@ -206,7 +193,7 @@ public partial class Test : TruelyInteractive.UserClassRowsCsharp.TestCsharp
     {
         var items = MakeItems();
         var path = "user://user_class_rows_cs_columns.gdtable";
-        ExpectEqual(DataTable.SaveArray((Godot.Collections.Array)items, path), Error.Ok, "hooks: SaveArray");
+        ExpectEqual(SaveRows((Godot.Collections.Array)items, path), Error.Ok, "hooks: save");
         var reader = new DataTableReader();
         ExpectEqual(reader.Open(path), Error.Ok, "hooks: Open");
         var names = new System.Collections.Generic.List<string>();
@@ -247,13 +234,13 @@ public partial class Test : TruelyInteractive.UserClassRowsCsharp.TestCsharp
         file.StoreString("");
         file.Close();
         var loaded = MakeItems();
-        ExpectEqual(DataTable.LoadArray(path, (Godot.Collections.Array)loaded), Error.Ok, "an empty file: LoadArray");
+        ExpectEqual(CsvDeserializer.DeserializeFromFileInto(path, (Godot.Collections.Array)loaded), Error.Ok, "an empty file: load");
         ExpectEqual(loaded.Count, 0, "an empty file gives no rows");
         file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
         file.StoreString("id,item_name\n");
         file.Close();
         loaded = MakeItems();
-        ExpectEqual(DataTable.LoadArray(path, (Godot.Collections.Array)loaded), Error.Ok, "a file with only a header: LoadArray");
+        ExpectEqual(CsvDeserializer.DeserializeFromFileInto(path, (Godot.Collections.Array)loaded), Error.Ok, "a file with only a header: load");
         ExpectEqual(loaded.Count, 0, "a file with only a header gives no rows");
         DirAccess.RemoveAbsolute(path);
     }
@@ -262,7 +249,7 @@ public partial class Test : TruelyInteractive.UserClassRowsCsharp.TestCsharp
     {
         var loaded = MakeItems();
         // Expected error: the file does not exist, the target stays as it is.
-        Expect(DataTable.LoadArray("user://user_class_rows_cs_missing.csv", (Godot.Collections.Array)loaded) != Error.Ok, "missing file is an error");
+        Expect(CsvDeserializer.DeserializeFromFileInto("user://user_class_rows_cs_missing.csv", (Godot.Collections.Array)loaded) != Error.Ok, "missing file is an error");
         ExpectEqual(loaded.Count, 3, "target stays after an error");
     }
 }
