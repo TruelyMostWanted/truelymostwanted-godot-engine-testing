@@ -138,24 +138,26 @@ public partial class Test : FeatureTest
         Expect(atlas.GetRegionNames().SequenceEqual(FileOrder), "regions keep the file order");
         var uidAtlas = new SpriteSheet { Texture = _sheet };
         uidAtlas.SetRegion("a", new Rect2I(0, 0, 1, 1));
-        string uidJson = uidAtlas.ToText(ResourceTextSerializer.Format.Json);
+        string uidJson = uidAtlas.ToText(SpriteSheet.TextFormat.Json);
         Expect(uidJson.Contains("\"TexturePath\": \"uid://"), "without TexturePath the uid:// path of the texture is written");
         var uidCopy = new SpriteSheet();
-        ExpectEqual(uidCopy.LoadFromText(uidJson, ResourceTextSerializer.Format.Json), Error.Ok, "LoadFromText reads a uid:// TexturePath");
+        ExpectEqual(uidCopy.LoadFromText(uidJson, SpriteSheet.TextFormat.Json), Error.Ok, "LoadFromText reads a uid:// TexturePath");
         ExpectEqual(uidCopy.Texture, _sheet, "the uid:// TexturePath loads the sheet");
-        var compactJson = new Json { Indent = "" };
-        Expect(!atlas.ToText(ResourceTextSerializer.Format.Json, compactJson).Contains('\n'), "ToText uses SerializerOptions.Indent");
+        var previousIndent = ProjectSettings.GetSetting("filesystem/resources/text_formats/indent");
+        ProjectSettings.SetSetting("filesystem/resources/text_formats/indent", "");
+        Expect(!atlas.ToText(SpriteSheet.TextFormat.Json).Contains('\n'), "ToText uses the JSON indent setting");
+        ProjectSettings.SetSetting("filesystem/resources/text_formats/indent", previousIndent);
         Image emptyImage = Image.CreateEmpty(128, 64, false, Image.Format.Rgba8);
         ResourceSaver.Save(ImageTexture.CreateFromImage(emptyImage), UserDir + "sheet.res");
         PathPrefixServer.RegisterPrefixFolder(Prefix, UserDir);
-        string json = atlas.ToText(ResourceTextSerializer.Format.Json).Replace(SheetPath, Prefix + "sheet.res");
+        string json = atlas.ToText(SpriteSheet.TextFormat.Json).Replace(SheetPath, Prefix + "sheet.res");
         var prefixed = new SpriteSheet();
-        ExpectEqual(prefixed.LoadFromText(json, ResourceTextSerializer.Format.Json), Error.Ok, "LoadFromText reads a prefixed TexturePath");
+        ExpectEqual(prefixed.LoadFromText(json, SpriteSheet.TextFormat.Json), Error.Ok, "LoadFromText reads a prefixed TexturePath");
         ExpectEqual(prefixed.Texture.GetSize(), new Vector2(128, 64), "the texture is loaded through the path prefix");
-        ExpectEqual(prefixed.ToText(ResourceTextSerializer.Format.Json), json, "the prefixed path round-trips unchanged");
+        ExpectEqual(prefixed.ToText(SpriteSheet.TextFormat.Json), json, "the prefixed path round-trips unchanged");
         PathPrefixServer.UnregisterPrefix(Prefix);
         string broken = json.Replace("\"Width\": 24", "\"Width\": 2400");
-        ExpectEqual(prefixed.LoadFromText(broken, ResourceTextSerializer.Format.Json), Error.InvalidData, "a region outside the texture fails the load");
+        ExpectEqual(prefixed.LoadFromText(broken, SpriteSheet.TextFormat.Json), Error.InvalidData, "a region outside the texture fails the load");
         Expect(SameRegions(atlas, prefixed), "a failed load leaves the regions unchanged");
     }
 

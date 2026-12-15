@@ -483,8 +483,8 @@ func _test_data_table() -> void:
 	expect_equal(table.get_column_type(table.find_column("start_time")), TYPE_FLOAT, "to_data_table(): times are floats")
 	expect_equal(table.get_cell(0, table.find_column("text")), "Hello\nworld", "to_data_table(): the text is a cell")
 	expect_equal(table.get_cell(0, table.find_column("kind")), SubtitleSegment.KIND_MUSIC, "to_data_table(): the kind is an int")
-	var kind_column: DataTableColumn = table.columns[table.find_column("kind")]
-	expect_equal(kind_column.hint, PROPERTY_HINT_ENUM, "to_data_table(): the kind column has an enum hint")
+	var kind_column: DataLayoutColumn = table.columns[table.find_column("kind")]
+	expect_equal(kind_column.kind, DataLayoutColumn.KIND_ENUM, "to_data_table(): the kind column is an enum")
 	table.set_cell(1, table.find_column("text"), "Edited")
 	var copy := Subtitle.new()
 	expect_equal(copy.set_from_data_table(table), OK, "set_from_data_table(): reads the rows")
