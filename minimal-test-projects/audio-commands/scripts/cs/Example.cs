@@ -7,14 +7,22 @@ public partial class Example : Node
 {
     private const string Res = "res://audio-commands/resources/";
 
+    private static AudioCommand Command(string commandName, string channel, AudioCommand.CommandEnum command, string path, float fadeTime)
+    {
+        return new AudioCommand
+        {
+            CommandName = commandName,
+            Channel = channel,
+            Command = command,
+            StreamPath = path,
+            FadeTime = fadeTime,
+        };
+    }
+
     public override void _Ready()
     {
-        // Setup: the mixer channels the snippets use. The CSV files are loaded from user://: a CSV kept in res:// prints an error (engine bug).
+        // Setup: the mixer channels the snippets use.
         AudioMixerServer.ApplyLayout(GD.Load<AudioMixerLayout>(Res + "mixer_layout.tres"));
-        foreach (string fileName in new[] { "soundboard.csv", "forest.csv", "mod.csv" })
-        {
-            DirAccess.CopyAbsolute(Res + fileName, "user://" + fileName);
-        }
 
         // Run a command.
         var birds = new AudioCommand
@@ -32,8 +40,11 @@ public partial class Example : Node
         }
         GD.Print("Ambience playing: ", AudioMixerServer.IsPlaying("ambience"));
 
-        // Build a soundboard from a CSV file.
-        var board = ResourceLoader.Load<AudioCommands>("user://soundboard.csv", "AudioCommands");
+        // Build a soundboard in code (no text file: the CSV load is gone).
+        var board = new AudioCommands();
+        board.AddCommand(Command("horn", "pad_1", AudioCommand.CommandEnum.Toggle, Res + "tone.tres", 0.0f));
+        board.AddCommand(Command("drums", "pad_2", AudioCommand.CommandEnum.Toggle, Res + "tone.tres", 0.5f));
+        board.AddCommand(Command("applause", "pad_3", AudioCommand.CommandEnum.Toggle, Res + "tone.tres", 1.0f));
         AudioMixerServer.RegisterCommands(board);
         foreach (AudioCommand command in board.Commands)
         {
@@ -45,7 +56,10 @@ public partial class Example : Node
         GD.Print("Pads: ", GetNode("Pads").GetChildCount());
 
         // Start the ambience of a level.
-        var forest = ResourceLoader.Load<AudioCommands>("user://forest.csv", "AudioCommands");
+        var forest = new AudioCommands();
+        AudioCommand music = Command("forest", "music", AudioCommand.CommandEnum.FadeIn, Res + "tone.tres", 3.0f);
+        music.Group = "forest";
+        forest.AddCommand(music);
         AudioMixerServer.RegisterCommands(forest);
         AudioMixerServer.ExecuteGroup("forest");
         GD.Print("Music playing: ", AudioMixerServer.IsPlaying("music"));
@@ -54,7 +68,8 @@ public partial class Example : Node
 
         // Let a mod replace a sound.
         AudioCommands baseGame = board;
-        var mod = ResourceLoader.Load<AudioCommands>("user://mod.csv", "AudioCommands");
+        var mod = new AudioCommands();
+        mod.AddCommand(Command("horn", "pad_1", AudioCommand.CommandEnum.Toggle, Res + "mod_horn.tres", 0.0f));
         AudioMixerServer.RegisterCommands(baseGame);
         AudioMixerServer.RegisterCommands(mod);
         AudioMixerServer.ExecuteNamed("horn");
