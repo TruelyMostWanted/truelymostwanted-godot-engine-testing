@@ -6,7 +6,7 @@ using TruelyInteractive.Checks;
 
 namespace TruelyInteractive.BinaryTableFormat;
 
-/// <summary>Full API test of the binary table format (.gdtable). Same tests as scripts/gd/Test.gd.</summary>
+/// <summary>Full API test of the binary table format (.gdtable): ResourceSaver and load() of .gdtable files, the header and DataTableReader. Same tests as scripts/gd/Test.gd.</summary>
 public partial class Test : FeatureTest
 {
     protected override Task RunTests()
@@ -15,7 +15,6 @@ public partial class Test : FeatureTest
         TestHeader();
         TestVersion();
         TestStreamedRows();
-        TestOptions();
         TestReader();
         TestReaderErrors();
         TestReaderCsv();
@@ -37,48 +36,67 @@ public partial class Test : FeatureTest
         return table;
     }
 
+    /// <summary>The .gdtable bytes of a table: saved to user://, read back, deleted.</summary>
+    private static byte[] SaveBytes(DataTable table)
+    {
+        const string path = "user://binary_bytes.gdtable";
+        ResourceSaver.Save(table, path);
+        byte[] bytes = FileAccess.GetFileAsBytes(path);
+        DirAccess.RemoveAbsolute(path);
+        return bytes;
+    }
+
+    /// <summary>A table from .gdtable bytes: written to user://, loaded without the cache, deleted.</summary>
+    private static DataTable LoadBytes(byte[] bytes)
+    {
+        const string path = "user://binary_from_bytes.gdtable";
+        FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
+        file.StoreBuffer(bytes);
+        file.Close();
+        var table = ResourceLoader.Load<DataTable>(path, "", ResourceLoader.CacheMode.Ignore);
+        DirAccess.RemoveAbsolute(path);
+        return table;
+    }
+
     private void TestRoundTrip()
     {
-        foreach (var layout in new[] { SerializerOptions.TableLayout.Rows, SerializerOptions.TableLayout.Columns })
-        {
-            var options = new SerializerOptions { BinaryLayout = layout };
-            var table = DataTable.CreateFromBytes(MakeItems().ToBytes(DataTable.Format.Binary, options), DataTable.Format.Binary, null, options);
-            ExpectEqual(table.GetRowCount(), 3L, $"binary round trip, {layout}: row count");
-            ExpectEqual(table.GetCell(0, table.FindColumn("name")).AsString(), "Archer", $"binary round trip, {layout}: string cell");
-            ExpectEqual(table.GetCell(0, table.FindColumn("hp")).AsInt32(), 40, $"binary round trip, {layout}: int cell");
-            ExpectEqual(table.HasCell(1, table.FindColumn("hp")), false, $"binary round trip, {layout}: absent cell");
-            ExpectEqual(table.TableName.ToString(), "Items", $"binary round trip, {layout}: table name");
-        }
+        var table = LoadBytes(SaveBytes(MakeItems()));
+        ExpectEqual(table.GetRowCount(), 3L, "binary round trip: row count");
+        ExpectEqual(table.GetCell(0, table.FindColumn("name")).AsString(), "Archer", "binary round trip: string cell");
+        ExpectEqual(table.GetCell(0, table.FindColumn("hp")).AsInt32(), 40, "binary round trip: int cell");
+        ExpectEqual(table.HasCell(1, table.FindColumn("hp")), false, "binary round trip: absent cell");
+        ExpectEqual(table.TableName.ToString(), "Items", "binary round trip: table name");
         const string path = "user://binary_round_trip.gdtable";
-        MakeItems().Save(path);
-        ExpectEqual(DataTable.LoadTable(path).GetCell(2, 2).AsInt32(), 30, "file round trip");
+        ResourceSaver.Save(MakeItems(), path);
+        ExpectEqual(ResourceLoader.Load<DataTable>(path, "", ResourceLoader.CacheMode.Ignore).GetCell(2, 2).AsInt32(), 30, "file round trip");
         DirAccess.RemoveAbsolute(path);
     }
 
     private void TestHeader()
     {
-        byte[] bytes = MakeItems().ToBytes(DataTable.Format.Binary, null);
+        byte[] bytes = SaveBytes(MakeItems());
         ExpectEqual(System.Text.Encoding.ASCII.GetString(bytes, 0, 4), "GDTB", "header magic");
         ExpectEqual(System.BitConverter.ToUInt16(bytes, 4), (ushort)1, "header major version is 1");
         ExpectEqual(System.BitConverter.ToUInt16(bytes, 6), (ushort)1, "header minor version is 1 (row headers, #552)");
+        ExpectEqual((int)DataTable.Format.Binary, 6, "format binary value is 6");
     }
 
     private void TestVersion()
     {
-        byte[] newerMajor = MakeItems().ToBytes(DataTable.Format.Binary, null);
+        byte[] newerMajor = SaveBytes(MakeItems());
         newerMajor[4] = 2;
         // Expected error: a higher major version is refused.
-        Expect(DataTable.CreateFromBytes(newerMajor, DataTable.Format.Binary, null, null) == null, "higher major version gives null");
-        byte[] newerMinor = MakeItems().ToBytes(DataTable.Format.Binary, null);
+        Expect(LoadBytes(newerMajor) == null, "higher major version gives null");
+        byte[] newerMinor = SaveBytes(MakeItems());
         newerMinor[6] = 5;
-        ExpectEqual(DataTable.CreateFromBytes(newerMinor, DataTable.Format.Binary, null, null).GetRowCount(), 3L, "higher minor version is read");
+        ExpectEqual(LoadBytes(newerMinor).GetRowCount(), 3L, "higher minor version is read");
     }
 
     private void TestStreamedRows()
     {
-        byte[] bytes = MakeItems().ToBytes(DataTable.Format.Binary, null);
+        byte[] bytes = SaveBytes(MakeItems());
         System.Array.Fill(bytes, (byte)0xFF, 16, 4);
-        ExpectEqual(DataTable.CreateFromBytes(bytes, DataTable.Format.Binary, null, null).GetRowCount(), 3L, "streamed row count (0xFFFFFFFF) reads to the end");
+        ExpectEqual(LoadBytes(bytes).GetRowCount(), 3L, "streamed row count (0xFFFFFFFF) reads to the end");
         const string path = "user://binary_streamed.gdtable";
         FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
         file.StoreBuffer(bytes);
@@ -90,30 +108,18 @@ public partial class Test : FeatureTest
         DirAccess.RemoveAbsolute(path);
     }
 
-    private void TestOptions()
-    {
-        var options = new SerializerOptions();
-        ExpectEqual(options.BinaryLayout, SerializerOptions.TableLayout.Rows, "default binary layout is rows");
-        options.BinaryLayout = SerializerOptions.TableLayout.Columns;
-        ExpectEqual(options.BinaryLayout, SerializerOptions.TableLayout.Columns, "binary layout is set to columns");
-        ExpectEqual((int)SerializerOptions.TableLayout.Rows, 0, "enum: rows is 0");
-        ExpectEqual((int)SerializerOptions.TableLayout.Columns, 1, "enum: columns is 1");
-        Expect((int)SerializerOptions.TableLayout.Max > (int)SerializerOptions.TableLayout.Columns, "enum: max is above columns");
-        ExpectEqual((int)DataTable.Format.Binary, 6, "format binary value is 6");
-    }
-
     private void TestReader()
     {
         const string path = "user://binary_reader.gdtable";
-        MakeItems().Save(path);
+        ResourceSaver.Save(MakeItems(), path);
         var reader = new DataTableReader();
         ExpectEqual(reader.IsOpen(), false, "reader starts closed");
         ExpectEqual(reader.Open(path), Error.Ok, "open a binary file");
         ExpectEqual(reader.IsOpen(), true, "reader is open");
-        Array<DataTableColumn> columns = reader.GetColumns();
+        Array<DataLayoutColumn> columns = reader.GetColumns();
         ExpectEqual(columns.Count, 3, "column count");
         ExpectEqual(columns[0].Name.ToString(), "id", "column 1 name");
-        ExpectEqual((int)columns[1].Type, (int)Variant.Type.String, "column 2 type");
+        ExpectEqual((int)columns[1].ValueType, (int)Variant.Type.String, "column 2 type");
         ExpectEqual(reader.GetRowCount(), 3L, "row count of a rows file");
         ExpectEqual(reader.GetRowIndex(), 0L, "row index at the start");
         Dictionary first = reader.ReadRow();
@@ -158,15 +164,17 @@ public partial class Test : FeatureTest
 
     private void TestReaderCsv()
     {
+        // The infer_types option is gone: the reader types a CSV cell by its text without a layout.
         const string path = "user://binary_items.csv";
-        MakeItems().Save(path);
-        var options = new SerializerOptions { InferTypes = true };
+        FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
+        file.StoreString("id,name,hp\n1,Archer,40\n2,Knight,\n3,Mage,30\n");
+        file.Close();
         var reader = new DataTableReader();
-        reader.Open(path, options);
+        reader.Open(path);
         ExpectEqual(reader.GetRowCount(), -1L, "csv row count is unknown");
         Dictionary row = reader.ReadRow();
         ExpectEqual(row["id"].AsInt32(), 1, "csv int cell value");
-        Expect(row["id"].VariantType == Variant.Type.Int, "csv int cell is typed by infer_types");
+        Expect(row["id"].VariantType == Variant.Type.Int, "csv int cell is typed by the reader");
         reader.Close();
         DirAccess.RemoveAbsolute(path);
     }
@@ -174,7 +182,7 @@ public partial class Test : FeatureTest
     private void TestReaderFree()
     {
         const string path = "user://binary_free.gdtable";
-        MakeItems().Save(path);
+        ResourceSaver.Save(MakeItems(), path);
         var reader = new DataTableReader();
         reader.Open(path);
         reader.ReadRow();

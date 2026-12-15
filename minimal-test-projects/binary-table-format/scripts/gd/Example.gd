@@ -12,21 +12,14 @@ func _ready() -> void:
 	items.add_row({"id": 1, "name": "Archer", "hp": 40})
 	items.add_row({"id": 2, "name": "Knight"})
 	items.add_row({"id": 3, "name": "Mage", "hp": 30})
-	items.save("user://items.gdtable")
-	var loaded := DataTable.load_table("user://items.gdtable")
+	ResourceSaver.save(items, "user://items.gdtable")
+	var loaded: DataTable = load("user://items.gdtable")
 	print("Loaded rows: ", loaded.get_row_count())
 
-	# A .gdtable file is a DataTable resource: load() and ResourceSaver work too.
+	# A .gdtable file is a DataTable resource: ResourceSaver and load() work for it.
 	var resource: DataTable = load("user://items.gdtable")
 	print("Loaded with load(): ", resource.get_row_count())
 	ResourceSaver.save(resource, "user://items_copy.gdtable")
-
-	# Save in the columns layout.
-	var columns_options := SerializerOptions.new()
-	columns_options.binary_layout = SerializerOptions.TABLE_LAYOUT_COLUMNS
-	items.save("user://items_columns.gdtable", columns_options)
-	var loaded_columns := DataTable.load_table("user://items_columns.gdtable")
-	print("Columns layout rows: ", loaded_columns.get_row_count())
 
 	# Stream the rows of a file one by one.
 	var reader := DataTableReader.new()
@@ -48,6 +41,5 @@ func _ready() -> void:
 
 	# Remove the files of this example.
 	DirAccess.remove_absolute("user://items.gdtable")
-	DirAccess.remove_absolute("user://items_columns.gdtable")
 	DirAccess.remove_absolute("user://items_copy.gdtable")
 	get_tree().quit()

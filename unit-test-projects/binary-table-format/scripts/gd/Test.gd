@@ -1,5 +1,6 @@
 extends FeatureTest
-## Full API test of the binary table format (.gdtable): FORMAT_BINARY, SerializerOptions.binary_layout, the header and DataTableReader. Same tests as scripts/cs/Test.cs.
+## Full API test of the binary table format (.gdtable): ResourceSaver and load() of .gdtable files, the header and DataTableReader. Same tests as scripts/cs/Test.cs.
+## Bytes come from a file in user:// (the table is saved, the bytes are read back) and go back in the same way.
 
 
 func _run_tests() -> void:
@@ -7,7 +8,6 @@ func _run_tests() -> void:
 	_test_header()
 	_test_version()
 	_test_streamed_rows()
-	_test_options()
 	_test_reader()
 	_test_reader_errors()
 	_test_reader_csv()
@@ -27,47 +27,63 @@ func _make_items() -> DataTable:
 	return table
 
 
+## The .gdtable bytes of a table: saved to user://, read back, deleted.
+func _save_bytes(table: DataTable) -> PackedByteArray:
+	var path := "user://binary_bytes.gdtable"
+	ResourceSaver.save(table, path)
+	var bytes := FileAccess.get_file_as_bytes(path)
+	DirAccess.remove_absolute(path)
+	return bytes
+
+
+## A table from .gdtable bytes: written to user://, loaded without the cache, deleted.
+func _load_bytes(bytes: PackedByteArray) -> DataTable:
+	var path := "user://binary_from_bytes.gdtable"
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(bytes)
+	file.close()
+	var table := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as DataTable
+	DirAccess.remove_absolute(path)
+	return table
+
+
 func _test_round_trip() -> void:
-	for layout in [SerializerOptions.TABLE_LAYOUT_ROWS, SerializerOptions.TABLE_LAYOUT_COLUMNS]:
-		var options := SerializerOptions.new()
-		options.binary_layout = layout
-		var bytes := _make_items().to_bytes(DataTable.FORMAT_BINARY, options)
-		var table := DataTable.create_from_bytes(bytes, DataTable.FORMAT_BINARY, null, options)
-		expect_equal(table.get_row_count(), 3, "binary round trip, layout %d: row count" % layout)
-		expect_equal(table.get_cell(0, table.find_column("name")), "Archer", "binary round trip, layout %d: string cell" % layout)
-		expect_equal(typeof(table.get_cell(0, table.find_column("name"))), TYPE_STRING, "binary round trip, layout %d: string type" % layout)
-		expect_equal(table.get_cell(0, table.find_column("hp")), 40, "binary round trip, layout %d: int cell" % layout)
-		expect_equal(typeof(table.get_cell(0, table.find_column("hp"))), TYPE_INT, "binary round trip, layout %d: int type" % layout)
-		expect_equal(table.has_cell(1, table.find_column("hp")), false, "binary round trip, layout %d: absent cell" % layout)
-		expect_equal(table.table_name, "Items", "binary round trip, layout %d: table name" % layout)
+	var table := _load_bytes(_save_bytes(_make_items()))
+	expect_equal(table.get_row_count(), 3, "binary round trip: row count")
+	expect_equal(table.get_cell(0, table.find_column("name")), "Archer", "binary round trip: string cell")
+	expect_equal(typeof(table.get_cell(0, table.find_column("name"))), TYPE_STRING, "binary round trip: string type")
+	expect_equal(table.get_cell(0, table.find_column("hp")), 40, "binary round trip: int cell")
+	expect_equal(typeof(table.get_cell(0, table.find_column("hp"))), TYPE_INT, "binary round trip: int type")
+	expect_equal(table.has_cell(1, table.find_column("hp")), false, "binary round trip: absent cell")
+	expect_equal(table.table_name, "Items", "binary round trip: table name")
 	var path := "user://binary_round_trip.gdtable"
-	_make_items().save(path)
-	expect_equal(DataTable.load_table(path).get_cell(2, 2), 30, "file round trip")
+	ResourceSaver.save(_make_items(), path)
+	expect_equal(ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE).get_cell(2, 2), 30, "file round trip")
 	DirAccess.remove_absolute(path)
 
 
 func _test_header() -> void:
-	var bytes := _make_items().to_bytes(DataTable.FORMAT_BINARY, null)
+	var bytes := _save_bytes(_make_items())
 	expect_equal(bytes.slice(0, 4).get_string_from_ascii(), "GDTB", "header magic")
 	expect_equal(bytes.decode_u16(4), 1, "header major version is 1")
 	expect_equal(bytes.decode_u16(6), 1, "header minor version is 1 (row headers, #552)")
+	expect_equal(DataTable.FORMAT_BINARY, 6, "format binary value is 6")
 
 
 func _test_version() -> void:
-	var newer_major := _make_items().to_bytes(DataTable.FORMAT_BINARY, null)
+	var newer_major := _save_bytes(_make_items())
 	newer_major.encode_u16(4, 2)
 	# Expected error: a higher major version is refused.
-	expect(DataTable.create_from_bytes(newer_major, DataTable.FORMAT_BINARY) == null, "higher major version gives null")
-	var newer_minor := _make_items().to_bytes(DataTable.FORMAT_BINARY, null)
+	expect(_load_bytes(newer_major) == null, "higher major version gives null")
+	var newer_minor := _save_bytes(_make_items())
 	newer_minor.encode_u16(6, 5)
-	expect_equal(DataTable.create_from_bytes(newer_minor, DataTable.FORMAT_BINARY).get_row_count(), 3, "higher minor version is read")
+	expect_equal(_load_bytes(newer_minor).get_row_count(), 3, "higher minor version is read")
 
 
 func _test_streamed_rows() -> void:
-	var bytes := _make_items().to_bytes(DataTable.FORMAT_BINARY, null)
+	var bytes := _save_bytes(_make_items())
 	bytes.encode_u32(16, 0xFFFFFFFF)
-	var table := DataTable.create_from_bytes(bytes, DataTable.FORMAT_BINARY)
-	expect_equal(table.get_row_count(), 3, "streamed row count (0xFFFFFFFF) reads to the end")
+	expect_equal(_load_bytes(bytes).get_row_count(), 3, "streamed row count (0xFFFFFFFF) reads to the end")
 	var path := "user://binary_streamed.gdtable"
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_buffer(bytes)
@@ -79,20 +95,9 @@ func _test_streamed_rows() -> void:
 	DirAccess.remove_absolute(path)
 
 
-func _test_options() -> void:
-	var options := SerializerOptions.new()
-	expect_equal(options.binary_layout, SerializerOptions.TABLE_LAYOUT_ROWS, "default binary layout is rows")
-	options.binary_layout = SerializerOptions.TABLE_LAYOUT_COLUMNS
-	expect_equal(options.binary_layout, SerializerOptions.TABLE_LAYOUT_COLUMNS, "binary layout is set to columns")
-	expect_equal(SerializerOptions.TABLE_LAYOUT_ROWS, 0, "enum: rows is 0")
-	expect_equal(SerializerOptions.TABLE_LAYOUT_COLUMNS, 1, "enum: columns is 1")
-	expect(SerializerOptions.TABLE_LAYOUT_MAX > SerializerOptions.TABLE_LAYOUT_COLUMNS, "enum: max is above columns")
-	expect_equal(DataTable.FORMAT_BINARY, 6, "format binary value is 6")
-
-
 func _test_reader() -> void:
 	var path := "user://binary_reader.gdtable"
-	_make_items().save(path)
+	ResourceSaver.save(_make_items(), path)
 	var reader := DataTableReader.new()
 	expect_equal(reader.is_open(), false, "reader starts closed")
 	expect_equal(reader.open(path), OK, "open a binary file")
@@ -100,7 +105,7 @@ func _test_reader() -> void:
 	var columns := reader.get_columns()
 	expect_equal(columns.size(), 3, "column count")
 	expect_equal(str(columns[0].name), "id", "column 1 name")
-	expect_equal(columns[1].type, TYPE_STRING, "column 2 type")
+	expect_equal(columns[1].value_type, TYPE_STRING, "column 2 type")
 	expect_equal(reader.get_row_count(), 3, "row count of a rows file")
 	expect_equal(reader.get_row_index(), 0, "row index at the start")
 	var first := reader.read_row()
@@ -143,23 +148,24 @@ func _test_reader_errors() -> void:
 
 
 func _test_reader_csv() -> void:
+	# The infer_types option is gone: the reader types a CSV cell by its text without a layout.
 	var path := "user://binary_items.csv"
-	_make_items().save(path)
-	var options := SerializerOptions.new()
-	options.infer_types = true
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("id,name,hp\n1,Archer,40\n2,Knight,\n3,Mage,30\n")
+	file.close()
 	var reader := DataTableReader.new()
-	reader.open(path, options)
+	reader.open(path)
 	expect_equal(reader.get_row_count(), -1, "csv row count is unknown")
 	var row := reader.read_row()
 	expect_equal(row["id"], 1, "csv int cell value")
-	expect_equal(typeof(row["id"]), TYPE_INT, "csv int cell is typed by infer_types")
+	expect_equal(typeof(row["id"]), TYPE_INT, "csv int cell is typed by the reader")
 	reader.close()
 	DirAccess.remove_absolute(path)
 
 
 func _test_reader_free() -> void:
 	var path := "user://binary_free.gdtable"
-	_make_items().save(path)
+	ResourceSaver.save(_make_items(), path)
 	var reader := DataTableReader.new()
 	reader.open(path)
 	reader.read_row()

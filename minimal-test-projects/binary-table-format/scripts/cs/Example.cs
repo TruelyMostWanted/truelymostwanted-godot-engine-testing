@@ -17,20 +17,14 @@ public partial class Example : Node
         items.AddRow(new Dictionary { { "id", 1 }, { "name", "Archer" }, { "hp", 40 } });
         items.AddRow(new Dictionary { { "id", 2 }, { "name", "Knight" } });
         items.AddRow(new Dictionary { { "id", 3 }, { "name", "Mage" }, { "hp", 30 } });
-        items.Save("user://items.gdtable");
-        DataTable loaded = DataTable.LoadTable("user://items.gdtable");
+        ResourceSaver.Save(items, "user://items.gdtable");
+        DataTable loaded = GD.Load<DataTable>("user://items.gdtable");
         GD.Print("Loaded rows: ", loaded.GetRowCount());
 
         // A .gdtable file is a DataTable resource: GD.Load and ResourceSaver work too.
         var resource = GD.Load<DataTable>("user://items.gdtable");
         GD.Print("Loaded with GD.Load: ", resource.GetRowCount());
         ResourceSaver.Save(resource, "user://items_copy.gdtable");
-
-        // Save in the columns layout.
-        var columnsOptions = new SerializerOptions { BinaryLayout = SerializerOptions.TableLayout.Columns };
-        items.Save("user://items_columns.gdtable", columnsOptions);
-        DataTable loadedColumns = DataTable.LoadTable("user://items_columns.gdtable");
-        GD.Print("Columns layout rows: ", loadedColumns.GetRowCount());
 
         // Stream the rows of a file one by one.
         var reader = new DataTableReader();
@@ -54,7 +48,6 @@ public partial class Example : Node
 
         // Remove the files of this example.
         DirAccess.RemoveAbsolute("user://items.gdtable");
-        DirAccess.RemoveAbsolute("user://items_columns.gdtable");
         DirAccess.RemoveAbsolute("user://items_copy.gdtable");
         GetTree().Quit();
     }
