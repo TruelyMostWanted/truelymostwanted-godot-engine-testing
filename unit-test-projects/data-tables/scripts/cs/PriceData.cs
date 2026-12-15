@@ -2,7 +2,7 @@ using Godot;
 
 namespace TruelyInteractive.DataTables;
 
-/// <summary>A nested resource of ItemEntry: the nested-mode checks of SerializerOptions.</summary>
+/// <summary>A nested resource of ItemEntry: the nested-field checks of DataMapperOptions.selection.</summary>
 [GlobalClass]
 public partial class PriceData : Resource
 {
