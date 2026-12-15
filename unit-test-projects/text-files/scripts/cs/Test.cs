@@ -66,7 +66,7 @@ public partial class Test : FeatureTest
     {
         var item = new TextFilesItemCs { ItemName = "sword", Count = 3, Weight = 2.0f };
         string text = JsonSerializer.Serialize(item, null);
-        var copy = JsonDeserializer.Deserialize(text, "TextFilesItemCs") as TextFilesItemCs;
+        var copy = JsonDeserializer.Deserialize(text, "TextFilesItemCs").As<TextFilesItemCs>();
         Expect(copy != null, "Deserialize() with the type hint gives a TextFilesItemCs");
         ExpectEqual(copy.ItemName, "sword", "round trip keeps ItemName");
         ExpectEqual(copy.Count, 3, "round trip keeps Count");

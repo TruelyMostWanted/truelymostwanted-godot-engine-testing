@@ -23,7 +23,6 @@ func _run_tests() -> void:
 	_test_note_formats()
 	_test_note_files()
 	_test_validate()
-	_test_validate_options()
 	_test_validate_lines()
 	_test_delimiters()
 	_test_po()
@@ -32,7 +31,7 @@ func _run_tests() -> void:
 
 func _catalog() -> TextLocalizationCatalog:
 	var catalog := TextLocalizationCatalog.new()
-	catalog.load_from_text(CATALOG_CSV, ResourceTextSerializer.FORMAT_CSV)
+	catalog.load_from_text(CATALOG_CSV, LocalizationCatalog.TEXT_FORMAT_CSV)
 	return catalog
 
 
@@ -123,11 +122,8 @@ func _test_notes() -> void:
 
 func _test_note_formats() -> void:
 	var catalog: TextLocalizationCatalog = _notes_catalog()
-	for format: int in ResourceTextSerializer.FORMAT_MAX:
+	for format: int in [LocalizationCatalog.TEXT_FORMAT_JSON, LocalizationCatalog.TEXT_FORMAT_INI, LocalizationCatalog.TEXT_FORMAT_CSV, LocalizationCatalog.TEXT_FORMAT_XML, LocalizationCatalog.TEXT_FORMAT_TOML, LocalizationCatalog.TEXT_FORMAT_YAML]:
 		var format_class: String = FORMAT_CLASSES[format]
-		if not ClassDB.class_exists(format_class):
-			print("  SKIP  notes in %s (module disabled)" % format_class)
-			continue
 		var text: String = catalog.to_text(format)
 		var copy := TextLocalizationCatalog.new()
 		expect_equal(copy.load_from_text(text, format), OK, "%s: load_from_text of to_text returns OK" % format_class)
@@ -136,7 +132,7 @@ func _test_note_formats() -> void:
 		expect_equal(copy.get_note(&"APPLE", &"", &"max_length"), "12", "%s: the max_length column round-trips" % format_class)
 		expect_equal(copy.get_note(&"LINE"), "Two lines\nkeep it short", "%s: a note with a line break round-trips" % format_class)
 		expect_equal(copy.get_text(&"HELLO", "de", &"menu"), "Hallo (Menü)", "%s: the texts are kept" % format_class)
-	var csv: String = catalog.to_text(ResourceTextSerializer.FORMAT_CSV)
+	var csv: String = catalog.to_text(LocalizationCatalog.TEXT_FORMAT_CSV)
 	var header: PackedStringArray = csv.get_slice("\n", 0).strip_edges().split(",")
 	expect(header.find("_notes") > header.find("de"), "CSV header: the notes column comes after the locales")
 	expect(header.find("_max_length") > header.find("_notes"), "CSV header: max_length comes after notes")
@@ -152,9 +148,8 @@ func _test_note_files() -> void:
 	expect_equal(from_lcat.get_text(&"HELLO", "de"), "Hallo", ".lcat keeps the texts")
 	var csv_path: String = DATA_DIR + "/notes.csv"
 	expect_equal(catalog.save_to_file(csv_path), OK, "save_to_file(.csv) returns OK")
-	var loaded: TextLocalizationCatalog = ResourceLoader.load(csv_path, "TextLocalizationCatalog", ResourceLoader.CACHE_MODE_IGNORE)
-	expect_equal(loaded.get_text(&"HELLO", "de", &"menu"), "Hallo (Menü)", "ResourceLoader loads the texts")
-	expect(loaded.note_columns.is_empty(), "ResourceLoader outside the editor skips the notes")
+	var loaded: Resource = ResourceLoader.load(csv_path, "", ResourceLoader.CACHE_MODE_IGNORE)
+	expect(loaded is TextFile, "load() of a .csv data file gives a TextFile (run with the next build)")
 	var tool_catalog := TextLocalizationCatalog.new()
 	tool_catalog.load_from_file(csv_path)
 	expect_equal(tool_catalog.get_note(&"HELLO", &"menu"), "Main menu button", "load_from_file keeps the notes")
@@ -162,72 +157,55 @@ func _test_note_files() -> void:
 
 func _test_validate() -> void:
 	var catalog: TextLocalizationCatalog = _catalog()
-	var result: DataTableValidation = catalog.validate()
-	expect_equal(result.get_issue_count(), 1, "validate finds the one missing text")
-	expect_equal(result.get_issue_kind(0), DataTableValidation.ISSUE_KIND_EMPTY_REQUIRED, "a missing text is ISSUE_KIND_EMPTY_REQUIRED")
-	expect_equal(result.get_issue_row(0), catalog.find_key(&"BYE"), "the issue row is the row of the key")
-	expect_equal(result.get_issue_column(0), 1, "the issue column is the locale index")
-	expect_equal(result.get_issue_column_name(0), &"de", "the issue field is the locale")
-	expect_equal(result.get_issue_path(0), "BYE", "the issue path is the key")
-	expect_equal(catalog.load_from_text(DUPLICATE_CSV, ResourceTextSerializer.FORMAT_CSV), OK, "a CSV with a duplicate key loads")
+	var result: DataResult = catalog.validate()
+	expect_equal(result.get_warnings().size(), 1, "validate finds the one missing text")
+	expect(str(result.get_warnings()[0]).contains("BYE"), "the missing text is reported with its key")
+	expect(str(result.get_warnings()[0]).contains("de"), "the missing text is reported with its locale")
+	expect_equal(catalog.load_from_text(DUPLICATE_CSV, LocalizationCatalog.TEXT_FORMAT_CSV), OK, "a CSV with a duplicate key loads")
 	expect_equal(catalog.key_count, 2, "duplicate keys are merged")
 	result = catalog.validate()
-	expect_equal(result.get_issue_count(), 3, "validate finds the duplicate and two missing texts")
-	expect_equal(result.get_issue_kind(0), DataTableValidation.ISSUE_KIND_DUPLICATE_KEY, "the duplicate comes first as ISSUE_KIND_DUPLICATE_KEY")
+	expect_equal(result.get_warnings().size(), 3, "validate finds the duplicate and two missing texts")
 	catalog.clear()
-	expect(catalog.validate().is_valid(), "clear forgets the duplicates of the last load")
+	expect(catalog.validate().is_ok(), "clear forgets the duplicates of the last load")
 	var invalid := TextLocalizationCatalog.new()
 	invalid.set_text(&"A", "qqq", "a")
 	result = invalid.validate()
-	expect_equal(result.get_issue_kind(0), DataTableValidation.ISSUE_KIND_INVALID_LOCALE, "an unknown locale is ISSUE_KIND_INVALID_LOCALE")
-
-
-func _test_validate_options() -> void:
-	var catalog := TextLocalizationCatalog.new()
-	catalog.load_from_text(EMPTY_CSV, ResourceTextSerializer.FORMAT_CSV)
-	var options := DataTableValidationOptions.new()
-	options.stop_on_first = true
-	expect_equal(catalog.validate(options).get_issue_count(), 1, "stop_on_first gives one issue")
-	expect_equal(catalog.validate().get_issue_count(), 4, "the default options give all 4 issues")
-	var limited := DataTableValidationOptions.new()
-	limited.max_issues = 2
-	expect_equal(catalog.validate(limited).get_issue_count(), 2, "max_issues limits the issues")
+	expect(str(result.get_warnings()[0]).contains("qqq"), "an unknown locale is reported with its name")
 
 
 func _test_validate_lines() -> void:
 	var csv_path: String = DATA_DIR + "/lines.csv"
 	_write(csv_path, LINES_CSV)
-	var catalog: TextLocalizationCatalog = ResourceLoader.load(csv_path, "TextLocalizationCatalog", ResourceLoader.CACHE_MODE_IGNORE)
-	var result: DataTableValidation = catalog.validate()
-	expect_equal(result.get_issue_count(), 2, "CSV lines: two issues")
-	expect_equal(result.get_issue_path(0), "APPLE", "CSV lines: the first issue is APPLE")
-	expect_equal(result.get_issue_line(0), 4, "CSV lines: APPLE is on line 4, after a quoted line break")
-	expect_equal(result.get_issue_line(1), 6, "CSV lines: B is on line 6, after the plural row")
+	var catalog := TextLocalizationCatalog.new()
+	catalog.load_from_file(csv_path)
+	var result: DataResult = catalog.validate()
+	expect_equal(result.get_warnings().size(), 2, "CSV lines: two issues")
+	expect(str(result.get_warnings()[0]).contains("APPLE"), "CSV lines: the first issue is APPLE")
+	expect_equal(result.get_error_line(), 4, "CSV lines: APPLE is on line 4, after a quoted line break")
 	var json_path: String = DATA_DIR + "/lines.json"
 	_write(json_path, LINES_JSON)
-	var json_catalog: TextLocalizationCatalog = ResourceLoader.load(json_path, "TextLocalizationCatalog", ResourceLoader.CACHE_MODE_IGNORE)
+	var json_catalog := TextLocalizationCatalog.new()
+	json_catalog.load_from_file(json_path)
 	result = json_catalog.validate()
-	expect_equal(result.get_issue_line(0), 6, "JSON lines: B is on line 6")
+	expect_equal(result.get_error_line(), 6, "JSON lines: B is on line 6")
 	var text_catalog := TextLocalizationCatalog.new()
-	text_catalog.load_from_text(LINES_CSV, ResourceTextSerializer.FORMAT_CSV)
-	expect_equal(text_catalog.validate().get_issue_line(0), DataTableValidation.POSITION_NONE, "a catalog from load_from_text has no lines")
-
+	text_catalog.load_from_text(LINES_CSV, LocalizationCatalog.TEXT_FORMAT_CSV)
+	expect(text_catalog.validate().get_error_line() < 0, "a catalog from load_from_text has no lines")
 
 func _test_delimiters() -> void:
 	var catalog := TextLocalizationCatalog.new()
-	expect_equal(catalog.load_from_text(SEMICOLON_CSV, ResourceTextSerializer.FORMAT_CSV), OK, "a semicolon CSV loads")
+	expect_equal(catalog.load_from_text(SEMICOLON_CSV, LocalizationCatalog.TEXT_FORMAT_CSV), OK, "a semicolon CSV loads")
 	expect_equal(catalog.get_text(&"HELLO", "de"), "Hallo, Welt", "the semicolon is detected")
-	expect_equal(catalog.load_from_text(TAB_CSV, ResourceTextSerializer.FORMAT_CSV), OK, "a tab CSV loads")
+	expect_equal(catalog.load_from_text(TAB_CSV, LocalizationCatalog.TEXT_FORMAT_CSV), OK, "a tab CSV loads")
 	expect_equal(catalog.get_text(&"HELLO", "de"), "Hallo", "the tab is detected")
-	var semicolon_csv := CSV.new()
-	semicolon_csv.delimiter = ";"
-	var text: String = catalog.to_text(ResourceTextSerializer.FORMAT_CSV, semicolon_csv)
-	expect(text.begins_with("keys;en;de"), "to_text uses delimiter of the text format")
+	var previous: Variant = ProjectSettings.get_setting("filesystem/resources/text_formats/csv_delimiter")
+	ProjectSettings.set_setting("filesystem/resources/text_formats/csv_delimiter", ";")
+	var text: String = catalog.to_text(LocalizationCatalog.TEXT_FORMAT_CSV)
+	expect(text.begins_with("keys;en;de"), "to_text uses the csv_delimiter setting")
 	var copy := TextLocalizationCatalog.new()
-	expect_equal(copy.load_from_text(text, ResourceTextSerializer.FORMAT_CSV, semicolon_csv), OK, "load_from_text with a text format returns OK")
-	expect_equal(copy.get_text(&"HELLO", "en"), "Hello", "the text round-trips with delimiter")
-	expect(semicolon_csv.headers, "the text format of the caller is not changed")
-
+	expect_equal(copy.load_from_text(text, LocalizationCatalog.TEXT_FORMAT_CSV), OK, "load_from_text with the delimiter setting returns OK")
+	expect_equal(copy.get_text(&"HELLO", "en"), "Hello", "the text round-trips with the delimiter setting")
+	ProjectSettings.set_setting("filesystem/resources/text_formats/csv_delimiter", previous)
 
 func _test_po() -> void:
 	var catalog: TextLocalizationCatalog = _catalog()

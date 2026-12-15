@@ -32,7 +32,6 @@ public partial class Test : FeatureTest
         TestNoteFormats();
         TestNoteFiles();
         TestValidate();
-        TestValidateOptions();
         TestValidateLines();
         TestDelimiters();
         TestPo();
@@ -43,7 +42,7 @@ public partial class Test : FeatureTest
     private static TextLocalizationCatalog Catalog()
     {
         var catalog = new TextLocalizationCatalog();
-        catalog.LoadFromText(CatalogCsv, ResourceTextSerializer.Format.Csv);
+        catalog.LoadFromText(CatalogCsv, LocalizationCatalog.TextFormat.Csv);
         return catalog;
     }
 
@@ -141,24 +140,19 @@ public partial class Test : FeatureTest
     private void TestNoteFormats()
     {
         TextLocalizationCatalog catalog = NotesCatalog();
-        for (int format = 0; format < (int)ResourceTextSerializer.Format.Max; format++)
+        foreach (LocalizationCatalog.TextFormat format in new[] { LocalizationCatalog.TextFormat.Json, LocalizationCatalog.TextFormat.Ini, LocalizationCatalog.TextFormat.Csv, LocalizationCatalog.TextFormat.Xml, LocalizationCatalog.TextFormat.Toml, LocalizationCatalog.TextFormat.Yaml })
         {
-            string formatClass = FormatClasses[format];
-            if (!ClassDB.ClassExists(formatClass))
-            {
-                GD.Print($"  SKIP  notes in {formatClass} (module disabled)");
-                continue;
-            }
-            string text = catalog.ToText((ResourceTextSerializer.Format)format);
+            string formatClass = format.ToString();
+            string text = catalog.ToText(format);
             var copy = new TextLocalizationCatalog();
-            ExpectEqual(copy.LoadFromText(text, (ResourceTextSerializer.Format)format), Error.Ok, $"{formatClass}: LoadFromText of ToText returns Ok");
+            ExpectEqual(copy.LoadFromText(text, format), Error.Ok, $"{formatClass}: LoadFromText of ToText returns Ok");
             ExpectEqual(copy.GetNote("HELLO"), "greeting", $"{formatClass}: the note round-trips");
             ExpectEqual(copy.GetNote("HELLO", "menu"), "Main menu button", $"{formatClass}: the note with a context round-trips");
             ExpectEqual(copy.GetNote("APPLE", "", "max_length"), "12", $"{formatClass}: the max_length column round-trips");
             ExpectEqual(copy.GetNote("LINE"), "Two lines\nkeep it short", $"{formatClass}: a note with a line break round-trips");
             ExpectEqual(copy.GetText("HELLO", "de", "menu"), "Hallo (Menü)", $"{formatClass}: the texts are kept");
         }
-        string csv = catalog.ToText(ResourceTextSerializer.Format.Csv);
+        string csv = catalog.ToText(LocalizationCatalog.TextFormat.Csv);
         string[] header = csv.Split('\n')[0].Trim().Split(',');
         int notesColumn = System.Array.IndexOf(header, "_notes");
         Expect(notesColumn > System.Array.IndexOf(header, "de"), "CSV header: the notes column comes after the locales");
@@ -176,9 +170,8 @@ public partial class Test : FeatureTest
         ExpectEqual(fromLcat.GetText("HELLO", "de"), "Hallo", ".lcat keeps the texts");
         string csvPath = DataDir + "/notes.csv";
         ExpectEqual(catalog.SaveToFile(csvPath), Error.Ok, "SaveToFile(.csv) returns Ok");
-        var loaded = ResourceLoader.Load<TextLocalizationCatalog>(csvPath, "TextLocalizationCatalog", ResourceLoader.CacheMode.Ignore);
-        ExpectEqual(loaded.GetText("HELLO", "de", "menu"), "Hallo (Menü)", "ResourceLoader loads the texts");
-        Expect(loaded.NoteColumns.Length == 0, "ResourceLoader outside the editor skips the notes");
+        Resource loaded = ResourceLoader.Load(csvPath, "", ResourceLoader.CacheMode.Ignore);
+        Expect(loaded is TextFile, "load() of a .csv data file gives a TextFile (run with the next build)");
         var toolCatalog = new TextLocalizationCatalog();
         toolCatalog.LoadFromFile(csvPath);
         ExpectEqual(toolCatalog.GetNote("HELLO", "menu"), "Main menu button", "LoadFromFile keeps the notes");
@@ -187,71 +180,59 @@ public partial class Test : FeatureTest
     private void TestValidate()
     {
         TextLocalizationCatalog catalog = Catalog();
-        DataTableValidation result = catalog.Validate();
-        ExpectEqual(result.GetIssueCount(), 1, "Validate finds the one missing text");
-        ExpectEqual(result.GetIssueKind(0), DataTableValidation.IssueKind.EmptyRequired, "a missing text is IssueKind.EmptyRequired");
-        ExpectEqual(result.GetIssueRow(0), catalog.FindKey("BYE"), "the issue row is the row of the key");
-        ExpectEqual(result.GetIssueColumn(0), 1, "the issue column is the locale index");
-        ExpectEqual(result.GetIssueColumnName(0), new StringName("de"), "the issue field is the locale");
-        ExpectEqual(result.GetIssuePath(0), "BYE", "the issue path is the key");
-        ExpectEqual(catalog.LoadFromText(DuplicateCsv, ResourceTextSerializer.Format.Csv), Error.Ok, "a CSV with a duplicate key loads");
+        DataResult result = catalog.Validate();
+        ExpectEqual(result.GetWarnings().Length, 1, "Validate finds the one missing text");
+        Expect(result.GetWarnings()[0].Contains("BYE"), "the missing text is reported with its key");
+        Expect(result.GetWarnings()[0].Contains("de"), "the missing text is reported with its locale");
+        ExpectEqual(catalog.LoadFromText(DuplicateCsv, LocalizationCatalog.TextFormat.Csv), Error.Ok, "a CSV with a duplicate key loads");
         ExpectEqual(catalog.KeyCount, 2, "duplicate keys are merged");
         result = catalog.Validate();
-        ExpectEqual(result.GetIssueCount(), 3, "Validate finds the duplicate and two missing texts");
-        ExpectEqual(result.GetIssueKind(0), DataTableValidation.IssueKind.DuplicateKey, "the duplicate comes first as IssueKind.DuplicateKey");
+        ExpectEqual(result.GetWarnings().Length, 3, "Validate finds the duplicate and two missing texts");
         catalog.Clear();
-        Expect(catalog.Validate().IsValid(), "Clear forgets the duplicates of the last load");
+        Expect(catalog.Validate().IsOk(), "Clear forgets the duplicates of the last load");
         var invalid = new TextLocalizationCatalog();
         invalid.SetText("A", "qqq", "a");
         result = invalid.Validate();
-        ExpectEqual(result.GetIssueKind(0), DataTableValidation.IssueKind.InvalidLocale, "an unknown locale is IssueKind.InvalidLocale");
+        Expect(result.GetWarnings()[0].Contains("qqq"), "an unknown locale is reported with its name");
     }
 
-    private void TestValidateOptions()
-    {
-        var catalog = new TextLocalizationCatalog();
-        catalog.LoadFromText(EmptyCsv, ResourceTextSerializer.Format.Csv);
-        var options = new DataTableValidationOptions { StopOnFirst = true };
-        ExpectEqual(catalog.Validate(options).GetIssueCount(), 1, "StopOnFirst gives one issue");
-        ExpectEqual(catalog.Validate().GetIssueCount(), 4, "the default options give all 4 issues");
-        var limited = new DataTableValidationOptions { MaxIssues = 2 };
-        ExpectEqual(catalog.Validate(limited).GetIssueCount(), 2, "MaxIssues limits the issues");
-    }
 
     private void TestValidateLines()
     {
         string csvPath = DataDir + "/lines.csv";
         Write(csvPath, LinesCsv);
-        var catalog = ResourceLoader.Load<TextLocalizationCatalog>(csvPath, "TextLocalizationCatalog", ResourceLoader.CacheMode.Ignore);
-        DataTableValidation result = catalog.Validate();
-        ExpectEqual(result.GetIssueCount(), 2, "CSV lines: two issues");
-        ExpectEqual(result.GetIssuePath(0), "APPLE", "CSV lines: the first issue is APPLE");
-        ExpectEqual(result.GetIssueLine(0), 4, "CSV lines: APPLE is on line 4, after a quoted line break");
-        ExpectEqual(result.GetIssueLine(1), 6, "CSV lines: B is on line 6, after the plural row");
+        var catalog = new TextLocalizationCatalog();
+        catalog.LoadFromFile(csvPath);
+        DataResult result = catalog.Validate();
+        ExpectEqual(result.GetWarnings().Length, 2, "CSV lines: two issues");
+        Expect(result.GetWarnings()[0].Contains("APPLE"), "CSV lines: the first issue is APPLE");
+        ExpectEqual(result.GetErrorLine(), 4, "CSV lines: APPLE is on line 4, after a quoted line break");
         string jsonPath = DataDir + "/lines.json";
         Write(jsonPath, LinesJson);
-        var jsonCatalog = ResourceLoader.Load<TextLocalizationCatalog>(jsonPath, "TextLocalizationCatalog", ResourceLoader.CacheMode.Ignore);
+        var jsonCatalog = new TextLocalizationCatalog();
+        jsonCatalog.LoadFromFile(jsonPath);
         result = jsonCatalog.Validate();
-        ExpectEqual(result.GetIssueLine(0), 6, "JSON lines: B is on line 6");
+        ExpectEqual(result.GetErrorLine(), 6, "JSON lines: B is on line 6");
         var textCatalog = new TextLocalizationCatalog();
-        textCatalog.LoadFromText(LinesCsv, ResourceTextSerializer.Format.Csv);
-        ExpectEqual((long)textCatalog.Validate().GetIssueLine(0), DataTableValidation.PositionNone, "a catalog from LoadFromText has no lines");
+        textCatalog.LoadFromText(LinesCsv, LocalizationCatalog.TextFormat.Csv);
+        Expect(textCatalog.Validate().GetErrorLine() < 0, "a catalog from LoadFromText has no lines");
     }
 
     private void TestDelimiters()
     {
         var catalog = new TextLocalizationCatalog();
-        ExpectEqual(catalog.LoadFromText(SemicolonCsv, ResourceTextSerializer.Format.Csv), Error.Ok, "a semicolon CSV loads");
+        ExpectEqual(catalog.LoadFromText(SemicolonCsv, LocalizationCatalog.TextFormat.Csv), Error.Ok, "a semicolon CSV loads");
         ExpectEqual(catalog.GetText("HELLO", "de"), "Hallo, Welt", "the semicolon is detected");
-        ExpectEqual(catalog.LoadFromText(TabCsv, ResourceTextSerializer.Format.Csv), Error.Ok, "a tab CSV loads");
+        ExpectEqual(catalog.LoadFromText(TabCsv, LocalizationCatalog.TextFormat.Csv), Error.Ok, "a tab CSV loads");
         ExpectEqual(catalog.GetText("HELLO", "de"), "Hallo", "the tab is detected");
-        var semicolonCsv = new Csv { Delimiter = ";" };
-        string text = catalog.ToText(ResourceTextSerializer.Format.Csv, semicolonCsv);
-        Expect(text.StartsWith("keys;en;de"), "ToText uses Delimiter of the options");
+        Variant previous = ProjectSettings.GetSetting("filesystem/resources/text_formats/csv_delimiter");
+        ProjectSettings.SetSetting("filesystem/resources/text_formats/csv_delimiter", ";");
+        string text = catalog.ToText(LocalizationCatalog.TextFormat.Csv);
+        Expect(text.StartsWith("keys;en;de"), "ToText uses the csv_delimiter setting");
         var copy = new TextLocalizationCatalog();
-        ExpectEqual(copy.LoadFromText(text, ResourceTextSerializer.Format.Csv, semicolonCsv), Error.Ok, "LoadFromText with options returns Ok");
-        ExpectEqual(copy.GetText("HELLO", "en"), "Hello", "the text round-trips with Delimiter");
-        Expect(semicolonCsv.Headers, "the options of the caller are not changed");
+        ExpectEqual(copy.LoadFromText(text, LocalizationCatalog.TextFormat.Csv), Error.Ok, "LoadFromText with the delimiter setting returns Ok");
+        ExpectEqual(copy.GetText("HELLO", "en"), "Hello", "the text round-trips with the delimiter setting");
+        ProjectSettings.SetSetting("filesystem/resources/text_formats/csv_delimiter", previous);
     }
 
     private void TestPo()

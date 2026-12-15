@@ -28,14 +28,14 @@ public partial class Test : FeatureTest
         BYE,,,Bye,
 
         """;
-    private static readonly ResourceTextSerializer.Format[] Formats =
+    private static readonly LocalizationCatalog.TextFormat[] Formats =
     [
-        ResourceTextSerializer.Format.Json,
-        ResourceTextSerializer.Format.Ini,
-        ResourceTextSerializer.Format.Csv,
-        ResourceTextSerializer.Format.Xml,
-        ResourceTextSerializer.Format.Toml,
-        ResourceTextSerializer.Format.Yaml,
+        LocalizationCatalog.TextFormat.Json,
+        LocalizationCatalog.TextFormat.Ini,
+        LocalizationCatalog.TextFormat.Csv,
+        LocalizationCatalog.TextFormat.Xml,
+        LocalizationCatalog.TextFormat.Toml,
+        LocalizationCatalog.TextFormat.Yaml,
     ];
     private static readonly string[] Extensions = ["lcat", "csv", "json", "yaml", "yml", "toml", "ini", "xml"];
     private const string LazyPath = "user://localization_catalogs_lazy_cs.lcat";
@@ -59,7 +59,7 @@ public partial class Test : FeatureTest
     private static TextLocalizationCatalog MakeCatalog()
     {
         var catalog = new TextLocalizationCatalog();
-        catalog.LoadFromText(Csv, ResourceTextSerializer.Format.Csv);
+        catalog.LoadFromText(Csv, LocalizationCatalog.TextFormat.Csv);
         return catalog;
     }
 
@@ -112,7 +112,7 @@ public partial class Test : FeatureTest
     private void TestCsvRules()
     {
         var catalog = new TextLocalizationCatalog();
-        Error error = catalog.LoadFromText(Csv, ResourceTextSerializer.Format.Csv);
+        Error error = catalog.LoadFromText(Csv, LocalizationCatalog.TextFormat.Csv);
         ExpectEqual(error, Error.Ok, "LoadFromText(CSV) returns OK");
         ExpectEqual(catalog.KeyCount, 5, "KeyCount counts every key and context");
         Expect(catalog.Locales.SequenceEqual(["en", "de"]), "Locales keep the column order");
@@ -182,7 +182,7 @@ public partial class Test : FeatureTest
     {
         TextLocalizationCatalog catalog = MakeCatalog();
         Godot.Collections.Dictionary data = DataOf(catalog);
-        foreach (ResourceTextSerializer.Format format in Formats)
+        foreach (LocalizationCatalog.TextFormat format in Formats)
         {
             string text = catalog.ToText(format);
             var copy = new TextLocalizationCatalog();
@@ -213,8 +213,8 @@ public partial class Test : FeatureTest
         }
         const string jsonPath = "user://localization_catalogs_hint_cs.json";
         catalog.SaveToFile(jsonPath);
-        var hinted = ResourceLoader.Load<TextLocalizationCatalog>(jsonPath, "TextLocalizationCatalog", ResourceLoader.CacheMode.Ignore);
-        ExpectEqual(hinted.GetText("HELLO", "de"), "Hallo", "Load() of a text format with the catalog type hint");
+        Resource hinted = ResourceLoader.Load(jsonPath, "", ResourceLoader.CacheMode.Ignore);
+        Expect(hinted is TextFile, "Load() of a .json data file gives a TextFile (run with the next build)");
         DirAccess.RemoveAbsolute(jsonPath);
     }
 
@@ -296,7 +296,7 @@ public partial class Test : FeatureTest
         ExpectEqual(catalog.GetExpectedType("res://icon.png").ToString(), "Texture2D", "SetExpectedType");
 
         Godot.Collections.Dictionary data = DataOf(catalog);
-        foreach (ResourceTextSerializer.Format format in Formats)
+        foreach (LocalizationCatalog.TextFormat format in Formats)
         {
             var copy = new ResourceLocalizationCatalog();
             Error error = copy.LoadFromText(catalog.ToText(format), format);
