@@ -6,6 +6,8 @@ const LAYOUT_PATH := "user://toml_checks_data_layout.toml"
 
 
 func _run_tests() -> void:
+	_test_data_file_resource()
+	_res_cleanup()
 	_test_format_rules()
 	_test_typed_round_trip()
 	_test_nested_and_lists()
@@ -230,3 +232,80 @@ func _cleanup() -> void:
 	for path in [PATH, LAYOUT_PATH, PATH + ".tmp"]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)
+
+
+# ---- #879: the resource TOML: text, read-only data, typed export, failing files
+const FILE_DIR := "user://toml_file_resource"
+
+
+func _res_write(file_name: String, text: String) -> String:
+	DirAccess.make_dir_recursive_absolute(FILE_DIR)
+	var path := FILE_DIR + "/" + file_name
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+	return path
+
+
+func _res_cleanup() -> void:
+	for file_name in DirAccess.get_files_at(FILE_DIR):
+		DirAccess.remove_absolute(FILE_DIR + "/" + file_name)
+	DirAccess.remove_absolute(FILE_DIR)
+
+
+func _test_data_file_resource() -> void:
+	const SAMPLE := "title = \"Arena\"\n[server]\nport = 8080\n[[maps]]\nname = \"Forest\"\n[[maps]]\nname = \"Desert\"\n"
+	var path := _res_write("config.toml", SAMPLE)
+	var loaded: TOML = load(path)
+	expect(loaded != null and loaded.get_class() == "TOML", "load() of a .toml file gives a TOML")
+	expect_equal(loaded.get_text(), SAMPLE, "the text is kept with its comments")
+	expect_equal(loaded.text, SAMPLE, "text is a property")
+	expect_equal(loaded.get_error_line(), 0, "a valid file has no error line")
+	expect(ClassDB.is_parent_class("TOML", "TextFile"), "TOML is a TextFile")
+	var data: Dictionary = loaded.data
+	expect_equal(data["title"], "Arena", "TOML: data is the whole file")
+	expect_equal(data["server"]["port"], 8080, "TOML: a number stays an int")
+	expect_equal(data["maps"].size(), 2, "TOML: [[maps]] is an Array of tables")
+	expect_equal(data["maps"][1]["name"], "Desert", "TOML: the second table")
+	expect(data["server"].is_read_only(), "data is read-only at every level: a table")
+	expect(data["maps"].is_read_only(), "data is read-only at every level: a list")
+	var before: Variant = loaded.data
+	loaded.set("data", {})
+	expect_equal(loaded.data, before, "data has no setter: assigning it changes nothing")
+	var other_path := _res_write("other.yaml", "a: 1\n")
+	expect(load(other_path) as TOML == null, "a field of type TOML refuses a yaml file: load() as TOML is null")
+	var holder: Resource = load("res://scripts/gd/TomlHolder.gd").new()
+	holder.config = loaded
+	expect_equal(ResourceSaver.save(holder, FILE_DIR + "/holder.tres"), OK, "a resource with an @export var config: TOML saves")
+	var back: Resource = ResourceLoader.load(FILE_DIR + "/holder.tres", "", ResourceLoader.CACHE_MODE_IGNORE)
+	expect(back != null and back.config != null and back.config.get_class() == "TOML", "the typed @export field loads as a TOML")
+	expect_equal(back.config.get_text(), SAMPLE, "the typed field has the text")
+	var again: TOML = TOML.new()
+	expect_equal(again.load(path), OK, "load(path) on a new TOML reads the file")
+	expect_equal(again.get_text(), SAMPLE, "the new TOML has the text")
+	var empty: TOML = TOML.new()
+	expect_equal(empty.data, {}, "an empty TOML has the empty value")
+	expect_equal(empty.get_text(), "", "an empty TOML has no text")
+	var copy: TOML = loaded.duplicate()
+	expect_equal(copy.get_text(), SAMPLE, "duplicate() keeps the text")
+	var save_path := FILE_DIR + "/saved.toml"
+	expect_equal(loaded.save(save_path), OK, "save(path) writes the text")
+	expect_equal(FileAccess.get_file_as_string(save_path), SAMPLE, "save() writes the text unchanged")
+	var missing: TOML = TOML.new()
+	expect(missing.load(FILE_DIR + "/missing.toml") != OK, "load() of a missing file returns an error")
+	expect_equal(missing.get_text(), "", "text stays as it was after a missing file")
+	var failing := [
+		["a = 1\nb = \n", 2],
+		["[a]\nx = 1\n[a]\ny = 2\n", 3],
+	]
+	for entry: Array in failing:
+		var broken: TOML = TOML.new()
+		broken.set_text(entry[0])
+		var label := (entry[0] as String).c_escape()
+		expect(not broken.get_error_message().is_empty(), "failing file %s: has an error message" % label)
+		if entry[1] > 0:
+			expect_equal(broken.get_error_line(), entry[1], "failing file %s: the error line" % label)
+		else:
+			expect(broken.get_error_line() > 0, "failing file %s: has an error line" % label)
+		expect_equal(broken.data, {}, "failing file %s: data is the empty value" % label)
+		expect_equal(broken.get_text(), entry[0], "failing file %s: the text is kept" % label)

@@ -2,6 +2,8 @@ using System.Threading.Tasks;
 using Godot;
 using Godot.Collections;
 using TruelyInteractive.Checks;
+using GArray = Godot.Collections.Array;
+using GDict = Godot.Collections.Dictionary;
 
 namespace TruelyInteractive.TomlModule;
 
@@ -15,6 +17,8 @@ public partial class Test : FeatureTest
 
     protected override async Task RunTests()
     {
+        TestDataFileResource();
+        ResCleanup();
         _itemScript = GD.Load<GDScript>("res://scripts/gd/TomlItem.gd");
         _questScript = GD.Load<GDScript>("res://scripts/gd/TomlQuest.gd");
         TestFormatRules();
@@ -263,6 +267,101 @@ public partial class Test : FeatureTest
             {
                 DirAccess.RemoveAbsolute(path);
             }
+        }
+    }
+
+    // ---- #879: the resource Toml: text, read-only data, typed export, failing files
+    private const string FileDir = "user://toml_file_resource";
+
+    private static string ResWrite(string fileName, string text)
+    {
+        DirAccess.MakeDirRecursiveAbsolute(FileDir);
+        string path = FileDir + "/" + fileName;
+        using var file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
+        file.StoreString(text);
+        return path;
+    }
+
+    private static void ResCleanup()
+    {
+        foreach (string fileName in DirAccess.GetFilesAt(FileDir))
+        {
+            DirAccess.RemoveAbsolute(FileDir + "/" + fileName);
+        }
+        DirAccess.RemoveAbsolute(FileDir);
+    }
+
+    private static bool IsEmptyValue(Variant value)
+    {
+        return value.VariantType == Variant.Type.Nil
+            || (value.VariantType == Variant.Type.Dictionary && value.AsGodotDictionary().Count == 0)
+            || (value.VariantType == Variant.Type.Array && value.AsGodotArray().Count == 0);
+    }
+
+    private void TestDataFileResource()
+    {
+        const string sample = "title = \"Arena\"\n[server]\nport = 8080\n[[maps]]\nname = \"Forest\"\n[[maps]]\nname = \"Desert\"\n";
+        string path = ResWrite("config.toml", sample);
+        var loaded = ResourceLoader.Load(path) as Toml;
+        Expect(loaded != null && loaded.GetClass() == "TOML", "load() of a .toml file gives a Toml");
+        ExpectEqual(loaded.GetText(), sample, "the text is kept with its comments");
+        ExpectEqual(loaded.Text, sample, "Text is a property");
+        ExpectEqual(loaded.GetErrorLine(), 0, "a valid file has no error line");
+        Expect(ClassDB.IsParentClass("TOML", "TextFile"), "Toml is a TextFile");
+        GDict data = loaded.Data.AsGodotDictionary();
+        ExpectEqual(data["title"].AsString(), "Arena", "TOML: data is the whole file");
+        GDict server = data["server"].AsGodotDictionary();
+        ExpectEqual(server["port"].AsInt32(), 8080, "TOML: a number stays an int");
+        GArray maps = data["maps"].AsGodotArray();
+        ExpectEqual(maps.Count, 2, "TOML: [[maps]] is an Array of tables");
+        ExpectEqual(maps[1].AsGodotDictionary()["name"].AsString(), "Desert", "TOML: the second table");
+        Expect(server.IsReadOnly, "data is read-only at every level: a table");
+        Expect(maps.IsReadOnly, "data is read-only at every level: a list");
+        Variant before = loaded.Data;
+        loaded.Set("data", new Godot.Collections.Dictionary());
+        ExpectEqual(loaded.Data.ToString(), before.ToString(), "Data has no setter: assigning it changes nothing");
+        string otherPath = ResWrite("other.yaml", "a: 1\n");
+        Expect(ResourceLoader.Load(otherPath) as Toml == null, "a field of type Toml refuses a yaml file: Load() as Toml is null");
+        var holder = new TomlHolder { Config = loaded };
+        ExpectEqual(ResourceSaver.Save(holder, FileDir + "/holder.tres"), Error.Ok, "a resource with an [Export] Toml Config saves");
+        var back = ResourceLoader.Load(FileDir + "/holder.tres", "", ResourceLoader.CacheMode.Ignore) as TomlHolder;
+        Expect(back != null && back.Config != null && back.Config.GetClass() == "TOML", "the typed [Export] property loads as a Toml");
+        ExpectEqual(back.Config.GetText(), sample, "the typed property has the text");
+        var again = new Toml();
+        ExpectEqual(again.Load(path), Error.Ok, "Load(path) on a new Toml reads the file");
+        ExpectEqual(again.GetText(), sample, "the new Toml has the text");
+        var empty = new Toml();
+        ExpectEqual(empty.GetText(), "", "an empty Toml has no text");
+        Expect(IsEmptyValue(empty.Data), "an empty Toml has the empty value");
+        var copy = ((Toml)loaded.Duplicate());
+        ExpectEqual(copy.GetText(), sample, "Duplicate() keeps the text");
+        string savePath = FileDir + "/saved.toml";
+        ExpectEqual(loaded.Save(savePath), Error.Ok, "Save(path) writes the text");
+        ExpectEqual(FileAccess.GetFileAsString(savePath), sample, "Save() writes the text unchanged");
+        var missing = new Toml();
+        Expect(missing.Load(FileDir + "/missing.toml") != Error.Ok, "Load() of a missing file returns an error");
+        ExpectEqual(missing.GetText(), "", "text stays as it was after a missing file");
+        var failing = new (string Text, int Line)[]
+        {
+            ("a = 1\nb = \n", 2),
+            ("[a]\nx = 1\n[a]\ny = 2\n", 3),
+        };
+        foreach (var (text, line) in failing)
+        {
+            var broken = new Toml();
+            broken.SetText(text);
+            string label = text.CEscape();
+            Expect(broken.GetErrorMessage() != "", $"failing file {label}: has an error message");
+            if (line > 0)
+            {
+                ExpectEqual(broken.GetErrorLine(), line, $"failing file {label}: the error line");
+            }
+            else
+            {
+                Expect(broken.GetErrorLine() > 0, $"failing file {label}: has an error line");
+            }
+            Expect(IsEmptyValue(broken.Data), $"failing file {label}: data is the empty value");
+            ExpectEqual(broken.GetText(), text, $"failing file {label}: the text is kept");
         }
     }
 }

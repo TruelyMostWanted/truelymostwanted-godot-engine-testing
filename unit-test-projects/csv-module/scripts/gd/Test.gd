@@ -5,6 +5,9 @@ const PATH := "user://csv_module_test.csv"
 
 
 func _run_tests() -> void:
+	_test_data_file_resource()
+	_test_data_file_csv_extras()
+	_res_cleanup()
 	_test_serialize()
 	_test_round_trip_typed()
 	_test_one_object()
@@ -113,3 +116,111 @@ func _test_errors() -> void:
 
 func _cleanup() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+
+
+# ---- #879: the resource CSV: text, read-only data, typed export, failing files
+const FILE_DIR := "user://csv_file_resource"
+
+
+func _res_write(file_name: String, text: String) -> String:
+	DirAccess.make_dir_recursive_absolute(FILE_DIR)
+	var path := FILE_DIR + "/" + file_name
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+	return path
+
+
+func _res_cleanup() -> void:
+	for file_name in DirAccess.get_files_at(FILE_DIR):
+		DirAccess.remove_absolute(FILE_DIR + "/" + file_name)
+	DirAccess.remove_absolute(FILE_DIR)
+
+
+func _test_data_file_resource() -> void:
+	const SAMPLE := "id,name\n1,Axe\n2,Bow\n"
+	var path := _res_write("config.csv", SAMPLE)
+	var loaded: CSV = load(path)
+	expect(loaded != null and loaded.get_class() == "CSV", "load() of a .csv file gives a CSV")
+	expect_equal(loaded.get_text(), SAMPLE, "the text is kept with its comments")
+	expect_equal(loaded.text, SAMPLE, "text is a property")
+	expect_equal(loaded.get_error_line(), 0, "a valid file has no error line")
+	expect(ClassDB.is_parent_class("CSV", "TextFile"), "CSV is a TextFile")
+	var data: Array = loaded.data
+	expect_equal(data.size(), 2, "CSV: one Dictionary per line, the header is not a line")
+	expect_equal(data[1]["name"], "Bow", "CSV: column name to String")
+	expect_equal(typeof(data[1]["id"]), TYPE_STRING, "CSV: every cell is a String")
+	expect(data[0].is_read_only(), "data is read-only at every level: a line")
+	var before: Variant = loaded.data
+	loaded.set("data", [])
+	expect_equal(loaded.data, before, "data has no setter: assigning it changes nothing")
+	var other_path := _res_write("other.xml", "<a/>")
+	expect(load(other_path) as CSV == null, "a field of type CSV refuses a xml file: load() as CSV is null")
+	var holder: Resource = load("res://scripts/gd/CsvHolder.gd").new()
+	holder.config = loaded
+	expect_equal(ResourceSaver.save(holder, FILE_DIR + "/holder.tres"), OK, "a resource with an @export var config: CSV saves")
+	var back: Resource = ResourceLoader.load(FILE_DIR + "/holder.tres", "", ResourceLoader.CACHE_MODE_IGNORE)
+	expect(back != null and back.config != null and back.config.get_class() == "CSV", "the typed @export field loads as a CSV")
+	expect_equal(back.config.get_text(), SAMPLE, "the typed field has the text")
+	var again: CSV = CSV.new()
+	expect_equal(again.load(path), OK, "load(path) on a new CSV reads the file")
+	expect_equal(again.get_text(), SAMPLE, "the new CSV has the text")
+	var empty: CSV = CSV.new()
+	expect_equal(empty.data, [], "an empty CSV has the empty value")
+	expect_equal(empty.get_text(), "", "an empty CSV has no text")
+	var copy: CSV = loaded.duplicate()
+	expect_equal(copy.get_text(), SAMPLE, "duplicate() keeps the text")
+	var save_path := FILE_DIR + "/saved.csv"
+	expect_equal(loaded.save(save_path), OK, "save(path) writes the text")
+	expect_equal(FileAccess.get_file_as_string(save_path), SAMPLE, "save() writes the text unchanged")
+	var missing: CSV = CSV.new()
+	expect(missing.load(FILE_DIR + "/missing.csv") != OK, "load() of a missing file returns an error")
+	expect_equal(missing.get_text(), "", "text stays as it was after a missing file")
+	var failing := [
+		["a,,c\n1,2,3\n", 1],
+		["a,a\n1,2\n", 1],
+		["a,b\n1,2,3\n", 2],
+	]
+	for entry: Array in failing:
+		var broken: CSV = CSV.new()
+		broken.set_text(entry[0])
+		var label := (entry[0] as String).c_escape()
+		expect(not broken.get_error_message().is_empty(), "failing file %s: has an error message" % label)
+		if entry[1] > 0:
+			expect_equal(broken.get_error_line(), entry[1], "failing file %s: the error line" % label)
+		else:
+			expect(broken.get_error_line() > 0, "failing file %s: has an error line" % label)
+		expect_equal(broken.data, [], "failing file %s: data is the empty value" % label)
+		expect_equal(broken.get_text(), entry[0], "failing file %s: the text is kept" % label)
+
+
+func _test_data_file_csv_extras() -> void:
+	# A header with names that differ only by case: both are keys of data.
+	var two_names := "Name,name\n1,2\n"
+	var csv := CSV.new()
+	csv.set_text(two_names)
+	expect_equal(csv.get_error_line(), 0, "the header Name,name loads")
+	expect_equal(csv.data[0].keys(), ["Name", "name"], "the header Name,name gives two keys")
+	var plain: Array = CSVDeserializer.deserialize(two_names)
+	expect_equal(plain[0].keys(), ["Name", "name"], "CSVDeserializer.deserialize(text) gives both keys")
+	expect_equal(plain[0]["name"], "2", "the key name is the second column")
+	var by_class := CSVDeserializer.try_deserialize("Label,label,power\nx,y,1\n", CsvmItem)
+	expect_equal(by_class.get_error(), ERR_DUPLICATE_SYMBOL, "with a class, Label,label is ERR_DUPLICATE_SYMBOL")
+	expect_equal(by_class.get_error_line(), 1, "with a class, the error is on line 1")
+	var options := CSVOptions.new()
+	options.layout = DataLayout.create_from_class(CsvmItem)
+	var by_layout := CSVDeserializer.try_deserialize("Label,label,power\nx,y,1\n", null, options)
+	expect_equal(by_layout.get_error(), ERR_DUPLICATE_SYMBOL, "with a layout, Label,label is ERR_DUPLICATE_SYMBOL")
+	expect_equal(by_layout.get_error_line(), 1, "with a layout, the error is on line 1")
+
+	# A .tsv has a tab as separator; commas in the header are part of the names.
+	var tsv_path := _res_write("commas.tsv", "a,b\tc\n1,2\t3\n")
+	var tsv := CSV.new()
+	expect_equal(tsv.load(tsv_path), OK, "a .tsv with commas in the header loads")
+	expect_equal(tsv.data[0].keys(), ["a,b", "c"], "the header of a .tsv splits at the tab only")
+	expect_equal(tsv.data[0]["a,b"], "1,2", "a cell of a .tsv keeps its comma")
+	var typed: CSV = load(tsv_path)
+	expect(typed != null and typed.get_class() == "CSV", "load() of a .tsv gives a CSV")
+	var semicolon := CSV.new()
+	semicolon.set_text("a;b\n1;2\n")
+	expect_equal(semicolon.data[0].keys(), ["a", "b"], "a .csv with a semicolon separator is detected")

@@ -5,6 +5,9 @@ const PATH := "user://ini_checks.ini"
 
 
 func _run_tests() -> void:
+	_test_data_file_resource()
+	_test_data_file_cfg()
+	_res_cleanup()
 	_test_format_rules()
 	_test_typed_round_trip()
 	_test_nested_and_lists()
@@ -209,3 +212,94 @@ func _cleanup() -> void:
 	for path in [PATH, "user://ini_checks_data_layout.ini"]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)
+
+
+# ---- #879: the resource INI: text, read-only data, typed export, failing files
+const FILE_DIR := "user://ini_file_resource"
+
+
+func _res_write(file_name: String, text: String) -> String:
+	DirAccess.make_dir_recursive_absolute(FILE_DIR)
+	var path := FILE_DIR + "/" + file_name
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+	return path
+
+
+func _res_cleanup() -> void:
+	for file_name in DirAccess.get_files_at(FILE_DIR):
+		DirAccess.remove_absolute(FILE_DIR + "/" + file_name)
+	DirAccess.remove_absolute(FILE_DIR)
+
+
+func _test_data_file_resource() -> void:
+	const SAMPLE := "; Game settings\nversion=1\n[video]\nwidth=800\nwindow.height=600\n[items/0]\nname=Axe\n[items/1]\nname=Bow\n"
+	var path := _res_write("config.ini", SAMPLE)
+	var loaded: INI = load(path)
+	expect(loaded != null and loaded.get_class() == "INI", "load() of a .ini file gives a INI")
+	expect_equal(loaded.get_text(), SAMPLE, "the text is kept with its comments")
+	expect_equal(loaded.text, SAMPLE, "text is a property")
+	expect_equal(loaded.get_error_line(), 0, "a valid file has no error line")
+	expect(ClassDB.is_parent_class("INI", "TextFile"), "INI is a TextFile")
+	var data: Dictionary = loaded.data
+	expect_equal(data["version"], "1", "INI: a key before the first section is at the top")
+	expect_equal(data["video"]["width"], "800", "INI: every value is a String")
+	expect_equal(data["video"]["window"]["height"], "600", "INI: a dot in a key nests: window.height")
+	expect_equal(typeof(data["items"]), TYPE_ARRAY, "INI: [items/0] and [items/1] become an Array")
+	expect_equal(data["items"][1]["name"], "Bow", "INI: the second list entry")
+	expect(data["video"].is_read_only(), "data is read-only at every level: a section")
+	expect(data["items"].is_read_only(), "data is read-only at every level: a list")
+	var before: Variant = loaded.data
+	loaded.set("data", {})
+	expect_equal(loaded.data, before, "data has no setter: assigning it changes nothing")
+	var other_path := _res_write("other.toml", "a = 1\n")
+	expect(load(other_path) as INI == null, "a field of type INI refuses a toml file: load() as INI is null")
+	var holder: Resource = load("res://scripts/gd/IniHolder.gd").new()
+	holder.config = loaded
+	expect_equal(ResourceSaver.save(holder, FILE_DIR + "/holder.tres"), OK, "a resource with an @export var config: INI saves")
+	var back: Resource = ResourceLoader.load(FILE_DIR + "/holder.tres", "", ResourceLoader.CACHE_MODE_IGNORE)
+	expect(back != null and back.config != null and back.config.get_class() == "INI", "the typed @export field loads as a INI")
+	expect_equal(back.config.get_text(), SAMPLE, "the typed field has the text")
+	var again: INI = INI.new()
+	expect_equal(again.load(path), OK, "load(path) on a new INI reads the file")
+	expect_equal(again.get_text(), SAMPLE, "the new INI has the text")
+	var empty: INI = INI.new()
+	expect_equal(empty.data, {}, "an empty INI has the empty value")
+	expect_equal(empty.get_text(), "", "an empty INI has no text")
+	var copy: INI = loaded.duplicate()
+	expect_equal(copy.get_text(), SAMPLE, "duplicate() keeps the text")
+	var save_path := FILE_DIR + "/saved.ini"
+	expect_equal(loaded.save(save_path), OK, "save(path) writes the text")
+	expect_equal(FileAccess.get_file_as_string(save_path), SAMPLE, "save() writes the text unchanged")
+	var missing: INI = INI.new()
+	expect(missing.load(FILE_DIR + "/missing.ini") != OK, "load() of a missing file returns an error")
+	expect_equal(missing.get_text(), "", "text stays as it was after a missing file")
+	var failing := [
+		["size=1\nsize.x=2\n", 2],
+		["[items/1]\nname=a\n", 1],
+		["[res://a]\nk=1\n", 1],
+		["a=1\n[x]\nlist=[1,\n  2]\n", 0],
+	]
+	for entry: Array in failing:
+		var broken: INI = INI.new()
+		broken.set_text(entry[0])
+		var label := (entry[0] as String).c_escape()
+		expect(not broken.get_error_message().is_empty(), "failing file %s: has an error message" % label)
+		if entry[1] > 0:
+			expect_equal(broken.get_error_line(), entry[1], "failing file %s: the error line" % label)
+		else:
+			expect(broken.get_error_line() > 0, "failing file %s: has an error line" % label)
+		expect_equal(broken.data, {}, "failing file %s: data is the empty value" % label)
+		expect_equal(broken.get_text(), entry[0], "failing file %s: the text is kept" % label)
+
+
+func _test_data_file_cfg() -> void:
+	# A .cfg loads as a TextFile; ConfigFile reads its values.
+	var path := _res_write("game.cfg", "[player]\nname=\"Ann\"\nhp=100\n")
+	var loaded: Resource = load(path)
+	expect(loaded != null and loaded.get_class() == "TextFile", "load() of a .cfg with sections gives a TextFile")
+	expect_equal((loaded as TextFile).get_text(), "[player]\nname=\"Ann\"\nhp=100\n", "the .cfg text is kept")
+	var config := ConfigFile.new()
+	expect_equal(config.load(path), OK, "ConfigFile reads the same file")
+	expect_equal(config.get_value("player", "hp"), 100, "ConfigFile gives the int")

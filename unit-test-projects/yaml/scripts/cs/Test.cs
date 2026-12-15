@@ -1,6 +1,8 @@
 using System.Threading.Tasks;
 using Godot;
 using TruelyInteractive.Checks;
+using GArray = Godot.Collections.Array;
+using GDict = Godot.Collections.Dictionary;
 
 namespace TruelyInteractive.YamlModule;
 
@@ -14,6 +16,8 @@ public partial class Test : FeatureTest
 
     protected override async Task RunTests()
     {
+        TestDataFileResource();
+        ResCleanup();
         _itemScript = GD.Load<GDScript>("res://scripts/gd/Item.gd");
         DirAccess.MakeDirRecursiveAbsolute(Dir);
         TestScalars();
@@ -328,5 +332,98 @@ public partial class Test : FeatureTest
             dir.Remove(file);
         }
         DirAccess.RemoveAbsolute(Dir);
+    }
+
+    // ---- #879: the resource Yaml: text, read-only data, typed export, failing files
+    private const string FileDir = "user://yaml_file_resource";
+
+    private static string ResWrite(string fileName, string text)
+    {
+        DirAccess.MakeDirRecursiveAbsolute(FileDir);
+        string path = FileDir + "/" + fileName;
+        using var file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
+        file.StoreString(text);
+        return path;
+    }
+
+    private static void ResCleanup()
+    {
+        foreach (string fileName in DirAccess.GetFilesAt(FileDir))
+        {
+            DirAccess.RemoveAbsolute(FileDir + "/" + fileName);
+        }
+        DirAccess.RemoveAbsolute(FileDir);
+    }
+
+    private static bool IsEmptyValue(Variant value)
+    {
+        return value.VariantType == Variant.Type.Nil
+            || (value.VariantType == Variant.Type.Dictionary && value.AsGodotDictionary().Count == 0)
+            || (value.VariantType == Variant.Type.Array && value.AsGodotArray().Count == 0);
+    }
+
+    private void TestDataFileResource()
+    {
+        const string sample = "name: Axe\ntags:\n  - sharp\n  - metal\n---\nname: second\n";
+        string path = ResWrite("config.yaml", sample);
+        var loaded = ResourceLoader.Load(path) as Yaml;
+        Expect(loaded != null && loaded.GetClass() == "YAML", "load() of a .yaml file gives a Yaml");
+        ExpectEqual(loaded.GetText(), sample, "the text is kept with its comments");
+        ExpectEqual(loaded.Text, sample, "Text is a property");
+        ExpectEqual(loaded.GetErrorLine(), 0, "a valid file has no error line");
+        Expect(ClassDB.IsParentClass("YAML", "TextFile"), "Yaml is a TextFile");
+        GDict data = loaded.Data.AsGodotDictionary();
+        ExpectEqual(data["name"].AsString(), "Axe", "YAML: data is the first document");
+        ExpectEqual(data.Count, 2, "YAML: the second document is not in data");
+        GArray tags = data["tags"].AsGodotArray();
+        ExpectEqual(tags.Count, 2, "YAML: a list");
+        ExpectEqual(tags[1].AsString(), "metal", "YAML: the second entry of the list");
+        Expect(tags.IsReadOnly, "data is read-only at every level: a list");
+        Variant before = loaded.Data;
+        loaded.Set("data", new Godot.Collections.Dictionary());
+        ExpectEqual(loaded.Data.ToString(), before.ToString(), "Data has no setter: assigning it changes nothing");
+        string otherPath = ResWrite("other.ini", "a=1\n");
+        Expect(ResourceLoader.Load(otherPath) as Yaml == null, "a field of type Yaml refuses a ini file: Load() as Yaml is null");
+        var holder = new YamlHolder { Config = loaded };
+        ExpectEqual(ResourceSaver.Save(holder, FileDir + "/holder.tres"), Error.Ok, "a resource with an [Export] Yaml Config saves");
+        var back = ResourceLoader.Load(FileDir + "/holder.tres", "", ResourceLoader.CacheMode.Ignore) as YamlHolder;
+        Expect(back != null && back.Config != null && back.Config.GetClass() == "YAML", "the typed [Export] property loads as a Yaml");
+        ExpectEqual(back.Config.GetText(), sample, "the typed property has the text");
+        var again = new Yaml();
+        ExpectEqual(again.Load(path), Error.Ok, "Load(path) on a new Yaml reads the file");
+        ExpectEqual(again.GetText(), sample, "the new Yaml has the text");
+        var empty = new Yaml();
+        ExpectEqual(empty.GetText(), "", "an empty Yaml has no text");
+        Expect(IsEmptyValue(empty.Data), "an empty Yaml has the empty value");
+        var copy = ((Yaml)loaded.Duplicate());
+        ExpectEqual(copy.GetText(), sample, "Duplicate() keeps the text");
+        string savePath = FileDir + "/saved.yaml";
+        ExpectEqual(loaded.Save(savePath), Error.Ok, "Save(path) writes the text");
+        ExpectEqual(FileAccess.GetFileAsString(savePath), sample, "Save() writes the text unchanged");
+        var missing = new Yaml();
+        Expect(missing.Load(FileDir + "/missing.yaml") != Error.Ok, "Load() of a missing file returns an error");
+        ExpectEqual(missing.GetText(), "", "text stays as it was after a missing file");
+        var failing = new (string Text, int Line)[]
+        {
+            ("a: 1\nb: [1, 2\n", 0),
+            ("a:\n\t- x\n", 0),
+        };
+        foreach (var (text, line) in failing)
+        {
+            var broken = new Yaml();
+            broken.SetText(text);
+            string label = text.CEscape();
+            Expect(broken.GetErrorMessage() != "", $"failing file {label}: has an error message");
+            if (line > 0)
+            {
+                ExpectEqual(broken.GetErrorLine(), line, $"failing file {label}: the error line");
+            }
+            else
+            {
+                Expect(broken.GetErrorLine() > 0, $"failing file {label}: has an error line");
+            }
+            Expect(IsEmptyValue(broken.Data), $"failing file {label}: data is the empty value");
+            ExpectEqual(broken.GetText(), text, $"failing file {label}: the text is kept");
+        }
     }
 }
