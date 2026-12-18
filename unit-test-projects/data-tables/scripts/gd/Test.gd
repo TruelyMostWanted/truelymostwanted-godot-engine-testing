@@ -28,6 +28,7 @@ func _run_tests() -> void:
 	_test_table_grid()
 	_test_table_container()
 	_test_operations()
+	_test_odd_files()
 	await _test_load_table()
 
 
@@ -713,6 +714,78 @@ func _test_operations() -> void:
 	expect_equal(table.revert_operation(newer), OK, "the newest operation reverts first")
 	expect_equal(table.revert_operation(older), OK, "the older operation reverts after the newer one")
 	expect_equal(table.get_cell(0, name_column), "Archer", "the LIFO undo restores the cell")
+
+
+func _store_bytes(path: String, bytes: PackedByteArray) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(bytes)
+	file.close()
+
+
+func _read_table(path: String, max_rows: int) -> DataTable:
+	var table := DataTable.new()
+	var reader := DataTableReader.new()
+	reader.open(path)
+	while not reader.is_eof():
+		reader.read_rows(table, max_rows)
+	return table
+
+
+func _test_odd_files() -> void:
+	var path := "user://data_tables_odd_gd.json"
+	var csv_path := "user://data_tables_odd_gd.csv"
+	# A text that starts shortly before the 64 KiB chunk border of the readers and ends after it.
+	for before: int in range(0, 20):
+		var filler := "x".repeat(65536 - before - 24)
+		_store_bytes(path, ('[{"id":1,"text":"%s"},{"id":22,"text":"Größe 😀"}]' % filler).to_utf8_buffer())
+		_store_bytes(csv_path, ('id,text\n1,%s\n22,"Größe, 😀"\n' % filler).to_utf8_buffer())
+		var json := JSONReader.open(path)
+		var csv := CSVReader.open(csv_path)
+		var ok: bool = json.read_records(9)[1] == { "id": 22, "text": "Größe 😀" }
+		ok = ok and csv.read_records(9)[1] == { "id": "22", "text": "Größe, 😀" }
+		ok = ok and _read_table(path, 9).get_row(1) == { &"id": 22, &"text": "Größe 😀" }
+		ok = ok and _read_table(csv_path, 9).get_row(1) == { &"id": 22, &"text": "Größe, 😀" }
+		if not ok or before == 19:
+			expect(ok, "a text over the 64 KiB border reads whole (JSON, CSV, record and table)")
+	# Numbers at the limits.
+	_store_bytes(path, '[{"v":9223372036854775807},{"v":-9223372036854775808}]'.to_utf8_buffer())
+	var limits := _read_table(path, 1)
+	expect_equal(limits.get_column_type(0), TYPE_INT, "the int64 limits read as int")
+	expect_equal(limits.get_column_values(0), PackedInt64Array([9223372036854775807, -9223372036854775807 - 1]), "the int64 limits keep their value")
+	_store_bytes(path, '[{"v":1e400},{"v":9223372036854775808}]'.to_utf8_buffer())
+	expect_equal(_read_table(path, 9).get_column_values(0), PackedFloat64Array([INF, 9223372036854775808.0]), "1e400 is inf, an integer over int64 is a float")
+	# A key twice, the second time escaped: the last one counts.
+	_store_bytes(path, '[{"a":1,"\\u0061":2}]'.to_utf8_buffer())
+	expect_equal(_read_table(path, 9).get_column_values(0), PackedInt64Array([2]), "a key twice in a record: the last cell counts")
+	# 200 keys in another order per record.
+	var lines := PackedStringArray()
+	for row: int in 3:
+		var parts := PackedStringArray()
+		for key: int in 200:
+			parts.append('"k%d":%d' % [(key * 7 + row) % 200, key])
+		lines.append("{%s}" % ",".join(parts))
+	_store_bytes(path, ("[%s]" % ",".join(lines)).to_utf8_buffer())
+	var wide := _read_table(path, 2)
+	expect_equal(wide.get_column_count(), 200, "200 keys are 200 columns")
+	var in_place := true
+	for row: int in 3:
+		for key: int in 200:
+			in_place = in_place and wide.get_cell(row, wide.find_column("k%d" % ((key * 7 + row) % 200))) == key
+	expect(in_place, "every cell of 200 keys is in the column of its key")
+	# BOM, empty file, broken line, a byte that is no UTF-8.
+	var bom := PackedByteArray([0xEF, 0xBB, 0xBF])
+	_store_bytes(csv_path, bom + "id,n\r\n1,2\r\n".to_utf8_buffer())
+	expect_equal(_read_table(csv_path, 9).get_row(0), { &"id": 1, &"n": 2 }, "a CSV with BOM and CR/LF reads without them")
+	_store_bytes(path, PackedByteArray())
+	expect_equal(JSONReader.open(path).get_result().get_error_message(), "The file is empty.", "an empty JSON file is an error")
+	_store_bytes(path, '[{"ä":"ö"},\n{"ä":"ö",x}]'.to_utf8_buffer())
+	var broken := JSONReader.open(path)
+	expect_equal(broken.read_records(9).size(), 1, "the records before the broken one are read")
+	expect_equal([broken.get_result().get_error_line(), broken.get_result().get_error_column()], [2, 10], "the error names the line and the column in characters")
+	_store_bytes(path, '[{"a":"x'.to_utf8_buffer() + PackedByteArray([0xFF]) + 'y"}]'.to_utf8_buffer())
+	expect_equal(JSONReader.open(path).read_record(), { "a": "x\ufffdy" }, "a byte that is no UTF-8 reads as the replacement character")
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(csv_path)
 
 
 func _test_load_table() -> void:
