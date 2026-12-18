@@ -170,7 +170,10 @@ public partial class Test : FeatureTest
     private async Task TestSupersede()
     {
         string path = Dir + "/supersede.res";
-        var r1 = ResourceSaver.SaveThreadedRequest(MakeResource(), path);
+        // Only a waiting request is superseded: the first save is large, so it still runs when the others come.
+        Resource large = MakeResource();
+        large.SetMeta("data", new byte[32 * 1024 * 1024]);
+        var r1 = ResourceSaver.SaveThreadedRequest(large, path);
         var r2 = ResourceSaver.SaveThreadedRequest(MakeResource(), path);
         var r3 = ResourceSaver.SaveThreadedRequest(MakeResource(), path);
         var c2 = Watch(r2);
