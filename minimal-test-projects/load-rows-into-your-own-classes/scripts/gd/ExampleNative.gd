@@ -13,12 +13,12 @@ func _ready() -> void:
 	file.store_string("id,item_name,item_type,rarity,weight\n1,Sword,WEAPON,common,2.5\n2,Plate,Armor,Rare,9.0\n")
 	file.close()
 	var items := Array([], TYPE_OBJECT, &"ShopItemNative", null)
-	var error := DataTable.load_array("user://native_items.csv", items)
+	var error := CSVDeserializer.deserialize_from_file_into("user://native_items.csv", items)
 	print("Loaded ", items.size(), " items, error ", error)
 	for item in items:
 		print(item.id, " ", item.item_name, " ", item.item_type)
 	var reader := DataTableReader.new()
-	var open_error := reader.open("user://native_items.csv", null, DataTable.create_from_array(items).schema)
+	var open_error := reader.open("user://native_items.csv", DataTable.create_from_array(items).layout)
 	if open_error != OK:
 		push_error("Cannot open the reader: %s" % error_string(open_error))
 		get_tree().quit(1)
