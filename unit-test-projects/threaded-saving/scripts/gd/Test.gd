@@ -132,7 +132,12 @@ func _test_cancel() -> void:
 
 func _test_supersede() -> void:
 	var path := DIR + "/supersede.res"
-	var r1 := ResourceSaver.save_threaded_request(_make_resource(), path)
+	# Only a waiting request is superseded: the first save is large, so it still runs when the others come.
+	var large := _make_resource()
+	var data := PackedByteArray()
+	data.resize(32 * 1024 * 1024)
+	large.set_meta("data", data)
+	var r1 := ResourceSaver.save_threaded_request(large, path)
 	var r2 := ResourceSaver.save_threaded_request(_make_resource(), path)
 	var r3 := ResourceSaver.save_threaded_request(_make_resource(), path)
 	var c2 := _watch(r2)

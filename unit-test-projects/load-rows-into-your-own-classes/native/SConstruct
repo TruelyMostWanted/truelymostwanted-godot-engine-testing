@@ -3,5 +3,6 @@
 env = SConscript("godot-cpp/SConstruct")
 env.Append(CPPPATH=["src/"])
 sources = Glob("src/*.cpp")
-library = env.SharedLibrary("bin/user_class_rows{}{}".format(env["suffix"], env["SHLIBSUFFIX"]), source=sources)
+# The same name on every platform, without the "lib" that SCons adds on Linux: build.ps1 writes it into the .gdextension.
+library = env.SharedLibrary("bin/user_class_rows{}{}".format(env["suffix"], env["SHLIBSUFFIX"]), source=sources, SHLIBPREFIX="")
 Default(library)

@@ -36,16 +36,19 @@ func _ready() -> void:
 	print("Segoe UI installed: ", SystemFont.find("Segoe UI") != null)
 	print("NoSuchFont installed: ", SystemFont.find("NoSuchFont") != null)
 	var first := SystemFont.find_first(["NoSuchFont", "Segoe UI"], 600)
-	print("find_first picks: ", first.font_names, " weight ", first.font_weight)
+	if first: # null if no font of the list is installed
+		print("find_first picks: ", first.font_names, " weight ", first.font_weight)
 
 	# sysfont:// paths
 	if ResourceLoader.exists("sysfont://Consolas"):
 		$Code.add_theme_font_override("font", load("sysfont://Consolas"))
 
 	var theme := Theme.new()
-	theme.default_font = load("sysfont://Segoe%20UI,Noto%20Sans?weight=600")
+	if ResourceLoader.exists("sysfont://Segoe%20UI,Noto%20Sans?weight=600"):
+		theme.default_font = load("sysfont://Segoe%20UI,Noto%20Sans?weight=600")
 	ResourceSaver.save(theme, "user://ui_theme.tres")
-	print("Theme saved with font: ", theme.default_font.resource_path)
+	if theme.default_font:
+		print("Theme saved with font: ", theme.default_font.resource_path)
 
 	# Load a shader from user://
 	DirAccess.make_dir_recursive_absolute("user://shaders")

@@ -535,6 +535,7 @@ public partial class Test : FeatureTest
         {
             return;
         }
+        dir.IncludeHidden = true; // On Linux and macOS `.godot/` is a hidden folder.
         foreach (string sub in dir.GetDirectories())
         {
             RemoveFolder(absolute.PathJoin(sub));
