@@ -21,7 +21,6 @@ func _run_tests() -> void:
 	_test_hand_written()
 	_test_errors()
 	_test_mmd_file()
-	_test_text_formats()
 	_test_export_setting()
 
 
@@ -154,14 +153,6 @@ func _test_mmd_file() -> void:
 	expect(text.begins_with("flowchart"), "the .mmd file is Mermaid text")
 	var loaded: FlowGraph = ResourceLoader.load(MMD_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as FlowGraph
 	_expect_same(loaded, ".mmd")
-
-
-func _test_text_formats() -> void:
-	var graph: FlowGraph = _make_graph()
-	for format: int in [ResourceTextSerializer.FORMAT_JSON, ResourceTextSerializer.FORMAT_YAML, ResourceTextSerializer.FORMAT_TOML]:
-		var text: String = ResourceTextSerializer.serialize(graph, format)
-		var loaded: FlowGraph = ResourceTextSerializer.deserialize(text, format, &"FlowGraph") as FlowGraph
-		_expect_same(loaded, "format %d" % format)
 
 
 func _test_export_setting() -> void:

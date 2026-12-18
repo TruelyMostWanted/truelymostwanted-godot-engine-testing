@@ -1,0 +1,12 @@
+[remap]
+
+importer="csv_dataset"
+type="CSV"
+uid="uid://cexj64cttxhgt"
+
+[deps]
+
+source_file="res://a.csv"
+
+[params]
+

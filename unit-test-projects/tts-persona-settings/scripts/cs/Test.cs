@@ -119,14 +119,14 @@ public partial class Test : FeatureTest
     private void TestCsv()
     {
         TtsPersonaSettingsServerInstance server = TtsPersonaSettingsServer.Singleton;
-        ProjectSettings.SetSetting("settings/general/default_format", (int)ResourceTextSerializer.Format.Csv);
+        ProjectSettings.SetSetting("settings/general/default_format", (int)SettingsServer.TextFormat.Csv);
         ExpectEqual(server.GetFilePath(), PersonasCsv, "the personas can be stored as CSV");
-        ProjectSettings.SetSetting("settings/general/default_format", (int)ResourceTextSerializer.Format.Ini);
+        ProjectSettings.SetSetting("settings/general/default_format", (int)SettingsServer.TextFormat.Ini);
         ProjectSettings.SetSetting("settings/tts_personas/override_format", true);
-        ProjectSettings.SetSetting("settings/tts_personas/format", (int)ResourceTextSerializer.Format.Csv);
+        ProjectSettings.SetSetting("settings/tts_personas/format", (int)SettingsServer.TextFormat.Csv);
         ExpectEqual(server.GetFilePath(), PersonasCsv, "override_format stores only this domain as CSV");
         ProjectSettings.SetSetting("settings/tts_personas/override_format", false);
-        ProjectSettings.SetSetting("settings/tts_personas/format", (int)ResourceTextSerializer.Format.Ini);
+        ProjectSettings.SetSetting("settings/tts_personas/format", (int)SettingsServer.TextFormat.Ini);
         ExpectEqual(server.GetFilePath(), PersonasFile, "without override_format the default format is used");
         string path = $"{TestDir}/personas.csv";
         TtsPersonaSettingsServer.AddPersona(MakePersona("guard", "", "de", 0.8f));

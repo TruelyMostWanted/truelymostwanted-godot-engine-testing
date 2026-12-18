@@ -11,11 +11,11 @@ func _run_tests() -> void:
 	_test_column_arrays()
 	_test_signals()
 	_test_column_type()
-	_test_schema()
+	_test_layout()
 	_test_find_and_sort()
 	_test_validate()
 	_test_records()
-	_test_formats()
+	_test_gdtable_file()
 	_test_save_and_load()
 	_test_names_and_columns()
 	_test_bulk_rows()
@@ -24,8 +24,6 @@ func _run_tests() -> void:
 	_test_create_from_class()
 	_test_arrays()
 	_test_property_filter()
-	_test_nested_mode()
-	_test_nested_deep()
 	_test_nested_mixed()
 	_test_table_grid()
 	_test_table_container()
@@ -46,9 +44,9 @@ func _make_units() -> DataTable:
 
 func _test_columns() -> void:
 	var table := DataTable.new()
-	expect(table.schema == null, "a new table has no schema")
+	expect(table.layout == null, "a new table has no layout")
 	table.add_column(&"id", TYPE_INT)
-	expect(table.schema != null, "the first column creates the schema")
+	expect(table.layout != null, "the first column creates the layout")
 	table.add_column(&"any")
 	table.add_column(&"name", TYPE_STRING, 1)
 	expect_equal(table.get_column_count(), 3, "add_column adds columns")
@@ -57,12 +55,12 @@ func _test_columns() -> void:
 	expect_equal(table.get_column_type(2), TYPE_NIL, "a column without a type is TYPE_NIL")
 	expect_equal(table.find_column(&"any"), 2, "find_column finds a column")
 	expect_equal(table.find_column(&"missing"), -1, "find_column returns -1")
-	expect_equal(table.schema.get_columns().size(), 3, "columns are fields of the schema")
+	expect_equal(table.layout.columns.size(), 3, "columns are columns of the layout")
 	table.rename_column(2, &"value")
-	expect_equal(table.schema.find_column(&"value"), 2, "rename_column renames the field")
+	expect_equal(table.layout.find_column(&"value"), 2, "rename_column renames the layout column")
 	table.remove_column(1)
 	expect_equal(table.get_column_count(), 2, "remove_column removes the column")
-	expect_equal(table.schema.get_columns().size(), 2, "remove_column removes the field")
+	expect_equal(table.layout.columns.size(), 2, "remove_column removes the layout column")
 
 
 func _test_rows_and_cells() -> void:
@@ -141,33 +139,43 @@ func _on_signal(...args: Array) -> void:
 
 func _test_column_type() -> void:
 	var table := _make_units()
-	var to_text: DataTableValidation = table.set_column_type(2, TYPE_STRING)
-	expect(to_text.is_valid(), "every int converts to String")
+	var to_text: DataResult = table.set_column_type(2, TYPE_STRING)
+	expect_equal(to_text.get_warnings().size(), 0, "every int converts to String")
 	expect_equal(table.get_cell(0, 2), "40", "set_column_type converts the cells")
-	var to_int: DataTableValidation = table.set_column_type(1, TYPE_INT)
-	expect_equal(to_int.get_issue_count(), 3, "names do not convert to int")
-	expect_equal(to_int.get_issue_kind(0), DataTableValidation.ISSUE_KIND_TYPE_MISMATCH, "the issue is a type mismatch")
+	var to_int: DataResult = table.set_column_type(1, TYPE_INT)
+	expect_equal(to_int.get_warnings().size(), 3, "names do not convert to int: one warning each")
 	expect(not table.has_cell(0, 1), "a cell that does not convert becomes absent")
 
 
-func _test_schema() -> void:
+func _test_layout() -> void:
 	var table := _make_units()
-	var level := DataTableColumn.new()
+	var level := DataLayoutColumn.new()
 	level.name = &"level"
-	level.type = TYPE_INT
-	table.schema.add_column(level)
-	expect_equal(table.get_column_count(), 4, "a field added to the schema adds a column")
-	table.schema.remove_column(1)
-	expect_equal(table.get_column_name(1), &"hp", "a field removed from the schema removes its column")
-	var shared := DataTableSchema.create_from_data({ "hp": TYPE_INT, "id": TYPE_INT })
-	table.schema = shared
-	expect_equal(table.get_cell(0, 0), 40, "a new schema keeps cells of fields with the same name")
+	level.value_type = TYPE_INT
+	var columns := table.layout.columns
+	columns.append(level)
+	table.layout.columns = columns
+	expect_equal(table.get_column_count(), 4, "a column added to the layout adds a column")
+	columns = table.layout.columns
+	columns.remove_at(1)
+	table.layout.columns = columns
+	expect_equal(table.get_column_name(1), &"hp", "a column removed from the layout removes its column")
+	var shared := DataLayout.new()
+	var hp_column := DataLayoutColumn.new()
+	hp_column.name = &"hp"
+	hp_column.value_type = TYPE_INT
+	var id_column := DataLayoutColumn.new()
+	id_column.name = &"id"
+	id_column.value_type = TYPE_INT
+	shared.columns = [hp_column, id_column]
+	table.layout = shared
+	expect_equal(table.get_cell(0, 0), 40, "a new layout keeps cells of columns with the same name")
 	var other := DataTable.new()
-	other.schema = shared
+	other.layout = shared
 	table.add_column(&"name", TYPE_STRING)
-	expect_equal(other.get_column_count(), 3, "tables with one schema share their columns")
-	table.schema = null
-	expect_equal(table.get_column_count(), 0, "a null schema removes all columns")
+	expect_equal(other.get_column_count(), 3, "tables with one layout share their columns")
+	table.layout = null
+	expect_equal(table.get_column_count(), 0, "a null layout removes all columns")
 
 
 func _test_find_and_sort() -> void:
@@ -185,13 +193,16 @@ func _test_find_and_sort() -> void:
 
 func _test_validate() -> void:
 	var table := _make_units()
-	expect(table.validate().is_valid(), "a table without rules is valid")
-	table.schema.get_column(&"hp").required = true
-	var options := DataTableValidationOptions.new()
-	options.max_issues = 10
-	var validation: DataTableValidation = table.validate(options)
-	expect_equal(validation.get_issue_count(), 1, "validate reports the missing hp")
-	expect_equal(validation.get_issue_kind(0), DataTableValidation.ISSUE_KIND_MISSING_COLUMN, "the issue is a missing field")
+	expect(table.validate().is_ok(), "a table without a key column is valid")
+	table.key_column = &"id"
+	var result: DataResult = table.validate()
+	expect(result.is_ok(), "unique keys are valid")
+	expect_equal(result.get_warnings().size(), 0, "unique keys give no warning")
+	table.add_row({ "id": 1, "name": "Twin" })
+	result = table.validate()
+	expect_equal(result.get_warnings().size(), 1, "validate reports the repeated key as a warning")
+	table.add_row({ "name": "Nameless" })
+	expect_equal(table.validate().get_warnings().size(), 2, "validate reports a row without a key too")
 
 
 func _test_records() -> void:
@@ -217,44 +228,23 @@ func _make_items() -> DataTable:
 	return table
 
 
-func _test_formats() -> void:
+func _test_gdtable_file() -> void:
 	var items := _make_items()
-	for format in [DataTable.FORMAT_JSON, DataTable.FORMAT_CSV, DataTable.FORMAT_INI, DataTable.FORMAT_XML, DataTable.FORMAT_YAML, DataTable.FORMAT_TOML]:
-		var from_text := DataTable.create_from_text(items.to_text(format), format, items.schema)
-		expect_equal(from_text.rows, items.rows, "text round trip, format %d" % format)
-	for format in [DataTable.FORMAT_JSON, DataTable.FORMAT_CSV, DataTable.FORMAT_INI, DataTable.FORMAT_XML, DataTable.FORMAT_YAML, DataTable.FORMAT_TOML, DataTable.FORMAT_SQLITE]:
-		var from_bytes := DataTable.create_from_bytes(items.to_bytes(format), format, items.schema)
-		expect_equal(from_bytes.rows, items.rows, "bytes round trip, format %d" % format)
-	var paths := ["user://data_tables_formats.json", "user://data_tables_formats.csv", "user://data_tables_formats.ini", "user://data_tables_formats.xml", "user://data_tables_formats.yaml", "user://data_tables_formats.toml", "user://data_tables_formats.db"]
-	for path in paths:
-		expect_equal(items.save(path), OK, "save writes %s" % path)
-		var loaded := DataTable.load_table(path, items.schema)
-		expect_equal(loaded.rows, items.rows, "load_table reads %s" % path)
-		DirAccess.remove_absolute(path)
-	items.save("user://data_tables_formats.csv")
-	var hinted := DataTable.load_table("user://data_tables_formats.csv")
-	expect_equal(hinted.get_row_count(), 2, "load_table reads a CSV without a schema")
-	DirAccess.remove_absolute("user://data_tables_formats.csv")
-	var table := DataTable.create_from_text("id,name,hp\n1,Archer,40\n2,Knight,\n", DataTable.FORMAT_CSV, DataTableSchema.create_from_data({ "id": TYPE_INT, "hp": TYPE_INT }))
-	expect_equal(table.get_column_type(2), TYPE_INT, "create_from_text takes types from the schema")
-	expect_equal(table.get_column_type(1), TYPE_STRING, "other CSV columns are String")
-	expect(not table.has_cell(1, 2), "an empty typed CSV cell is absent")
-	expect(table.to_text(DataTable.FORMAT_CSV).begins_with("id,name,hp"), "to_text writes the CSV header")
-	var stats := DataTable.new()
-	stats.add_column(&"Id", TYPE_INT)
-	stats.add_column(&"Tags", TYPE_ARRAY)
-	stats.add_row({ "Id": 1, "Tags": ["fast"] })
-	expect(stats.get_format_issue(DataTable.FORMAT_CSV) != "", "get_format_issue names a nested column in CSV")
-	expect_equal(stats.get_format_issue(DataTable.FORMAT_JSON), "", "get_format_issue is empty for JSON")
+	items.key_column = &"Id"
+	var path := "user://data_tables_formats.gdtable"
+	expect_equal(ResourceSaver.save(items, path), OK, "a table saves as .gdtable")
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as DataTable
+	expect_equal(loaded.rows, items.rows, "a loaded .gdtable has the same rows")
+	expect_equal(loaded.key_column, &"Id", "the .gdtable keeps the key column")
+	expect_equal(loaded.table_name, &"Items", "the .gdtable keeps the table name")
 	var weapons := DataTable.new()
 	weapons.add_column(&"Key", TYPE_STRING)
 	weapons.add_column(&"Damage", TYPE_INT)
-	weapons.schema.key_column = &"Key"
+	weapons.key_column = &"Key"
 	weapons.add_row({ "Key": "sword", "Damage": 5 })
-	var keyed: Variant = JSON.parse_string(weapons.to_text(DataTable.FORMAT_JSON))
-	expect(keyed is Dictionary and keyed.has("sword"), "a Key column writes a dictionary of records")
-	var read_back := DataTable.create_from_text(weapons.to_text(DataTable.FORMAT_JSON), DataTable.FORMAT_JSON)
-	expect_equal(read_back.schema.key_column, &"Key", "the dictionary keys read back as the Key column")
+	weapons.add_row({ "Key": "sword", "Damage": 6 })
+	expect_equal(weapons.validate().get_warnings().size(), 1, "validate reports a repeated key")
+	DirAccess.remove_absolute(path)
 
 
 func _test_save_and_load() -> void:
@@ -278,7 +268,7 @@ func _test_names_and_columns() -> void:
 	table.add_columns({ "id": TYPE_INT, "name": TYPE_STRING })
 	expect_equal(table.get_column_count(), 2, "add_columns adds every column")
 	expect_equal(table.get_column_types(), { "id": TYPE_INT, "name": TYPE_STRING }, "get_column_types lists the types by name")
-	expect_equal(table.columns.size(), 2, "columns lists a DataTableColumn per column")
+	expect_equal(table.columns.size(), 2, "columns lists a DataLayoutColumn per column")
 	expect_equal(table.columns[1].name, &"name", "a column has the name of its column")
 
 
@@ -302,8 +292,8 @@ func _test_find_row() -> void:
 	var table := DataTable.new()
 	table.add_columns({ "id": TYPE_INT, "name": TYPE_STRING })
 	table.add_rows([{ "id": 1, "name": "Archer" }, { "id": 2, "name": "Knight" }])
-	table.schema.key_column = &"id"
-	expect_equal(table.schema.key_column, &"id", "key_column is stored")
+	table.key_column = &"id"
+	expect_equal(table.key_column, &"id", "key_column is stored")
 	expect_equal(table.find_row(2), 1, "find_row returns the row of the key")
 	expect_equal(table.find_row(9), -1, "find_row returns -1 for a missing key")
 	table.insert_rows(0, [{ "id": 5, "name": "Mage" }])
@@ -334,31 +324,11 @@ func _test_row_header_and_matrix() -> void:
 	texts.set_value("shield", &"de", "Schild")
 	expect_equal(texts.get_value("shield", &"de"), "Schild", "set_value writes a String key")
 	expect_equal(texts.get_value("sword", &"de"), "", "a default String cell is empty")
-	var json_text: String = levels.to_text(DataTable.FORMAT_JSON)
-	var from_json: DataTable = DataTable.create_from_text(json_text, DataTable.FORMAT_JSON, levels.schema)
-	expect_equal(from_json.schema.key_column, &"Level", "JSON keeps the key column of the schema")
-	expect_equal(from_json.get_value(3, &"hp"), 30, "JSON keeps the int keys")
-	var bare: DataTable = DataTable.create_from_text(json_text, DataTable.FORMAT_JSON)
-	expect_equal(bare.schema.key_column, &"Key", "without a schema the JSON key column is named Key")
-	expect_equal(bare.get_value(3, &"hp"), 30, "without a schema the text keys become int")
-	var csv: DataTable = DataTable.create_from_text(",en,de\nsword,Schwert,Sword\n", DataTable.FORMAT_CSV)
-	expect_equal(csv.schema.key_column, &"Key", "an empty first CSV header cell marks the key column")
-	expect_equal(csv.get_value("sword", &"de"), "Sword", "CSV rows are found by the key column")
-	# The key column marker: an empty CSV corner cell, the key attribute of the XML root; the .gdtable keeps the name.
-	var matrix_csv: String = levels.to_text(DataTable.FORMAT_CSV)
-	expect(matrix_csv.begins_with(",hp"), "a matrix writes an empty CSV corner cell")
-	var matrix_xml: String = levels.to_text(DataTable.FORMAT_XML)
-	expect(matrix_xml.contains('key="Level"'), "a matrix writes the key attribute in XML")
-	var xml_back: DataTable = DataTable.create_from_text(matrix_xml, DataTable.FORMAT_XML)
-	expect_equal(xml_back.schema.key_column, &"Level", "XML reads the key attribute back")
-	expect_equal(xml_back.get_value(3, &"hp"), 30, "the XML matrix keeps its cells")
-	var csv_back: DataTable = DataTable.create_from_text(matrix_csv, DataTable.FORMAT_CSV)
-	expect_equal(csv_back.schema.key_column, &"Key", "the empty CSV corner reads back as the Key column")
-	expect_equal(csv_back.get_value(3, &"hp"), 30, "the CSV matrix keeps its cells and int keys")
+	# The .gdtable keeps the key column.
 	var matrix_path := "user://data_tables_matrix.gdtable"
-	expect_equal(levels.save(matrix_path), OK, "a matrix saves as .gdtable")
-	var matrix_back := DataTable.load_table(matrix_path)
-	expect_equal(matrix_back.schema.key_column, &"Level", "the .gdtable keeps the key column")
+	expect_equal(ResourceSaver.save(levels, matrix_path), OK, "a matrix saves as .gdtable")
+	var matrix_back := ResourceLoader.load(matrix_path, "", ResourceLoader.CACHE_MODE_IGNORE) as DataTable
+	expect_equal(matrix_back.key_column, &"Level", "the .gdtable keeps the key column")
 	expect_equal(matrix_back.get_value(3, &"hp"), 30, "the .gdtable matrix keeps its cells")
 	var matrix_reader := DataTableReader.new()
 	expect_equal(matrix_reader.open(matrix_path), OK, "the reader opens the matrix")
@@ -378,27 +348,27 @@ func _test_row_header_and_matrix() -> void:
 	# A shared saved schema is copied before the key column is set: the other table keeps the schema as it was.
 	var first: DataTable = DataTable.new()
 	first.add_columns({ "id": TYPE_INT, "name": TYPE_STRING })
-	var shared: DataTableSchema = first.schema
-	shared.take_over_path("res://shared_schema_check.tres")
+	var shared: DataLayout = first.layout
+	shared.take_over_path("res://shared_layout_check.tres")
 	var second: DataTable = DataTable.new()
-	second.schema = shared
+	second.layout = shared
 	first.key_column = &"id"
 	expect_equal(first.key_column, &"id", "the first table has the key column")
-	expect(first.schema != shared, "the first table got its own copy of the shared schema")
-	expect_equal(shared.key_column, &"", "the shared schema has no key column")
-	expect(second.schema == shared and second.key_column == &"", "the second table keeps the shared schema")
+	expect(first.layout != shared, "the first table got its own copy of the shared layout")
+	expect_equal(shared.key_column, &"", "the shared layout has no key column")
+	expect(second.layout == shared and second.key_column == &"", "the second table keeps the shared layout")
 
 
 func _test_create_from_class() -> void:
-	var from_script := DataTableSchema.create_from_class(DataTableUnit)
+	var from_script := DataLayout.create_from_class(DataTableUnit)
 	expect_equal(from_script.columns.size(), 3, "a script class gives one column per exported property")
-	expect_equal(from_script.get_column("hp").type, TYPE_INT, "an int property is an int column")
+	expect_equal(from_script.get_column(&"hp").value_type, TYPE_INT, "an int property is an int column")
 	var typed: Array[DataTableUnit] = []
-	var from_array := DataTableSchema.create_from_class(typed)
+	var from_array := DataLayout.create_from_array(typed)
 	expect_equal(from_array.columns.size(), 3, "an empty typed array gives the columns of its class")
-	expect_equal(from_array.get_column("name").type, TYPE_STRING, "the typed array keeps the column types")
+	expect_equal(from_array.get_column(&"name").value_type, TYPE_STRING, "the typed array keeps the column types")
 	var table := DataTable.new()
-	table.schema = from_array
+	table.layout = from_array
 	table.add_row({ "id": 1, "name": "Archer", "hp": 40 })
 	expect_equal(table.get_cell(0, 2), 40, "a table of the class keeps its cells")
 
@@ -447,15 +417,23 @@ func _test_arrays() -> void:
 	record_table.fill_array(records_back)
 	expect_equal(records_back[1], { "id": 2 }, "records keep their keys")
 
-	# Files, without a table.
-	for extension: String in ["csv", "json", "ini", "xml", "yaml", "toml"]:
-		var path := "user://data_tables_units." + extension
-		expect_equal(DataTable.save_array(units, path), OK, "save_array writes " + extension)
-		var loaded: Array[DataTableUnit] = []
-		expect_equal(DataTable.load_array(path, loaded), OK, "load_array reads " + extension)
-		expect_equal(loaded.size(), 3, "all rows of " + extension)
-		expect_equal(loaded[1].name, "Knight", "the text of " + extension)
-		expect_equal(loaded[2].hp, 42, "the numbers of " + extension)
+	# Files, without a table: the serializer and deserializer of the format.
+	var csv_path := "user://data_tables_units.csv"
+	expect_equal(CSVSerializer.serialize_to_file(csv_path, units), OK, "CSVSerializer writes the units")
+	var csv_loaded: Array[DataTableUnit] = []
+	expect_equal(CSVDeserializer.deserialize_from_file_into(csv_path, csv_loaded), OK, "CSVDeserializer reads the units")
+	expect_equal(csv_loaded.size(), 3, "all rows of the CSV file")
+	expect_equal(csv_loaded[1].name, "Knight", "the text of the CSV file")
+	expect_equal(csv_loaded[2].hp, 42, "the numbers of the CSV file")
+	DirAccess.remove_absolute(csv_path)
+	var json_path := "user://data_tables_units.json"
+	expect_equal(JSONSerializer.serialize_to_file(json_path, units), OK, "JSONSerializer writes the units")
+	var json_loaded: Array[DataTableUnit] = []
+	expect_equal(JSONDeserializer.deserialize_from_file_into(json_path, json_loaded), OK, "JSONDeserializer reads the units")
+	expect_equal(json_loaded.size(), 3, "all rows of the JSON file")
+	expect_equal(json_loaded[2].hp, 42, "the numbers of the JSON file")
+	DirAccess.remove_absolute(json_path)
+
 
 func _make_gear() -> Array[DataTableGear]:
 	var gear: Array[DataTableGear] = []
@@ -480,99 +458,13 @@ func _column_names(table: DataTable) -> PackedStringArray:
 
 func _test_property_filter() -> void:
 	var gear := _make_gear()
-	var options := SerializerOptions.new()
-	options.property_filter = PackedStringArray(["p:name"])
-	expect_equal(_column_names(DataTable.create_from_array(gear, null, options)), PackedStringArray(["name"]), "p:name keeps one column")
-	options.property_filter = PackedStringArray(["c:DataTableGear"])
-	var by_class := _column_names(DataTable.create_from_array(gear, null, options))
-	expect(by_class.has("id") and by_class.has("name") and by_class.has("tint"), "c:Class keeps the properties the class declares")
-	options.property_filter = PackedStringArray(["t:Color"])
-	expect_equal(_column_names(DataTable.create_from_array(gear, null, options)), PackedStringArray(["tint"]), "t:Color keeps the Color properties")
-	options.property_filter = PackedStringArray(["t:Color", "p:id"])
-	var mixed := _column_names(DataTable.create_from_array(gear, null, options))
-	expect_equal(mixed, PackedStringArray(["tint", "id"]), "mixed entries; include mode: the columns follow the order of the filter")
-	options.property_filter = PackedStringArray(["name", "id"])
-	expect_equal(_column_names(DataTable.create_from_array(gear, null, options)), PackedStringArray(["name", "id"]), "an entry without a prefix is a property, in filter order")
-	options.property_filter = PackedStringArray(["p:tint"])
-	options.filter_mode = SerializerOptions.FILTER_EXCLUDE
-	var excluded := _column_names(DataTable.create_from_array(gear, null, options))
-	expect(not excluded.has("tint"), "FILTER_EXCLUDE leaves the listed property out")
-	expect(excluded.has("id") and excluded.has("name"), "FILTER_EXCLUDE writes all other properties")
-	options.property_filter = PackedStringArray(["t:Color"])
-	expect(not _column_names(DataTable.create_from_array(gear, null, options)).has("tint"), "FILTER_EXCLUDE with t:Color")
-	var path := "user://data_tables_gear_filter.csv"
-	options.filter_mode = SerializerOptions.FILTER_INCLUDE_ONLY
-	options.property_filter = PackedStringArray(["p:name", "p:id"])
-	expect_equal(DataTable.save_array(gear, path, options), OK, "save_array with a filter")
-	expect_equal(FileAccess.get_file_as_string(path).split("\n")[0].strip_edges(), "name,id", "save_array writes the columns in filter order")
-	var loaded: Array[DataTableGear] = []
-	expect_equal(DataTable.load_array(path, loaded), OK, "load_array reads the filtered file")
-	expect_equal(loaded[1].name, "Gear 2", "the filtered column is read back")
-
-
-func _test_nested_mode() -> void:
-	var gear := _make_gear()
-	var options := SerializerOptions.new()
-	options.nested_mode = SerializerOptions.NESTED_DEFAULT
-	var default_table := DataTable.create_from_array(gear, null, options)
-	expect(default_table.find_column(&"data") != -1, "NESTED_DEFAULT: the nested resource stays one column")
-	var default_cell: Dictionary = default_table.get_cell(0, default_table.find_column(&"data"))
-	expect_equal(default_cell.get("price"), 10, "NESTED_DEFAULT: a nested resource without a path is a record of its fields")
-	expect_equal(default_cell.get("label"), "L1", "NESTED_DEFAULT: the record holds every field")
-	options.nested_mode = SerializerOptions.NESTED_OBJECT
-	var object_table := DataTable.create_from_array(gear, null, options)
-	expect(object_table.find_column(&"data") != -1, "NESTED_OBJECT: one column with the object")
-	var object_cell: Dictionary = object_table.get_cell(1, object_table.find_column(&"data"))
-	expect_equal(object_cell.get("price"), 20, "NESTED_OBJECT: the object holds the price")
-	expect_equal(object_cell.get("label"), "L2", "NESTED_OBJECT: the object holds the label")
-	expect(not object_cell.has("$type"), "NESTED_OBJECT: no $type when the class is the declared one")
-	options.nested_mode = SerializerOptions.NESTED_PATH
-	var data_path := "user://data_tables_gear_data.tres"
-	expect_equal(ResourceSaver.save(gear[1].data, data_path), OK, "a nested resource saves as a file")
-	gear[1].data.take_over_path(data_path)
-	var path_table := DataTable.create_from_array(gear, null, options)
-	expect(path_table.find_column(&"data") != -1, "NESTED_PATH: one column with the resource path")
-	expect_equal(path_table.get_cell(1, path_table.find_column(&"data")), data_path, "NESTED_PATH: the cell is the resource path")
-	DirAccess.remove_absolute(data_path)
-	# The file is gone: the entry holds a sub-resource again (a column of files and sub-resources is never flattened).
-	gear[1].data.resource_path = ""
-	options.nested_mode = SerializerOptions.NESTED_FLATTEN
-	var flat := DataTable.create_from_array(gear, null, options)
-	expect(flat.find_column(&"data.price") != -1, "NESTED_FLATTEN: the column data.price")
-	expect(flat.find_column(&"data.label") != -1, "NESTED_FLATTEN: the column data.label")
-	expect_equal(flat.get_cell(1, flat.find_column(&"data.price")), 20, "NESTED_FLATTEN: the cell holds the nested value")
-	options.property_filter = PackedStringArray(["p:name", "p:data.price"])
-	var filtered := _column_names(DataTable.create_from_array(gear, null, options))
-	expect_equal(filtered, PackedStringArray(["name", "data.price"]), "p:data.price selects a nested field")
-	var path := "user://data_tables_gear_flat.csv"
-	options.property_filter = PackedStringArray()
-	expect_equal(DataTable.save_array(gear, path, options), OK, "save_array with NESTED_FLATTEN")
-	expect(FileAccess.get_file_as_string(path).split("\n")[0].contains("data.price"), "the file has the dotted column")
-	var loaded: Array[DataTableGear] = []
-	expect_equal(DataTable.load_array(path, loaded), OK, "load_array reads dotted columns")
-	expect_equal(loaded.size(), 2, "all rows of the flattened file")
-	expect_equal(loaded[1].data.price, 20, "load_array sets the nested property from data.price")
-	expect_equal(loaded[0].data.label, "L1", "load_array sets the nested label from data.label")
-
-
-func _test_nested_deep() -> void:
-	var slots: Array[DataTableGearSlot] = []
-	for index in 2:
-		var slot := DataTableGearSlot.new()
-		slot.slot = "S%d" % index
-		slot.gear = _make_gear()[index]
-		slots.append(slot)
-	var options := SerializerOptions.new()
-	options.property_filter = PackedStringArray(["slot", "gear.name", "gear.data.price"])
-	var path := "user://data_tables_slot_deep.csv"
-	expect_equal(DataTable.save_array(slots, path, options), OK, "save_array writes two nested levels")
-	var loaded: Array[DataTableGearSlot] = []
-	expect_equal(DataTable.load_array(path, loaded, options), OK, "load_array reads two nested levels")
-	expect_equal(loaded.size(), 2, "one slot per row")
-	expect_equal(loaded[1].slot, "S1", "the plain column is read back")
-	expect_equal(loaded[1].gear.name, "Gear 2", "level one is created from the declared class")
-	expect_equal(loaded[1].gear.data.price, 20, "level two is created from the declared class of level one")
-	DirAccess.remove_absolute(path)
+	var options := DataMapperOptions.new()
+	options.selection = PropertySelection.new()
+	options.selection.properties = PackedStringArray(["name"])
+	expect_equal(_column_names(DataTable.create_from_array(gear, null, options)), PackedStringArray(["name"]), "selection.properties keeps one column")
+	options.selection.properties = PackedStringArray(["name", "id"])
+	var two := _column_names(DataTable.create_from_array(gear, null, options))
+	expect(two.size() == 2 and two.has("name") and two.has("id"), "selection.properties keeps the listed columns")
 
 
 # Resources in files and sub-resources in one column: each row comes back in its own form (engine #497).
@@ -585,15 +477,6 @@ func _test_nested_mixed() -> void:
 	in_file.take_over_path(data_path)
 	for order: Array in [["file", "embedded", "null"], ["embedded", "file", "null"]]:
 		var gear := _make_gear_mixed(order, in_file)
-		for extension: String in ["json", "csv", "ini", "cfg", "xml"]:
-			var path := "user://data_tables_gear_mixed." + extension
-			var context := "mixed, %s first, %s" % [order[0], extension]
-			expect_equal(DataTable.save_array(gear, path), OK, context + ": save_array")
-			expect(not FileAccess.get_file_as_string(path).contains("res://{"), context + ": no record is written as a path")
-			var loaded: Array[DataTableGear] = []
-			expect_equal(DataTable.load_array(path, loaded), OK, context + ": load_array")
-			_expect_gear_mixed(loaded, order, data_path, context)
-			DirAccess.remove_absolute(path)
 		var table := DataTable.create_from_array(gear)
 		var filled: Array[DataTableGear] = []
 		expect_equal(table.fill_array(filled), OK, "mixed, %s first, DataTable: fill_array" % order[0])
@@ -668,12 +551,14 @@ func _test_table_grid() -> void:
 	grid.select_mode = DataTableGrid.SELECTION_KIND_ROWS
 
 	# Enum column: an OptionButton is the editor.
-	table.add_column(&"rank", TYPE_STRING)
-	table.schema.get_column(&"rank").set_enum_values(["bronze", "silver", "gold"])
+	table.add_column(&"rank", TYPE_INT)
+	var rank_layout_column := table.layout.get_column(&"rank")
+	rank_layout_column.kind = DataLayoutColumn.KIND_ENUM
+	rank_layout_column.enum_names = PackedStringArray(["bronze", "silver", "gold"])
 	var rank_column := table.find_column(&"rank")
 	expect(grid.edit_cell(0, rank_column), "an enum column opens an editor")
-	grid.submit_cell_edit("gold")
-	expect_equal(table.get_cell(0, rank_column), "gold", "the enum value is written")
+	grid.submit_cell_edit(2)
+	expect_equal(table.get_cell(0, rank_column), 2, "the enum value is written")
 	expect(not grid.is_editing(), "submit closes the editor")
 
 	grid.queue_free()
@@ -839,11 +724,19 @@ func _test_load_table() -> void:
 	file.store_string(text)
 	file.close()
 
+	var layout := DataLayout.new()
+	var id_column := DataLayoutColumn.new()
+	id_column.name = &"id"
+	id_column.value_type = TYPE_INT
+	var name_column := DataLayoutColumn.new()
+	name_column.name = &"name"
+	name_column.value_type = TYPE_STRING
+	layout.columns = [id_column, name_column]
 	var box := DataTableContainer.new()
 	add_child(box)
 	var results: Array = []
 	box.load_finished.connect(func(error: int) -> void: results.append(error))
-	expect_equal(box.load_table(path), OK, "load_table opens the file")
+	expect_equal(box.load_table(path, layout), OK, "load_table opens the file")
 	expect_equal(box.is_loading(), true, "is_loading is true while the load runs")
 	while box.is_loading():
 		await get_tree().process_frame
@@ -853,7 +746,7 @@ func _test_load_table() -> void:
 	expect_equal(box.get_load_progress(), 1.0, "get_load_progress is 1.0 after the load")
 
 	results.clear()
-	expect_equal(box.load_table(path), OK, "a second load_table opens the file")
+	expect_equal(box.load_table(path, layout), OK, "a second load_table opens the file")
 	box.cancel_load()
 	while box.is_loading():
 		await get_tree().process_frame

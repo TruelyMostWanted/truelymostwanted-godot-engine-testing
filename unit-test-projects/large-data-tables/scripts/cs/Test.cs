@@ -12,6 +12,8 @@ namespace TruelyInteractive.LargeDataTables;
 public partial class Test : FeatureTest
 {
     private const string Path = "user://large_view.csv";
+    /// <summary>Edits and save need a binary .gdtable: a CSV view is read-only by design (DataTableView doc, #879).</summary>
+    private const string GdPath = "user://large_view.gdtable";
     private const int Rows = 20000;
     private static readonly string[] Names = ["banana", "Apple", "apple", "éclair", "zebra", "common_prefix_b", "common_prefix_a", "common_pre", "Zulu", "mango"];
 
@@ -27,6 +29,7 @@ public partial class Test : FeatureTest
         TestBudget();
         await TestContainer();
         DirAccess.RemoveAbsolute(Path);
+        DirAccess.RemoveAbsolute(GdPath);
     }
 
     private static void WriteFile()
@@ -49,10 +52,10 @@ public partial class Test : FeatureTest
         }
     }
 
-    private async Task<DataTableView> Open()
+    private async Task<DataTableView> Open(string path = Path)
     {
         var view = new DataTableView();
-        ExpectEqual(view.Open(Path), Error.Ok, "Open starts indexing the file");
+        ExpectEqual(view.Open(path), Error.Ok, "Open starts indexing the file");
         await WaitReady(view);
         return view;
     }
@@ -111,7 +114,7 @@ public partial class Test : FeatureTest
 
     private async Task TestSort()
     {
-        DataTable full = DataTable.LoadTable(Path);
+        DataTable full = LoadFull(Path);
         DataTableView view = await Open();
         view.PageSize = 400;
         foreach (int column in new[] { 2, 1, 0 })
@@ -155,7 +158,9 @@ public partial class Test : FeatureTest
 
     private async Task TestEditsAndSave()
     {
-        DataTableView view = await Open();
+        DataTable seed = LoadFull(Path);
+        ResourceSaver.Save(seed, GdPath);
+        DataTableView view = await Open(GdPath);
         DataTable table = view.GetTable();
         Expect(!view.IsModified(), "a new view has no edits");
         ExpectEqual(view.SetCell(3, 2, 999), Error.Ok, "SetCell edits a cell of the page");
@@ -189,7 +194,7 @@ public partial class Test : FeatureTest
         ExpectEqual(view.TranslateRowId(4, 0), row, "an alias finds a revived row");
         view.ClearHistory();
         ExpectEqual(view.TranslateRowId(6, 0), -1, "ClearHistory forgets the remaps");
-        DataTable saved = DataTable.LoadTable(Path);
+        DataTable saved = ResourceLoader.Load<DataTable>(GdPath, null, ResourceLoader.CacheMode.Ignore);
         ExpectEqual(saved.GetRowCount(), Rows - 1, "the file on disk has the edits");
         ExpectEqual(saved.GetCell(2, 0).AsInt32(), 5000, "the inserted row is in the file");
         view.Close();
@@ -222,5 +227,16 @@ public partial class Test : FeatureTest
         ExpectEqual(box.GetView().GetRowCount(), Rows, "the container holds the view");
         box.QueueFree();
         ProjectSettings.SetSetting("filesystem/data_tables/memory_budget_mb", 256);
+    }
+
+    /// <summary>Whole-file load for the comparisons: a DataTableReader reads every row (#879, DataTable.LoadTable is gone).</summary>
+    private static DataTable LoadFull(string path)
+    {
+        var table = new DataTable();
+        var reader = new DataTableReader();
+        reader.Open(path);
+        reader.ReadRows(table, int.MaxValue, 0);
+        reader.Close();
+        return table;
     }
 }

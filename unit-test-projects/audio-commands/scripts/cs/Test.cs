@@ -85,20 +85,10 @@ public partial class Test : FeatureTest
         var list = new AudioCommands();
         list.AddCommand(full);
         list.AddCommand(Command(AudioCommand.CommandEnum.StopAll, ""));
-        string csvPath = DataDir.PathJoin("commands.csv");
-        ExpectEqual(ResourceSaver.Save(list, csvPath), Error.Ok, "ResourceSaver saves an AudioCommands as CSV");
-        string csvText = FileAccess.GetFileAsString(csvPath);
-        ExpectEqual(csvText.StripEdges().Split("\n").Length, 3, "the CSV has a header and one row per command");
-        Expect(csvText.Contains("Cross Fade"), "the CSV writes the command by name");
-        Expect(csvText.Contains("Equal Power"), "the CSV writes the fade curve by name");
-        var csvList = ResourceLoader.Load<AudioCommands>(csvPath, "AudioCommands", ResourceLoader.CacheMode.Ignore);
-        Expect(SameCommand(csvList.Commands[0], full), "every property survives the CSV round trip");
-        string json = ResourceTextSerializer.Serialize(list, ResourceTextSerializer.Format.Json);
-        var jsonList = (AudioCommands)ResourceTextSerializer.Deserialize(json, ResourceTextSerializer.Format.Json, "AudioCommands");
-        Expect(SameCommand(jsonList.Commands[0], full), "every property survives the JSON round trip");
-        string ini = ResourceTextSerializer.Serialize(list, ResourceTextSerializer.Format.Ini);
-        var iniList = (AudioCommands)ResourceTextSerializer.Deserialize(ini, ResourceTextSerializer.Format.Ini, "AudioCommands");
-        Expect(SameCommand(iniList.Commands[0], full), "every property survives the INI round trip");
+        string tresPath = DataDir.PathJoin("commands.tres");
+        ExpectEqual(ResourceSaver.Save(list, tresPath), Error.Ok, "ResourceSaver saves an AudioCommands as .tres");
+        var tresList = ResourceLoader.Load<AudioCommands>(tresPath, "AudioCommands", ResourceLoader.CacheMode.Ignore);
+        Expect(SameCommand(tresList.Commands[0], full), "every property survives the .tres round trip");
     }
 
     private void TestPreloadStreams()

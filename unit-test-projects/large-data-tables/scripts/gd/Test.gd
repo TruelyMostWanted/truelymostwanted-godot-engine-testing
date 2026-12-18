@@ -17,6 +17,7 @@ func _run_tests() -> void:
 	_test_budget()
 	await _test_container()
 	DirAccess.remove_absolute(PATH)
+	DirAccess.remove_absolute(GD_PATH)
 
 
 func _write_file() -> void:
@@ -33,9 +34,9 @@ func _wait_ready(view: DataTableView) -> void:
 		await get_tree().process_frame
 
 
-func _open() -> DataTableView:
+func _open(path: String = PATH) -> DataTableView:
 	var view := DataTableView.new()
-	expect_equal(view.open(PATH), OK, "open starts indexing the file")
+	expect_equal(view.open(path), OK, "open starts indexing the file")
 	await _wait_ready(view)
 	return view
 
@@ -85,7 +86,7 @@ func _ids(view: DataTableView) -> Array:
 
 
 func _test_sort() -> void:
-	var full := DataTable.load_table(PATH)
+	var full := _load_full()
 	var view := await _open()
 	view.page_size = 400
 	for column in [2, 1, 0]:
@@ -118,8 +119,13 @@ func _test_filter() -> void:
 	view.close()
 
 
+## Edits and save need a binary .gdtable: a CSV view is read-only by design (DataTableView doc, #879).
+const GD_PATH := "user://large_view.gdtable"
+
+
 func _test_edits_and_save() -> void:
-	var view := await _open()
+	ResourceSaver.save(_load_full(), GD_PATH)
+	var view := await _open(GD_PATH)
 	var table := view.get_table()
 	expect(not view.is_modified(), "a new view has no edits")
 	expect_equal(view.set_cell(3, 2, 999), OK, "set_cell edits a cell of the page")
@@ -153,7 +159,7 @@ func _test_edits_and_save() -> void:
 	expect_equal(view.translate_row_id(4, 0), row, "an alias finds a revived row")
 	view.clear_history()
 	expect_equal(view.translate_row_id(6, 0), -1, "clear_history forgets the remaps")
-	var saved := DataTable.load_table(PATH)
+	var saved := ResourceLoader.load(GD_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as DataTable
 	expect_equal(saved.get_row_count(), ROWS - 1, "the file on disk has the edits")
 	expect_equal(saved.get_cell(2, 0), 5000, "the inserted row is in the file")
 	view.close()
@@ -182,3 +188,13 @@ func _test_container() -> void:
 	expect_equal(box.get_view().get_row_count(), ROWS, "the container holds the view")
 	box.queue_free()
 	ProjectSettings.set_setting("filesystem/data_tables/memory_budget_mb", 256)
+
+
+## Whole-file load for the comparisons: a DataTableReader reads every row (#879, DataTable.load_table is gone).
+func _load_full() -> DataTable:
+	var table := DataTable.new()
+	var reader := DataTableReader.new()
+	reader.open(PATH)
+	reader.read_rows(table, 2147483647, 0)
+	reader.close()
+	return table

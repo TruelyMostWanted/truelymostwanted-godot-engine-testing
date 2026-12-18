@@ -2,6 +2,8 @@ using System.Threading.Tasks;
 using Godot;
 using Godot.Collections;
 using TruelyInteractive.Checks;
+using GArray = Godot.Collections.Array;
+using GDict = Godot.Collections.Dictionary;
 
 namespace TruelyInteractive.IniModule;
 
@@ -15,6 +17,9 @@ public partial class Test : FeatureTest
 
     protected override async Task RunTests()
     {
+        TestDataFileResource();
+        TestDataFileCfg();
+        ResCleanup();
         _itemScript = GD.Load<GDScript>("res://scripts/gd/IniItem.gd");
         _questScript = GD.Load<GDScript>("res://scripts/gd/IniQuest.gd");
         TestFormatRules();
@@ -249,5 +254,114 @@ public partial class Test : FeatureTest
                 DirAccess.RemoveAbsolute(path);
             }
         }
+    }
+
+    // ---- #879: the resource Ini: text, read-only data, typed export, failing files
+    private const string FileDir = "user://ini_file_resource";
+
+    private static string ResWrite(string fileName, string text)
+    {
+        DirAccess.MakeDirRecursiveAbsolute(FileDir);
+        string path = FileDir + "/" + fileName;
+        using var file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
+        file.StoreString(text);
+        return path;
+    }
+
+    private static void ResCleanup()
+    {
+        foreach (string fileName in DirAccess.GetFilesAt(FileDir))
+        {
+            DirAccess.RemoveAbsolute(FileDir + "/" + fileName);
+        }
+        DirAccess.RemoveAbsolute(FileDir);
+    }
+
+    private static bool IsEmptyValue(Variant value)
+    {
+        return value.VariantType == Variant.Type.Nil
+            || (value.VariantType == Variant.Type.Dictionary && value.AsGodotDictionary().Count == 0)
+            || (value.VariantType == Variant.Type.Array && value.AsGodotArray().Count == 0);
+    }
+
+    private void TestDataFileResource()
+    {
+        const string sample = "; Game settings\nversion=1\n[video]\nwidth=800\nwindow.height=600\n[items/0]\nname=Axe\n[items/1]\nname=Bow\n";
+        string path = ResWrite("config.ini", sample);
+        var loaded = ResourceLoader.Load(path) as Ini;
+        Expect(loaded != null && loaded.GetClass() == "INI", "load() of a .ini file gives a Ini");
+        ExpectEqual(loaded.GetText(), sample, "the text is kept with its comments");
+        ExpectEqual(loaded.Text, sample, "Text is a property");
+        ExpectEqual(loaded.GetErrorLine(), 0, "a valid file has no error line");
+        Expect(ClassDB.IsParentClass("INI", "TextFile"), "Ini is a TextFile");
+        GDict data = loaded.Data.AsGodotDictionary();
+        ExpectEqual(data["version"].AsString(), "1", "INI: a key before the first section is at the top");
+        GDict video = data["video"].AsGodotDictionary();
+        ExpectEqual(video["width"].AsString(), "800", "INI: every value is a String");
+        ExpectEqual(video["window"].AsGodotDictionary()["height"].AsString(), "600", "INI: a dot in a key nests: window.height");
+        ExpectEqual(data["items"].VariantType, Variant.Type.Array, "INI: [items/0] and [items/1] become an Array");
+        ExpectEqual(data["items"].AsGodotArray()[1].AsGodotDictionary()["name"].AsString(), "Bow", "INI: the second list entry");
+        Expect(video.IsReadOnly, "data is read-only at every level: a section");
+        Expect(data["items"].AsGodotArray().IsReadOnly, "data is read-only at every level: a list");
+        Variant before = loaded.Data;
+        loaded.Set("data", new Godot.Collections.Dictionary());
+        ExpectEqual(loaded.Data.ToString(), before.ToString(), "Data has no setter: assigning it changes nothing");
+        string otherPath = ResWrite("other.toml", "a = 1\n");
+        Expect(ResourceLoader.Load(otherPath) as Ini == null, "a field of type Ini refuses a toml file: Load() as Ini is null");
+        var holder = new IniHolder { Config = loaded };
+        ExpectEqual(ResourceSaver.Save(holder, FileDir + "/holder.tres"), Error.Ok, "a resource with an [Export] Ini Config saves");
+        var back = ResourceLoader.Load(FileDir + "/holder.tres", "", ResourceLoader.CacheMode.Ignore) as IniHolder;
+        Expect(back != null && back.Config != null && back.Config.GetClass() == "INI", "the typed [Export] property loads as a Ini");
+        ExpectEqual(back.Config.GetText(), sample, "the typed property has the text");
+        var again = new Ini();
+        ExpectEqual(again.Load(path), Error.Ok, "Load(path) on a new Ini reads the file");
+        ExpectEqual(again.GetText(), sample, "the new Ini has the text");
+        var empty = new Ini();
+        ExpectEqual(empty.GetText(), "", "an empty Ini has no text");
+        Expect(IsEmptyValue(empty.Data), "an empty Ini has the empty value");
+        var copy = ((Ini)loaded.Duplicate());
+        ExpectEqual(copy.GetText(), sample, "Duplicate() keeps the text");
+        string savePath = FileDir + "/saved.ini";
+        ExpectEqual(loaded.Save(savePath), Error.Ok, "Save(path) writes the text");
+        ExpectEqual(FileAccess.GetFileAsString(savePath), sample, "Save() writes the text unchanged");
+        var missing = new Ini();
+        Expect(missing.Load(FileDir + "/missing.ini") != Error.Ok, "Load() of a missing file returns an error");
+        ExpectEqual(missing.GetText(), "", "text stays as it was after a missing file");
+        var failing = new (string Text, int Line)[]
+        {
+            ("size=1\nsize.x=2\n", 2),
+            ("[items/1]\nname=a\n", 1),
+            ("[res://a]\nk=1\n", 1),
+            ("a=1\n[x]\nlist=[1,\n  2]\n", 0),
+        };
+        foreach (var (text, line) in failing)
+        {
+            var broken = new Ini();
+            broken.SetText(text);
+            string label = text.CEscape();
+            Expect(broken.GetErrorMessage() != "", $"failing file {label}: has an error message");
+            if (line > 0)
+            {
+                ExpectEqual(broken.GetErrorLine(), line, $"failing file {label}: the error line");
+            }
+            else
+            {
+                Expect(broken.GetErrorLine() > 0, $"failing file {label}: has an error line");
+            }
+            Expect(IsEmptyValue(broken.Data), $"failing file {label}: data is the empty value");
+            ExpectEqual(broken.GetText(), text, $"failing file {label}: the text is kept");
+        }
+    }
+
+    private void TestDataFileCfg()
+    {
+        // A .cfg loads as a TextFile; ConfigFile reads its values.
+        string path = ResWrite("game.cfg", "[player]\nname=\"Ann\"\nhp=100\n");
+        var loaded = ResourceLoader.Load(path) as TextFile;
+        Expect(loaded != null && loaded.GetClass() == "TextFile", "load() of a .cfg with sections gives a TextFile");
+        ExpectEqual(loaded.GetText(), "[player]\nname=\"Ann\"\nhp=100\n", "the .cfg text is kept");
+        var config = new ConfigFile();
+        ExpectEqual(config.Load(path), Error.Ok, "ConfigFile reads the same file");
+        ExpectEqual(config.GetValue("player", "hp").AsInt32(), 100, "ConfigFile gives the int");
     }
 }

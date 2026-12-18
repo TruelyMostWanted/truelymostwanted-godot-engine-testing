@@ -30,13 +30,13 @@ public:
 	SHOP_ITEM_FIELD(bool, tradable, false)
 	SHOP_ITEM_FIELD(double, weight, 0.5)
 
-	// A setter that limits the value: load_array() runs it like any other setter.
+	// A setter that limits the value: the deserializer runs it like any other setter.
 	int64_t item_level = 1;
 	int64_t get_item_level() const { return item_level; }
 	void set_item_level(int64_t p_level) { item_level = p_level < 1 ? 1 : (p_level > 99 ? 99 : p_level); }
 
 public:
-	// The same call as DataTable.load_array() in GDScript, made from C++ through godot-cpp.
+	// The same call as CSVDeserializer.deserialize_from_file_into() in GDScript, made from C++ through godot-cpp.
 	static Array load_rows(const String &p_path);
 
 protected:

@@ -7,6 +7,8 @@ const DECLARATION := "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
 
 
 func _run_tests() -> void:
+	_test_data_file_resource()
+	_res_cleanup()
 	_test_format_rules()
 	_test_typed_round_trip()
 	_test_nested_and_lists()
@@ -243,3 +245,82 @@ func _cleanup() -> void:
 	for path in [PATH, LAYOUT_PATH]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)
+
+
+# ---- #879: the resource XML: text, read-only data, typed export, failing files
+const FILE_DIR := "user://xml_file_resource"
+
+
+func _res_write(file_name: String, text: String) -> String:
+	DirAccess.make_dir_recursive_absolute(FILE_DIR)
+	var path := FILE_DIR + "/" + file_name
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+	return path
+
+
+func _res_cleanup() -> void:
+	for file_name in DirAccess.get_files_at(FILE_DIR):
+		DirAccess.remove_absolute(FILE_DIR + "/" + file_name)
+	DirAccess.remove_absolute(FILE_DIR)
+
+
+func _test_data_file_resource() -> void:
+	const SAMPLE := "<?xml version=\"1.0\"?>\n<!-- c -->\n<level name=\"Forest\"><spawn x=\"4\"/>Go</level>\n"
+	var path := _res_write("config.xml", SAMPLE)
+	var loaded: XML = load(path)
+	expect(loaded != null and loaded.get_class() == "XML", "load() of a .xml file gives a XML")
+	expect_equal(loaded.get_text(), SAMPLE, "the text is kept with its comments")
+	expect_equal(loaded.text, SAMPLE, "text is a property")
+	expect_equal(loaded.get_error_line(), 0, "a valid file has no error line")
+	expect(ClassDB.is_parent_class("XML", "TextFile"), "XML is a TextFile")
+	var data: Dictionary = loaded.data
+	expect_equal(data["name"], "level", "XML: the root element")
+	expect_equal(data["attributes"]["name"], "Forest", "XML: an attribute")
+	expect_equal(data["children"].size(), 2, "XML: the element and the text are the children")
+	expect_equal(data["children"][0], {"name": "spawn", "attributes": {"x": "4"}, "children": [], "text": ""}, "XML: a child element")
+	expect_equal(data["children"][1], "Go", "XML: text is also a String among the children")
+	expect_equal(data["text"], "Go", "XML: text of the element")
+	expect(data["children"].is_read_only(), "data is read-only at every level: the children")
+	expect(data["children"][0].is_read_only(), "data is read-only at every level: a child")
+	var before: Variant = loaded.data
+	loaded.set("data", {})
+	expect_equal(loaded.data, before, "data has no setter: assigning it changes nothing")
+	var other_path := _res_write("other.csv", "a,b\n1,2\n")
+	expect(load(other_path) as XML == null, "a field of type XML refuses a csv file: load() as XML is null")
+	var holder: Resource = load("res://scripts/gd/XmlHolder.gd").new()
+	holder.config = loaded
+	expect_equal(ResourceSaver.save(holder, FILE_DIR + "/holder.tres"), OK, "a resource with an @export var config: XML saves")
+	var back: Resource = ResourceLoader.load(FILE_DIR + "/holder.tres", "", ResourceLoader.CACHE_MODE_IGNORE)
+	expect(back != null and back.config != null and back.config.get_class() == "XML", "the typed @export field loads as a XML")
+	expect_equal(back.config.get_text(), SAMPLE, "the typed field has the text")
+	var again: XML = XML.new()
+	expect_equal(again.load(path), OK, "load(path) on a new XML reads the file")
+	expect_equal(again.get_text(), SAMPLE, "the new XML has the text")
+	var empty: XML = XML.new()
+	expect_equal(empty.data, {}, "an empty XML has the empty value")
+	expect_equal(empty.get_text(), "", "an empty XML has no text")
+	var copy: XML = loaded.duplicate()
+	expect_equal(copy.get_text(), SAMPLE, "duplicate() keeps the text")
+	var save_path := FILE_DIR + "/saved.xml"
+	expect_equal(loaded.save(save_path), OK, "save(path) writes the text")
+	expect_equal(FileAccess.get_file_as_string(save_path), SAMPLE, "save() writes the text unchanged")
+	var missing: XML = XML.new()
+	expect(missing.load(FILE_DIR + "/missing.xml") != OK, "load() of a missing file returns an error")
+	expect_equal(missing.get_text(), "", "text stays as it was after a missing file")
+	var failing := [
+		["<a>\n<b>\n</a>\n", 3],
+		["<a>", 0],
+	]
+	for entry: Array in failing:
+		var broken: XML = XML.new()
+		broken.set_text(entry[0])
+		var label := (entry[0] as String).c_escape()
+		expect(not broken.get_error_message().is_empty(), "failing file %s: has an error message" % label)
+		if entry[1] > 0:
+			expect_equal(broken.get_error_line(), entry[1], "failing file %s: the error line" % label)
+		else:
+			expect(broken.get_error_line() > 0, "failing file %s: has an error line" % label)
+		expect_equal(broken.data, {}, "failing file %s: data is the empty value" % label)
+		expect_equal(broken.get_text(), entry[0], "failing file %s: the text is kept" % label)

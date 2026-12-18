@@ -366,9 +366,6 @@ public partial class Test : FeatureTest
         ExpectSame(graph, fromTres, ".tres");
         Expect(fromTres.GetNode(6) is HasItemNodeCs, ".tres: script node type kept");
         ExpectEqual(fromTres.GetNode(6).EditorPosition, new Vector2(10, 20), ".tres: EditorPosition kept");
-        string json = ResourceTextSerializer.Serialize(graph, ResourceTextSerializer.Format.Json);
-        var fromJson = ResourceTextSerializer.Deserialize(json, ResourceTextSerializer.Format.Json, "FlowGraph") as FlowGraph;
-        ExpectSame(graph, fromJson, "JSON");
         var copy = (FlowGraph)graph.Duplicate(true);
         ExpectSame(graph, copy, "Duplicate(true)");
         Expect(copy.GetNode(0) != graph.GetNode(0), "Duplicate(true) copies the nodes");

@@ -17,12 +17,12 @@ LINE,,,One\\nTwo,Eins\\nZwei
 BYE,,,Bye,
 """
 const FORMATS: Dictionary[String, int] = {
-	"JSON": ResourceTextSerializer.FORMAT_JSON,
-	"INI": ResourceTextSerializer.FORMAT_INI,
-	"CSV": ResourceTextSerializer.FORMAT_CSV,
-	"XML": ResourceTextSerializer.FORMAT_XML,
-	"TOML": ResourceTextSerializer.FORMAT_TOML,
-	"YAML": ResourceTextSerializer.FORMAT_YAML,
+	"JSON": LocalizationCatalog.TEXT_FORMAT_JSON,
+	"INI": LocalizationCatalog.TEXT_FORMAT_INI,
+	"CSV": LocalizationCatalog.TEXT_FORMAT_CSV,
+	"XML": LocalizationCatalog.TEXT_FORMAT_XML,
+	"TOML": LocalizationCatalog.TEXT_FORMAT_TOML,
+	"YAML": LocalizationCatalog.TEXT_FORMAT_YAML,
 }
 const EXTENSIONS: Array[String] = ["lcat", "csv", "json", "yaml", "yml", "toml", "ini", "xml"]
 const LAZY_PATH := "user://localization_catalogs_lazy.lcat"
@@ -44,7 +44,7 @@ func _run_tests() -> void:
 
 func _make_catalog() -> TextLocalizationCatalog:
 	var catalog := TextLocalizationCatalog.new()
-	catalog.load_from_text(CATALOG_CSV, ResourceTextSerializer.FORMAT_CSV)
+	catalog.load_from_text(CATALOG_CSV, LocalizationCatalog.TEXT_FORMAT_CSV)
 	return catalog
 
 
@@ -59,7 +59,7 @@ func _expect_texts(catalog: TextLocalizationCatalog, label: String) -> void:
 
 func _test_csv_rules() -> void:
 	var catalog := TextLocalizationCatalog.new()
-	var error: Error = catalog.load_from_text(CATALOG_CSV, ResourceTextSerializer.FORMAT_CSV)
+	var error: Error = catalog.load_from_text(CATALOG_CSV, LocalizationCatalog.TEXT_FORMAT_CSV)
 	expect_equal(error, OK, "load_from_text(CSV) returns OK")
 	expect_equal(catalog.key_count, 5, "key_count counts every key and context")
 	expect_equal(catalog.locales, PackedStringArray(["en", "de"]), "locales keep the column order")
@@ -126,7 +126,7 @@ func _test_text_formats() -> void:
 	var catalog := _make_catalog()
 	var data: Dictionary = catalog.get("data")
 	for label: String in FORMATS:
-		var format: ResourceTextSerializer.Format = FORMATS[label]
+		var format: int = FORMATS[label]
 		var text: String = catalog.to_text(format)
 		var copy := TextLocalizationCatalog.new()
 		var error: Error = copy.load_from_text(text, format)
@@ -152,8 +152,8 @@ func _test_files() -> void:
 		DirAccess.remove_absolute(path)
 	var json_path := "user://localization_catalogs_hint.json"
 	catalog.save_to_file(json_path)
-	var hinted: TextLocalizationCatalog = ResourceLoader.load(json_path, "TextLocalizationCatalog", ResourceLoader.CACHE_MODE_IGNORE)
-	expect_equal(hinted.get_text(&"HELLO", "de"), "Hallo", "load() of a text format with the catalog type hint")
+	var hinted: Resource = ResourceLoader.load(json_path, "", ResourceLoader.CACHE_MODE_IGNORE)
+	expect(hinted is JSON and not ClassDB.is_parent_class(hinted.get_class(), "TextFile"), "load() of a .json gives Godot's JSON and no TextFile")
 	DirAccess.remove_absolute(json_path)
 
 
@@ -230,7 +230,7 @@ func _test_resource_catalog() -> void:
 
 	var data: Dictionary = catalog.get("data")
 	for label: String in FORMATS:
-		var format: ResourceTextSerializer.Format = FORMATS[label]
+		var format: int = FORMATS[label]
 		var copy := ResourceLocalizationCatalog.new()
 		var error: Error = copy.load_from_text(catalog.to_text(format), format)
 		expect_equal(error, OK, "resource catalog %s: load_from_text returns OK" % label)

@@ -58,14 +58,11 @@ public partial class Example : Node
             GD.Print(kind == FlowGraphValidation.IssueKind.UnreachableNode, " ", validation.GetIssueMessage(i));
         }
 
-        // Save, load and copy (user:// instead of res://graphs/)
+        // Save, load and copy (user:// instead of res://graphs/). Text round trips are gone: Mermaid and .tres remain.
         ResourceSaver.Save(graph, "user://intro_cs.tres");
         var loaded = GD.Load<FlowGraph>("user://intro_cs.tres");
-        string json = ResourceTextSerializer.Serialize(graph, ResourceTextSerializer.Format.Json);
-        var fromJson = ResourceTextSerializer.Deserialize(json, ResourceTextSerializer.Format.Json, "FlowGraph") as FlowGraph;
         var copy = (FlowGraph)graph.Duplicate(true);
         GD.Print("Nodes loaded: ", loaded.GetNodeIds().Length);
-        GD.Print("Nodes from JSON: ", fromJson.GetNodeIds().Length);
         GD.Print("Nodes of the copy: ", copy.GetNodeIds().Length);
 
         GetTree().Quit();

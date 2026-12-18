@@ -1,6 +1,6 @@
 class_name ShopItem
 extends Resource
-## A user class for DataTable.load_array(): the #471 item fields. Same as scripts/cs/ShopItemCs.cs.
+## A user class whose objects hold the rows of a file: the #471 item fields. Same as scripts/cs/ShopItemCs.cs.
 
 enum ItemType { WEAPON, ARMOR, POTION }
 enum Rarity { COMMON, UNCOMMON, RARE, EPIC }

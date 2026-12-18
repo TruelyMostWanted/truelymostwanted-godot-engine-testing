@@ -2,6 +2,8 @@ using System.Threading.Tasks;
 using Godot;
 using Godot.Collections;
 using TruelyInteractive.Checks;
+using GArray = Godot.Collections.Array;
+using GDict = Godot.Collections.Dictionary;
 
 namespace TruelyInteractive.XmlModule;
 
@@ -17,6 +19,8 @@ public partial class Test : FeatureTest
 
     protected override async Task RunTests()
     {
+        TestDataFileResource();
+        ResCleanup();
         _itemScript = GD.Load<GDScript>("res://scripts/gd/XmlItem.gd");
         _questScript = GD.Load<GDScript>("res://scripts/gd/XmlQuest.gd");
         _keyedScript = GD.Load<GDScript>("res://scripts/gd/XmlKeyed.gd");
@@ -294,6 +298,104 @@ public partial class Test : FeatureTest
             {
                 DirAccess.RemoveAbsolute(path);
             }
+        }
+    }
+
+    // ---- #879: the resource Xml: text, read-only data, typed export, failing files
+    private const string FileDir = "user://xml_file_resource";
+
+    private static string ResWrite(string fileName, string text)
+    {
+        DirAccess.MakeDirRecursiveAbsolute(FileDir);
+        string path = FileDir + "/" + fileName;
+        using var file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
+        file.StoreString(text);
+        return path;
+    }
+
+    private static void ResCleanup()
+    {
+        foreach (string fileName in DirAccess.GetFilesAt(FileDir))
+        {
+            DirAccess.RemoveAbsolute(FileDir + "/" + fileName);
+        }
+        DirAccess.RemoveAbsolute(FileDir);
+    }
+
+    private static bool IsEmptyValue(Variant value)
+    {
+        return value.VariantType == Variant.Type.Nil
+            || (value.VariantType == Variant.Type.Dictionary && value.AsGodotDictionary().Count == 0)
+            || (value.VariantType == Variant.Type.Array && value.AsGodotArray().Count == 0);
+    }
+
+    private void TestDataFileResource()
+    {
+        const string sample = "<?xml version=\"1.0\"?>\n<!-- c -->\n<level name=\"Forest\"><spawn x=\"4\"/>Go</level>\n";
+        string path = ResWrite("config.xml", sample);
+        var loaded = ResourceLoader.Load(path) as Xml;
+        Expect(loaded != null && loaded.GetClass() == "XML", "load() of a .xml file gives a Xml");
+        ExpectEqual(loaded.GetText(), sample, "the text is kept with its comments");
+        ExpectEqual(loaded.Text, sample, "Text is a property");
+        ExpectEqual(loaded.GetErrorLine(), 0, "a valid file has no error line");
+        Expect(ClassDB.IsParentClass("XML", "TextFile"), "Xml is a TextFile");
+        GDict data = loaded.Data.AsGodotDictionary();
+        ExpectEqual(data["name"].AsString(), "level", "XML: the root element");
+        ExpectEqual(data["attributes"].AsGodotDictionary()["name"].AsString(), "Forest", "XML: an attribute");
+        GArray children = data["children"].AsGodotArray();
+        ExpectEqual(children.Count, 2, "XML: the element and the text are the children");
+        GDict spawn = children[0].AsGodotDictionary();
+        ExpectEqual(spawn["name"].AsString(), "spawn", "XML: a child element");
+        ExpectEqual(spawn["attributes"].AsGodotDictionary()["x"].AsString(), "4", "XML: the attribute of a child");
+        ExpectEqual(children[1].AsString(), "Go", "XML: text is also a String among the children");
+        ExpectEqual(data["text"].AsString(), "Go", "XML: text of the element");
+        Expect(children.IsReadOnly, "data is read-only at every level: the children");
+        Expect(spawn.IsReadOnly, "data is read-only at every level: a child");
+        Variant before = loaded.Data;
+        loaded.Set("data", new Godot.Collections.Dictionary());
+        ExpectEqual(loaded.Data.ToString(), before.ToString(), "Data has no setter: assigning it changes nothing");
+        string otherPath = ResWrite("other.csv", "a,b\n1,2\n");
+        Expect(ResourceLoader.Load(otherPath) as Xml == null, "a field of type Xml refuses a csv file: Load() as Xml is null");
+        var holder = new XmlHolder { Config = loaded };
+        ExpectEqual(ResourceSaver.Save(holder, FileDir + "/holder.tres"), Error.Ok, "a resource with an [Export] Xml Config saves");
+        var back = ResourceLoader.Load(FileDir + "/holder.tres", "", ResourceLoader.CacheMode.Ignore) as XmlHolder;
+        Expect(back != null && back.Config != null && back.Config.GetClass() == "XML", "the typed [Export] property loads as a Xml");
+        ExpectEqual(back.Config.GetText(), sample, "the typed property has the text");
+        var again = new Xml();
+        ExpectEqual(again.Load(path), Error.Ok, "Load(path) on a new Xml reads the file");
+        ExpectEqual(again.GetText(), sample, "the new Xml has the text");
+        var empty = new Xml();
+        ExpectEqual(empty.GetText(), "", "an empty Xml has no text");
+        Expect(IsEmptyValue(empty.Data), "an empty Xml has the empty value");
+        var copy = ((Xml)loaded.Duplicate());
+        ExpectEqual(copy.GetText(), sample, "Duplicate() keeps the text");
+        string savePath = FileDir + "/saved.xml";
+        ExpectEqual(loaded.Save(savePath), Error.Ok, "Save(path) writes the text");
+        ExpectEqual(FileAccess.GetFileAsString(savePath), sample, "Save() writes the text unchanged");
+        var missing = new Xml();
+        Expect(missing.Load(FileDir + "/missing.xml") != Error.Ok, "Load() of a missing file returns an error");
+        ExpectEqual(missing.GetText(), "", "text stays as it was after a missing file");
+        var failing = new (string Text, int Line)[]
+        {
+            ("<a>\n<b>\n</a>\n", 3),
+            ("<a>", 0),
+        };
+        foreach (var (text, line) in failing)
+        {
+            var broken = new Xml();
+            broken.SetText(text);
+            string label = text.CEscape();
+            Expect(broken.GetErrorMessage() != "", $"failing file {label}: has an error message");
+            if (line > 0)
+            {
+                ExpectEqual(broken.GetErrorLine(), line, $"failing file {label}: the error line");
+            }
+            else
+            {
+                Expect(broken.GetErrorLine() > 0, $"failing file {label}: has an error line");
+            }
+            Expect(IsEmptyValue(broken.Data), $"failing file {label}: data is the empty value");
+            ExpectEqual(broken.GetText(), text, $"failing file {label}: the text is kept");
         }
     }
 }

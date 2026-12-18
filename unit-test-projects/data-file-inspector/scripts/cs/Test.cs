@@ -20,13 +20,6 @@ public partial class Test : FeatureTest
     private const string Broken = "res://resources/broken.json";
 
     // The output of the wiki section "A data check before the game starts".
-    private static readonly string[] Issues =
-    [
-        "row 3, column 1: \"class\": \"unknown\" is not one of: warrior,ranger,caster.",
-        "row 3, column 2: \"hp\": 500 is outside the range 1.0 to 200.0.",
-        "row 3, column 3: \"ranged\" must be of type bool, not \"maybe\".",
-    ];
-
     protected override Task RunTests()
     {
         RunPerFormat();
@@ -50,17 +43,21 @@ public partial class Test : FeatureTest
     {
         var units = new Csv();
         units.Load(Units);
-        ExpectEqual(units.GetRowCount(), 4, "CSV: 4 rows");
-        ExpectEqual(units.GetColumnCount(), 4, "CSV: 4 columns");
+        GArray lines = units.Data.AsGodotArray();
+        ExpectEqual(lines.Count, 4, "CSV: 4 rows");
+        ExpectEqual(lines[0].AsGodotDictionary().Count, 4, "CSV: 4 columns");
         var settings = GD.Load<Ini>("res://resources/settings.ini");
-        ExpectEqual(settings.GetSections().Length, 2, "INI: 2 sections");
-        int keys = settings.GetSectionKeys("video").Length + settings.GetSectionKeys("audio").Length;
+        GDict sections = settings.Data.AsGodotDictionary();
+        ExpectEqual(sections.Count, 2, "INI: 2 sections");
+        int keys = sections["video"].AsGodotDictionary().Count + sections["audio"].AsGodotDictionary().Count;
         ExpectEqual(keys, 6, "INI: 6 keys");
         var level = GD.Load<Xml>("res://resources/level.xml");
-        ExpectEqual(level.GetRoot().Name, "level", "XML: root element <level>");
-        ExpectEqual(level.GetRoot().GetChildren().Count, 3, "XML: 3 child nodes");
+        GDict root = level.Data.AsGodotDictionary();
+        ExpectEqual(root["name"].AsString(), "level", "XML: root element <level>");
+        ExpectEqual(root["children"].AsGodotArray().Count, 3, "XML: 3 child nodes");
         var enemies = GD.Load<Json>("res://resources/enemies.json");
         ExpectEqual(enemies.Data.AsGodotDictionary().Count, 2, "JSON: Dictionary, 2 keys");
+        Expect(enemies != null && !(((GodotObject)enemies) is TextFile), "JSON: Load() gives Godot's Json, no TextFile (#879)");
         var server = GD.Load<Toml>("res://resources/server.toml");
         ExpectEqual(server.Data.AsGodotDictionary().Count, 3, "TOML: Dictionary, 3 keys");
     }
@@ -72,50 +69,60 @@ public partial class Test : FeatureTest
         ExpectEqual(json.GetErrorLine() + 1, 4, "the parse error of broken.json is on line 4 (GetErrorLine() counts from 0)");
         ExpectEqual(json.Data.VariantType, Variant.Type.Nil, "broken.json has no data, so the tree stays empty");
     }
-
     private void TestSchemaStatus()
     {
-        var units = new Csv();
-        units.Load(Units);
-        var schema = GD.Load<DataTableSchema>(UnitsSchema);
-        Expect(Units.Match(schema.FilePatterns[0]), "units_schema.tres lists units.csv in FilePatterns");
-        DataTableValidation result = units.Validate(schema);
-        var lines = Enumerable.Range(0, result.GetIssueCount())
-            .Select(i => $"row {result.GetIssueRow(i)}, column {result.GetIssueColumn(i)}: {result.GetIssueMessage(i)}");
-        Expect(lines.SequenceEqual(Issues), "units.csv: the three issues of the wiki guide");
+        // #879: DataTableSchema and DataTableValidation are gone; the layout types the columns and Validate() returns a DataResult.
+        var records = CsvDeserializer.DeserializeFromFile(Units, default, null).AsGodotArray();
+        var units = DataTable.CreateFromRecords(records);
+        units.Layout = GD.Load<DataLayout>(UnitsSchema);
+        units.KeyColumn = "name";
+        // Expected WARNING in the console: "1 cells do not convert". The row ghost has ranged = maybe on purpose and the column is a bool.
+        int ranged = units.FindColumn("ranged");
+        ExpectEqual(units.GetCell(3, ranged).VariantType, Variant.Type.Nil, "ghost: the cell ranged = maybe does not convert, it is absent");
+        DataResult result = units.Validate();
+        Expect(result.IsOk(), "units.csv: the key column name has no empty or repeated key");
         var enemies = GD.Load<Json>("res://resources/enemies.json");
-        Dictionary slime = enemies.Data.AsGodotDictionary()["enemies"].AsGodotArray()[0].AsGodotDictionary();
+        var slime = enemies.Data.AsGodotDictionary()["enemies"].AsGodotArray()[0].AsGodotDictionary();
         ExpectEqual(slime["hp"].VariantType, Variant.Type.Float, "a JSON number is a float (Slime 12.0)");
     }
 
     private void TestTreeTypes()
     {
         var settings = GD.Load<Ini>("res://resources/settings.ini");
-        ExpectEqual(settings.GetValue("video", "width").VariantType, Variant.Type.Int, "INI: width is an int");
-        ExpectEqual(settings.GetValue("video", "vsync").VariantType, Variant.Type.Bool, "INI: vsync is a bool");
-        ExpectEqual(settings.GetValue("audio", "music").VariantType, Variant.Type.Float, "INI: music is a float");
-        ExpectEqual(settings.GetValue("audio", "device").VariantType, Variant.Type.String, "INI: device is a String");
+        GDict video = settings.Data.AsGodotDictionary()["video"].AsGodotDictionary();
+        GDict audio = settings.Data.AsGodotDictionary()["audio"].AsGodotDictionary();
+        ExpectEqual(video["width"].VariantType, Variant.Type.String, "INI: every value is a String, width too");
+        ExpectEqual(video["width"].AsString().ToInt(), 1280, "INI: width reads as 1280 with ToInt()");
+        ExpectEqual(video["vsync"].AsString(), "true", "INI: vsync is the text true");
+        ExpectEqual(audio["music"].AsString().ToFloat(), 0.8f, "INI: music reads as 0.8 with ToFloat()");
+        ExpectEqual(audio["device"].VariantType, Variant.Type.String, "INI: device is a String");
         var server = GD.Load<Toml>("res://resources/server.toml");
-        ExpectEqual(server.Data.AsGodotDictionary()["maps"].VariantType, Variant.Type.Array, "TOML: [[maps]] is an Array");
+        GDict serverData = server.Data.AsGodotDictionary();
+        ExpectEqual(serverData["maps"].VariantType, Variant.Type.Array, "TOML: [[maps]] is an Array");
+        ExpectEqual(serverData["server"].AsGodotDictionary()["limits"].AsGodotDictionary()["tick_rate"].VariantType, Variant.Type.Float, "TOML: tick_rate is a float");
         var level = GD.Load<Xml>("res://resources/level.xml");
-        ExpectEqual(level.GetRoot().GetAttributes().Count, 2, "XML: <level> has 2 attributes (@name, @time)");
+        ExpectEqual(level.Data.AsGodotDictionary()["attributes"].AsGodotDictionary().Count, 2, "XML: <level> has 2 attributes (name, time)");
     }
 
     private void TestStoredProperties()
     {
-        foreach (string formatClass in new[] { "CSV", "JSON", "TOML", "INI", "XML" })
+        foreach (string formatClass in new[] { "CSV", "TOML", "INI", "XML", "YAML" })
         {
             GodotObject instance = ClassDB.Instantiate(formatClass).AsGodotObject();
-            Expect(Stored(instance).Contains("data"), $"{formatClass}.data is stored and in the editor (Raw Properties)");
+            Expect(!Stored(instance).Contains("data"), $"{formatClass}.data is not stored and not in the editor");
+            PropertyUsageFlags textUsage = 0;
+            foreach (GDict property in instance.GetPropertyList())
+            {
+                if (property["name"].AsString() == "text")
+                {
+                    textUsage = (PropertyUsageFlags)(int)property["usage"];
+                }
+            }
+            Expect(textUsage.HasFlag(PropertyUsageFlags.Storage), $"{formatClass}.text is stored");
+            Expect(!textUsage.HasFlag(PropertyUsageFlags.Editor), $"{formatClass}.text is hidden in the Inspector");
         }
-        Expect(Stored(new Csv()).Contains("header"), "CSV.header is stored and in the editor");
-        var csv = new Csv
-        {
-            Data = new Array { new[] { "a", "b" } },
-            Header = ["x", "y"],
-        };
-        ExpectEqual(csv.GetCell(0, 1), "b", "Data stays scriptable");
-        ExpectEqual(csv.FindColumn("y"), 1, "Header stays scriptable");
+        GodotObject json = ClassDB.Instantiate("JSON").AsGodotObject();
+        Expect(Stored(json).Contains("data"), "JSON.Data is stored and in the editor (Raw Properties), Godot's class");
     }
 
     private const string IniText = "version=2\n\n[player]\nname=\"knight\"\nhp=100\n\n[audio]\nvolume=0.8\n";
@@ -134,20 +141,19 @@ public partial class Test : FeatureTest
 
     private void TestIni()
     {
-        var ini = new Ini();
-        ExpectEqual(ini.Parse(IniText), Error.Ok, "INI parses");
-        GDict sections = ini.Data.AsGodotDictionary();
-        Expect(sections.Count == 3, "INI: 3 sections (one without a name)");
-        Expect(sections.ContainsKey(""), "INI: keys without a section are in section \"\"");
-        Expect(ini.GetValue("", "version").AsInt32() == 2, "INI: version without a section");
-        Expect(ini.GetValue("player", "hp").VariantType == Variant.Type.Int, "INI: hp is an int");
-        Expect(ini.GetValue("audio", "volume").VariantType == Variant.Type.Float, "INI: volume is a float");
+        var ini = new Ini { Text = IniText };
+        ExpectEqual(ini.GetErrorLine(), 0, "INI parses, no error line");
+        GDict root = ini.Data.AsGodotDictionary();
+        Expect(root.Count == 3, "INI: 3 keys at the top: version and the two sections");
+        ExpectEqual(root["version"].AsString(), "2", "INI: a key before the first section is at the top, as text");
+        Expect(root["player"].AsGodotDictionary()["hp"].VariantType == Variant.Type.String, "INI: hp is a String");
+        ExpectEqual(root["audio"].AsGodotDictionary()["volume"].AsString(), "0.8", "INI: volume is the text 0.8");
     }
 
     private void TestXml()
     {
-        var xml = new Xml();
-        ExpectEqual(xml.Parse(XmlText), Error.Ok, "XML parses");
+        var xml = new Xml { Text = XmlText };
+        ExpectEqual(xml.GetErrorLine(), 0, "XML parses, no error line");
         GDict root = xml.Data.AsGodotDictionary();
         Expect(root["name"].AsString() == "units", "XML: root element units");
         GArray children = root["children"].AsGodotArray();
@@ -158,8 +164,8 @@ public partial class Test : FeatureTest
 
     private void TestToml()
     {
-        var toml = new Toml();
-        ExpectEqual(toml.Parse(TomlText), Error.Ok, "TOML parses");
+        var toml = new Toml { Text = TomlText };
+        ExpectEqual(toml.GetErrorLine(), 0, "TOML parses, no error line");
         GDict root = toml.Data.AsGodotDictionary();
         Expect(root["server"].VariantType == Variant.Type.Dictionary, "TOML: [server] is a table");
         Expect(root["unit"].VariantType == Variant.Type.Array, "TOML: [[unit]] is an array");
@@ -171,11 +177,12 @@ public partial class Test : FeatureTest
 
     private void TestCsv()
     {
-        var csv = new Csv();
-        ExpectEqual(csv.Parse(CsvText), Error.Ok, "CSV parses");
-        Expect(csv.Header.SequenceEqual(new[] { "name", "hp" }), "CSV: header stays stored");
-        Expect(csv.GetRowCount() == 2, "CSV: 2 rows");
-        Expect(csv.GetColumnCount() == 2, "CSV: 2 columns");
+        var csv = new Csv { Text = CsvText };
+        ExpectEqual(csv.GetErrorLine(), 0, "CSV parses, no error line");
+        GArray lines = csv.Data.AsGodotArray();
+        Expect(lines[0].AsGodotDictionary().Keys.Select(key => key.AsString()).SequenceEqual(new[] { "name", "hp" }), "CSV: the keys of a line are the header");
+        Expect(lines.Count == 2, "CSV: 2 rows");
+        Expect(lines[1].AsGodotDictionary()["hp"].AsString() == "80", "CSV: a cell is a String");
     }
 
     private void TestTextDocument()
@@ -189,16 +196,17 @@ public partial class Test : FeatureTest
         };
         foreach (var (cls, text) in texts)
         {
-            var format = ClassDB.Instantiate(cls).As<TextDataFile>();
-            Expect(format != null, cls + " is a TextDataFile");
+            var format = ClassDB.Instantiate(cls).As<TextFile>();
+            Expect(format != null, cls + " is a TextFile");
             if (format == null)
             {
                 continue;
             }
-            ExpectEqual(format.Parse(text, true), Error.Ok, cls + " parses with kept text");
-            Expect(format.GetParsedText() == text, cls + " keeps the parsed text");
-            Expect(format.EncodeToText() != "", cls + " encodes its data");
-            Expect(format.GetRecognizedExtensions().Length > 0, cls + " has file extensions");
+            format.SetText(text);
+            Expect(format.GetText() == text, cls + " keeps the text");
+            Expect(format.Get("text").AsString() == text, cls + " has the text as property");
+            Variant data = format.Get("data");
+            Expect(data.VariantType != Variant.Type.Nil, cls + " has data");
         }
 
         var broken = new (string Class, string Text)[]
@@ -209,10 +217,11 @@ public partial class Test : FeatureTest
         };
         foreach (var (cls, text) in broken)
         {
-            var format = ClassDB.Instantiate(cls).As<TextDataFile>();
-            Expect(format.Parse(text) != Error.Ok, cls + " reports a parse error");
+            var format = ClassDB.Instantiate(cls).As<TextFile>();
+            format.SetText(text);
             Expect(format.GetErrorMessage() != "", cls + " has an error message");
             Expect(format.GetErrorLine() > 0, cls + " has an error line");
+            Expect(format.Get("data").AsGodotDictionary().Count == 0, cls + " has no data after an error");
         }
     }
 }

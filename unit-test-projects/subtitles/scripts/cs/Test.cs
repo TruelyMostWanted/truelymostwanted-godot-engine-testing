@@ -522,7 +522,7 @@ public partial class Test : FeatureTest
         Expect((string)table.GetCell(0, table.FindColumn("text")) == "Hello\nworld", "ToDataTable(): the text is a cell");
         Expect((int)table.GetCell(0, table.FindColumn("kind")) == (int)SubtitleSegment.KindEnum.Music, "ToDataTable(): the kind is an int");
         var kindColumn = table.Columns[table.FindColumn("kind")];
-        Expect(kindColumn.Hint == PropertyHint.Enum, "ToDataTable(): the kind column has an enum hint");
+        Expect(kindColumn.Kind == DataLayoutColumn.ColumnKind.Enum, "ToDataTable(): the kind column is an enum");
         table.SetCell(1, table.FindColumn("text"), "Edited");
         var copy = new Subtitle();
         Expect(copy.SetFromDataTable(table) == Error.Ok, "SetFromDataTable(): reads the rows");

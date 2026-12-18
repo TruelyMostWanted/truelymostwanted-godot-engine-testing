@@ -15,7 +15,6 @@ public partial class Test : FeatureTest
         "filesystem/data_tables/memory_budget_mb",
         "filesystem/data_tables/memory_budget_mb.web",
         "filesystem/data_tables/memory_budget_mb.mobile",
-        "filesystem/data_tables/schema_files",
         "audio/general/read_file_tags",
         "editor/export/convert_flow_graphs_to_binary",
         "navigation/path_graph/neighbors_data_layer",
@@ -36,6 +35,7 @@ public partial class Test : FeatureTest
         "application/data_tables/memory_budget_mb.web",
         "application/data_tables/memory_budget_mb.mobile",
         "filesystem/data/schema_files",
+        "filesystem/data_tables/schema_files",
         "audio/info/read_file_tags",
         "flow_graph/export/convert_text_to_binary",
         "tile_map/path_graph/neighbors_data_layer",
@@ -83,7 +83,6 @@ public partial class Test : FeatureTest
 
     private void TestTypes()
     {
-        ExpectEqual(ProjectSettings.GetSetting("filesystem/data_tables/schema_files").VariantType, Variant.Type.PackedStringArray, "schema_files is a PackedStringArray");
         ExpectEqual(ProjectSettings.GetSetting("settings/general/custom_servers").VariantType, Variant.Type.PackedStringArray, "custom_servers is a PackedStringArray");
         ExpectEqual(ProjectSettings.GetSetting("filesystem/resources/preloads").VariantType, Variant.Type.PackedStringArray, "preloads is a PackedStringArray");
         ExpectEqual(ProjectSettings.GetSetting("filesystem/manifests/autoload").VariantType, Variant.Type.Dictionary, "manifests/autoload is a Dictionary");

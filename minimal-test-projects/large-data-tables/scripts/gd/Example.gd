@@ -37,10 +37,24 @@ func _ready() -> void:
 		await get_tree().process_frame
 	print("Matches: ", view.get_row_count())
 
-	# Edit and save.
-	view.set_cell(0, 2, 1)
-	view.save()
+	# Edit and save: a CSV view is read-only, so the rows go to a binary .gdtable and that view is edited.
+	view.close()
+	var full := DataTable.new()
+	var reader := DataTableReader.new()
+	reader.open(PATH)
+	reader.read_rows(full, 2147483647, 0)
+	reader.close()
+	const BINARY := "user://large_items.gdtable"
+	ResourceSaver.save(full, BINARY)
+	var editable := DataTableView.new()
+	editable.open(BINARY)
+	while editable.is_loading():
+		await get_tree().process_frame
+	editable.set_cell(0, 2, 1)
+	editable.save()
+	editable.close()
 
 	# Leave no file behind.
 	DirAccess.remove_absolute(PATH)
+	DirAccess.remove_absolute(BINARY)
 	get_tree().quit()

@@ -37,13 +37,16 @@ func _database_dock() -> void:
 
 
 func _dataset_dock() -> void:
-	# Insert a column and write a block of cells.
+	# Insert a column and write a block of cells: change a copy of data, then write the text again.
 	var csv := CSV.new()
-	csv.parse("name,hp\nknight,100\narcher,80\n")
-	csv.insert_column(1, "speed", "1.0")
-	csv.set_cells(0, 2, [PackedStringArray(["120"])])
-	print(csv.get_header())
-	print(csv.get_cell(0, 2))
+	csv.text = "name,hp\nknight,100\narcher,80\n"
+	var lines: Array = csv.data.duplicate(true)
+	for line: Dictionary in lines:
+		line["speed"] = "1.0"
+	lines[0]["speed"] = "120"
+	csv.text = CSVSerializer.serialize(lines)
+	print(csv.data[0].keys())
+	print(csv.data[0]["speed"])
 
 	# A JSON array of dictionaries is one row per dictionary.
 	var json := JSON.new()

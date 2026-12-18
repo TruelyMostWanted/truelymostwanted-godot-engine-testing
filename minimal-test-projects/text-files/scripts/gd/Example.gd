@@ -7,8 +7,9 @@ func _ready() -> void:
 	var log: TextFile = TextFile.new()
 	log.set_text("started\n")
 	print("save: ", log.save("user://run.log"))
-	var cfg: CFG = CFG.new()
-	print("parse: ", cfg.parse("volume=0.8\n[audio]\nmuted=false\n"), " at line ", cfg.get_error_line())
-	print("message: ", cfg.get_error_message())
+	# A .cfg loads as a TextFile; ConfigFile reads its values.
+	var cfg := ConfigFile.new()
+	print("parse: ", cfg.parse("volume=0.8\n[audio]\nmuted=false\n"))
+	print("muted: ", cfg.get_value("audio", "muted"))
 	DirAccess.remove_absolute("user://run.log")
 	get_tree().quit()

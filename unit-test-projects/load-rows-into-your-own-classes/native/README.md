@@ -1,6 +1,6 @@
 # native: ShopItemNative (GDExtension)
 
-Rows loaded into a native C++ class: `ShopItemNative` (the #471 Item fields, two enums, a limiting setter) registered by a small GDExtension. `scripts/gd/TestNative.gd` loads every format into it with `DataTable.load_array()` and `DataTableReader.read_each_into()`; `scripts/gd/Test.gd` runs it after the GDScript tests. The guide example is `minimal-test-projects/load-rows-into-your-own-classes/scripts/gd/ExampleNative.gd`.
+Rows loaded into a native C++ class: `ShopItemNative` (the #471 Item fields, two enums, a limiting setter) registered by a small GDExtension. `scripts/gd/TestNative.gd` loads every format into it with `CSVDeserializer.deserialize_from_file_into()` and `DataTableReader.read_each_into()`; `scripts/gd/Test.gd` runs it after the GDScript tests. The guide example is `minimal-test-projects/load-rows-into-your-own-classes/scripts/gd/ExampleNative.gd`.
 
 ## Build (Windows, editor of our engine)
 

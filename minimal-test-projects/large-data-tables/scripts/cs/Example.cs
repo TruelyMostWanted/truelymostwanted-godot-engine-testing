@@ -43,12 +43,25 @@ public partial class Example : Node
         await WaitReady(view);
         GD.Print("Matches: ", view.GetRowCount());
 
-        // Edit and save.
-        view.SetCell(0, 2, 1);
-        view.Save();
+        // Edit and save: a CSV view is read-only, so the rows go to a binary .gdtable and that view is edited.
+        view.Close();
+        var full = new DataTable();
+        var reader = new DataTableReader();
+        reader.Open(Path);
+        reader.ReadRows(full, int.MaxValue, 0);
+        reader.Close();
+        const string binary = "user://large_items.gdtable";
+        ResourceSaver.Save(full, binary);
+        var editable = new DataTableView();
+        editable.Open(binary);
+        await WaitReady(editable);
+        editable.SetCell(0, 2, 1);
+        editable.Save();
+        editable.Close();
 
         // Leave no file behind.
         DirAccess.RemoveAbsolute(Path);
+        DirAccess.RemoveAbsolute(binary);
         GetTree().Quit();
     }
 

@@ -160,21 +160,29 @@ public partial class Test : FeatureTest
     private void TestDatasetCsv()
     {
         var csv = new Csv();
-        ExpectEqual(csv.Parse("name,hp\nknight,100\narcher,80\n"), Error.Ok, "Csv.Parse()");
-        ExpectEqual(csv.GetRowCount(), 2, "two rows");
-        csv.InsertRow(1, new string[] { "mage", "60" });
-        ExpectEqual(string.Join(",", csv.GetRow(1)), "mage,60", "InsertRow() (Insert Row Above)");
-        csv.RemoveRow(1);
-        ExpectEqual(csv.GetRowCount(), 2, "RemoveRow() (Delete Rows)");
-        Array before = csv.GetCells(0, 1, 2, 1);
-        csv.RemoveColumn(1);
-        ExpectEqual(string.Join(",", csv.GetHeader()), "name", "RemoveColumn() (Remove Column)");
-        csv.InsertColumn(1, "hp");
-        csv.SetCells(0, 1, before);
-        ExpectEqual(csv.GetCell(1, 1), "80", "undo of Remove Column: InsertColumn() + SetCells()");
-        Expect(csv.GetParsedText().Length == 0, "an API change drops the kept text (the dock reloads the text editor)");
-        var tsvFormat = new Csv { Delimiter = "\t", Headers = false };
-        string tsv = Csv.Stringify(new Array { new string[] { "a", "b" } }, null, tsvFormat);
+        const string original = "name,hp\nknight,100\narcher,80\n";
+        csv.Text = original;
+        ExpectEqual(csv.GetErrorLine(), 0, "CSV text parses");
+        ExpectEqual(csv.Data.AsGodotArray().Count, 2, "two rows");
+        Expect(csv.Data.AsGodotArray().IsReadOnly, "Data is read-only: an edit changes a copy and writes the text");
+        Array rows = csv.Data.AsGodotArray().Duplicate(true);
+        rows.Insert(1, new Dictionary { { "name", "mage" }, { "hp", "60" } });
+        csv.Text = CsvSerializer.Serialize(rows);
+        ExpectEqual(csv.Data.AsGodotArray()[1].AsGodotDictionary()["name"].AsString(), "mage", "insert a row (Insert Row Above): the text is written again");
+        rows.RemoveAt(1);
+        csv.Text = CsvSerializer.Serialize(rows);
+        ExpectEqual(csv.Data.AsGodotArray().Count, 2, "remove a row (Delete Rows)");
+        foreach (Variant row in rows)
+        {
+            row.AsGodotDictionary().Remove("hp");
+        }
+        csv.Text = CsvSerializer.Serialize(rows);
+        ExpectEqual(string.Join(",", csv.Data.AsGodotArray()[0].AsGodotDictionary().Keys), "name", "remove a column (Remove Column)");
+        csv.Text = original;
+        ExpectEqual(csv.Data.AsGodotArray()[1].AsGodotDictionary()["hp"].AsString(), "80", "undo of Remove Column: the old text comes back");
+        ExpectEqual(csv.GetText(), original, "the text is kept exactly");
+        var options = new CsvOptions { Separator = "\t", Header = false };
+        string tsv = CsvSerializer.Serialize(new Array { new Dictionary { { "x", "a" }, { "y", "b" } } }, options);
         ExpectEqual(tsv.StripEdges(), "a\tb", "copy as tab-separated text");
     }
 
@@ -193,16 +201,8 @@ public partial class Test : FeatureTest
         json.Parse(text, true);
         ExpectEqual(json.GetParsedText(), text, "undo parses the old text: the exact text comes back");
 
-        var yaml = new Yaml();
-        ExpectEqual(yaml.Parse("# Units\n- name: knight\n  hp: 100\n- name: archer\n  hp: 80\n", true), Error.Ok, "Yaml.Parse()");
-        Array units = yaml.Data.AsGodotArray();
-        ExpectEqual(units.Count, 2, "a YAML list of mappings is a table");
-        Dictionary archer = units[1].AsGodotDictionary();
-        ExpectEqual(archer["hp"].AsInt32(), 80, "YAML keeps integer types");
-        Expect(yaml.GetParsedText().StartsWith("# Units"), "the kept YAML text has its comment");
-
-        var toml = new Toml();
-        ExpectEqual(toml.Parse("[[unit]]\nname = \"knight\"\nhp = 100\n\n[[unit]]\nname = \"archer\"\nhp = 80\n", true), Error.Ok, "Toml.Parse()");
+        var toml = new Toml { Text = "[[unit]]\nname = \"knight\"\nhp = 100\n\n[[unit]]\nname = \"archer\"\nhp = 80\n" };
+        ExpectEqual(toml.GetErrorLine(), 0, "TOML text parses");
         Array tables = toml.Data.AsGodotDictionary()["unit"].AsGodotArray();
         ExpectEqual(tables.Count, 2, "a TOML array of tables is a table");
         Dictionary knight = tables[0].AsGodotDictionary();
@@ -211,16 +211,17 @@ public partial class Test : FeatureTest
 
     private void TestSectionsAndElements()
     {
-        var ini = new Ini();
-        ExpectEqual(ini.Parse("[knight]\nhp=100\n[archer]\nhp=80\n"), Error.Ok, "Ini.Parse()");
-        ExpectEqual(string.Join(",", ini.GetSections()), "knight,archer", "INI sections are the rows");
+        var ini = new Ini { Text = "[knight]\nhp=100\n[archer]\nhp=80\n" };
+        ExpectEqual(ini.GetErrorLine(), 0, "INI text parses");
+        ExpectEqual(string.Join(",", ini.Data.AsGodotDictionary().Keys), "knight,archer", "INI sections are the rows");
         Dictionary sections = ini.Data.AsGodotDictionary().Duplicate(true);
-        sections["mage"] = new Dictionary { { "hp", 60 } };
-        ini.Data = sections;
-        Expect(ini.EncodeToText().Contains("[mage]"), "a new section is written");
+        sections["mage"] = new Dictionary { { "hp", "60" } };
+        ini.Text = IniSerializer.Serialize(sections);
+        Expect(ini.GetText().Contains("[mage]"), "a new section is written");
+        ExpectEqual(ini.Data.AsGodotDictionary()["mage"].AsGodotDictionary()["hp"].AsString(), "60", "the new section reads back");
 
-        var xml = new Xml();
-        ExpectEqual(xml.Parse("<units><unit id=\"knight\" hp=\"100\"/><unit id=\"archer\"/><note>Text</note></units>"), Error.Ok, "Xml.Parse()");
+        var xml = new Xml { Text = "<units><unit id=\"knight\" hp=\"100\"/><unit id=\"archer\"/><note>Text</note></units>" };
+        ExpectEqual(xml.GetErrorLine(), 0, "XML text parses");
         Array children = xml.Data.AsGodotDictionary()["children"].AsGodotArray();
         int unitCount = 0;
         foreach (Variant child in children)

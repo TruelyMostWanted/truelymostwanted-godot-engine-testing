@@ -10,9 +10,10 @@ public partial class Example : Node
         var log = new TextFile();
         log.SetText("started\n");
         GD.Print("save: ", log.Save("user://run.log"));
-        var cfg = new Cfg();
-        GD.Print("parse: ", cfg.Parse("volume=0.8\n[audio]\nmuted=false\n", false), " at line ", cfg.GetErrorLine());
-        GD.Print("message: ", cfg.GetErrorMessage());
+        // A .cfg loads as a TextFile; ConfigFile reads its values.
+        var cfg = new ConfigFile();
+        GD.Print("parse: ", cfg.Parse("volume=0.8\n[audio]\nmuted=false\n"));
+        GD.Print("muted: ", cfg.GetValue("audio", "muted"));
         DirAccess.RemoveAbsolute("user://run.log");
         GetTree().Quit();
     }

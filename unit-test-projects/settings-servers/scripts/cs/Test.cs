@@ -111,7 +111,7 @@ public partial class Test : FeatureTest
         Expect(Engine.HasSingleton("SettingsServerManager"), "SettingsServerManager is a registered singleton");
         ExpectEqual(SettingsServerManager.GetStartupPhase(), SettingsServer.ApplyPhase.Scene, "all startup phases ran before the main scene");
         ExpectEqual(SettingsServerManager.GetStorageFolder(), "user://settings", "default storage folder");
-        ExpectEqual(SettingsServerManager.GetStorageFormat(), ResourceTextSerializer.Format.Ini, "default storage format is Format.Ini");
+        ExpectEqual(SettingsServerManager.GetStorageFormat(), SettingsServer.TextFormat.Ini, "default storage format is Format.Ini");
         Expect(!SettingsServerManager.HasDirtyServers(), "HasDirtyServers is false after startup");
         Expect(SettingsServerManager.HasServer("test_gd"), "the GDScript domain from custom_servers is registered");
         var server = SettingsServerManager.GetServer("test_cs") as TestDomain;
@@ -256,15 +256,9 @@ public partial class Test : FeatureTest
         Expect(changedText.Contains("Quality"), "a changed value is written");
         Expect(!changedText.Contains("Volume"), "a value equal to the default is not written");
         changed.Free();
-        string[] extensions = ["json", "ini", "csv", "xml", "toml", "yaml"];
-        foreach (ResourceTextSerializer.Format format in new[] { ResourceTextSerializer.Format.Xml, ResourceTextSerializer.Format.Toml, ResourceTextSerializer.Format.Yaml })
+        // The enum SettingsServer.TextFormat has no YAML: a path ending in .yaml or .yml is read and written as YAML.
+        foreach (string extension in new[] { "xml", "toml", "yaml" })
         {
-            string extension = extensions[(int)format];
-            if (!ResourceTextSerializer.IsFormatAvailable(format))
-            {
-                GD.Print($"  SKIP  {extension} (module not in this build)");
-                continue;
-            }
             TestDomain writer = NewDomain("format." + extension);
             writer.SetValue("Quality", 2);
             writer.Apply();
@@ -641,15 +635,15 @@ Expect(!FileAccess.GetFileAsString(list.FilePath).Contains("entries"), "entries 
         ProjectSettings.SetSetting("settings/general/folder", Dir);
         ProjectSettings.SetSetting(fileNameSetting, "profiles/test_cs");
         ExpectEqual(domain.FilePath, Dir.PathJoin("profiles/test_cs.ini"), "a relative subfolder in the file name");
-        ProjectSettings.SetSetting(formatSetting, (int)ResourceTextSerializer.Format.Json);
+        ProjectSettings.SetSetting(formatSetting, (int)SettingsServer.TextFormat.Json);
         ExpectEqual(domain.FilePath, Dir.PathJoin("profiles/test_cs.ini"), "format without override_format is ignored");
         ProjectSettings.SetSetting(overrideSetting, true);
         ExpectEqual(domain.FilePath, Dir.PathJoin("profiles/test_cs.json"), "override_format uses the format of the domain");
-        ProjectSettings.SetSetting("settings/general/default_format", (int)ResourceTextSerializer.Format.Xml);
+        ProjectSettings.SetSetting("settings/general/default_format", (int)SettingsServer.TextFormat.Xml);
         ExpectEqual(domain.FilePath, Dir.PathJoin("profiles/test_cs.json"), "override_format wins over default_format");
         ProjectSettings.SetSetting(overrideSetting, false);
         ExpectEqual(domain.FilePath, Dir.PathJoin("profiles/test_cs.xml"), "default_format picks the extension");
-        ProjectSettings.SetSetting("settings/general/default_format", (int)ResourceTextSerializer.Format.Ini);
+        ProjectSettings.SetSetting("settings/general/default_format", (int)SettingsServer.TextFormat.Ini);
         ProjectSettings.SetSetting(overrideSetting, true);
         domain.ApplyMode = SettingsServer.ApplyModeEnum.Manual;
         domain.SetValue("Quality", 2);
@@ -674,7 +668,7 @@ Expect(!FileAccess.GetFileAsString(list.FilePath).Contains("entries"), "entries 
         Expect(FileAccess.GetFileAsString(unknown).StripEdges().StartsWith('{'), "an unknown extension is written as JSON");
         ProjectSettings.SetSetting("settings/general/folder", "user://settings");
         ProjectSettings.SetSetting(overrideSetting, false);
-        ProjectSettings.SetSetting(formatSetting, (int)ResourceTextSerializer.Format.Ini);
+        ProjectSettings.SetSetting(formatSetting, (int)SettingsServer.TextFormat.Ini);
         domain.Free();
         DirAccess.RemoveAbsolute(Dir.PathJoin("profiles/test_cs.json"));
         DirAccess.RemoveAbsolute(Dir.PathJoin("profiles"));

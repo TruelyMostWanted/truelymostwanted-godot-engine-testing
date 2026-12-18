@@ -705,8 +705,6 @@ func _test_file_layout() -> void:
 	InputMapSettingsServer.rebind(JUMP, InputAction.text_to_event("GamepadAxis:LeftStickLeft"))
 	InputMapSettingsServer.rebind(FIRE, InputAction.text_to_event("Mouse:Ctrl+Right"))
 	for extension in ["json", "ini", "csv", "xml", "toml", "yaml"]:
-		if not ResourceTextSerializer.is_format_available(ResourceTextSerializer.get_format_from_extension(extension)):
-			continue
 		var path := "user://input-map-settings-test-gd/map_layout.%s" % extension
 		InputMapSettingsServer.set_file_path(path)
 		expect_equal(InputMapSettingsServer.save(), OK, "%s: save()" % extension)

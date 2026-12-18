@@ -1,6 +1,6 @@
 #include "shop_item_native.h"
 
-#include <godot_cpp/classes/data_table.hpp>
+#include <godot_cpp/classes/csv_deserializer.hpp>
 #include <godot_cpp/core/class_db.hpp>
 
 // BIND_FIELD(Variant::INT, id) binds get_id(), set_id() and the property "id".
@@ -15,8 +15,8 @@
 
 Array ShopItemNative::load_rows(const String &p_path) {
 	Array rows = Array(Array(), Variant::OBJECT, StringName("ShopItemNative"), Variant());
-	Error error = DataTable::load_array(p_path, rows);
-	ERR_FAIL_COND_V_MSG(error != OK, Array(), "load_array failed.");
+	Error error = CSVDeserializer::deserialize_from_file_into(p_path, rows);
+	ERR_FAIL_COND_V_MSG(error != OK, Array(), "deserialize_from_file_into failed.");
 	return rows;
 }
 

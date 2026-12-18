@@ -142,28 +142,30 @@ func _test_query() -> void:
 
 func _test_dataset_csv() -> void:
 	var csv := CSV.new()
-	expect_equal(csv.parse("name,hp\nknight,100\narcher,80\n"), OK, "CSV.parse()")
-	expect_equal(csv.get_row_count(), 2, "two rows")
-	csv.insert_row(1, PackedStringArray(["mage", "60"]))
-	expect_equal(csv.get_row(1), PackedStringArray(["mage", "60"]), "insert_row() (Insert Row Above)")
-	csv.remove_row(1)
-	expect_equal(csv.get_row_count(), 2, "remove_row() (Delete Rows)")
-	var before: Array = csv.get_cells(0, 1, 2, 1)
-	csv.remove_column(1)
-	expect_equal(csv.get_header(), PackedStringArray(["name"]), "remove_column() (Remove Column)")
-	csv.insert_column(1, "hp")
-	csv.set_cells(0, 1, before)
-	expect_equal(csv.get_cell(1, 1), "80", "undo of Remove Column: insert_column() + set_cells()")
-	expect(csv.get_parsed_text().is_empty(), "an API change drops the kept text (the dock reloads the text editor)")
-	var tsv := CSV.stringify([PackedStringArray(["a", "b"])], null, _tsv_format())
+	var original := "name,hp\nknight,100\narcher,80\n"
+	csv.text = original
+	expect_equal(csv.get_error_line(), 0, "CSV text parses")
+	expect_equal(csv.data.size(), 2, "two rows")
+	expect(csv.data.is_read_only(), "data is read-only: an edit changes a copy and writes the text")
+	var rows: Array = csv.data.duplicate(true)
+	rows.insert(1, {"name": "mage", "hp": "60"})
+	csv.text = CSVSerializer.serialize(rows)
+	expect_equal(csv.data[1]["name"], "mage", "insert a row (Insert Row Above): the text is written again")
+	rows.remove_at(1)
+	csv.text = CSVSerializer.serialize(rows)
+	expect_equal(csv.data.size(), 2, "remove a row (Delete Rows)")
+	for row: Dictionary in rows:
+		row.erase("hp")
+	csv.text = CSVSerializer.serialize(rows)
+	expect_equal(csv.data[0].keys(), ["name"], "remove a column (Remove Column)")
+	csv.text = original
+	expect_equal(csv.data[1]["hp"], "80", "undo of Remove Column: the old text comes back")
+	expect_equal(csv.get_text(), original, "the text is kept exactly")
+	var options := CSVOptions.new()
+	options.separator = "\t"
+	options.header = false
+	var tsv := CSVSerializer.serialize([{"x": "a", "y": "b"}], options)
 	expect_equal(tsv.strip_edges(), "a\tb", "copy as tab-separated text")
-
-
-func _tsv_format() -> CSV:
-	var tsv_format := CSV.new()
-	tsv_format.delimiter = "\t"
-	tsv_format.headers = false
-	return tsv_format
 
 
 func _test_records() -> void:
@@ -180,16 +182,9 @@ func _test_records() -> void:
 	json.parse(text, true)
 	expect_equal(json.get_parsed_text(), text, "undo parses the old text: the exact text comes back")
 
-	var yaml := YAML.new()
-	expect_equal(yaml.parse("# Units\n- name: knight\n  hp: 100\n- name: archer\n  hp: 80\n", true), OK, "YAML.parse()")
-	var units: Array = yaml.data
-	expect_equal(units.size(), 2, "a YAML list of mappings is a table")
-	var archer: Dictionary = units[1]
-	expect_equal(archer["hp"], 80, "YAML keeps integer types")
-	expect(yaml.get_parsed_text().begins_with("# Units"), "the kept YAML text has its comment")
-
 	var toml := TOML.new()
-	expect_equal(toml.parse("[[unit]]\nname = \"knight\"\nhp = 100\n\n[[unit]]\nname = \"archer\"\nhp = 80\n", true), OK, "TOML.parse()")
+	toml.text = "[[unit]]\nname = \"knight\"\nhp = 100\n\n[[unit]]\nname = \"archer\"\nhp = 80\n"
+	expect_equal(toml.get_error_line(), 0, "TOML text parses")
 	var tables: Array = toml.data["unit"]
 	expect_equal(tables.size(), 2, "a TOML array of tables is a table")
 	var knight: Dictionary = tables[0]
@@ -198,15 +193,18 @@ func _test_records() -> void:
 
 func _test_sections_and_elements() -> void:
 	var ini := INI.new()
-	expect_equal(ini.parse("[knight]\nhp=100\n[archer]\nhp=80\n"), OK, "INI.parse()")
-	expect_equal(ini.get_sections(), PackedStringArray(["knight", "archer"]), "INI sections are the rows")
+	ini.text = "[knight]\nhp=100\n[archer]\nhp=80\n"
+	expect_equal(ini.get_error_line(), 0, "INI text parses")
+	expect_equal(ini.data.keys(), ["knight", "archer"], "INI sections are the rows")
 	var sections: Dictionary = ini.data.duplicate(true)
-	sections["mage"] = {"hp": 60}
-	ini.data = sections
-	expect(ini.encode_to_text().contains("[mage]"), "a new section is written")
+	sections["mage"] = {"hp": "60"}
+	ini.text = INISerializer.serialize(sections)
+	expect(ini.get_text().contains("[mage]"), "a new section is written")
+	expect_equal(ini.data["mage"]["hp"], "60", "the new section reads back")
 
 	var xml := XML.new()
-	expect_equal(xml.parse("<units><unit id=\"knight\" hp=\"100\"/><unit id=\"archer\"/><note>Text</note></units>"), OK, "XML.parse()")
+	xml.text = "<units><unit id=\"knight\" hp=\"100\"/><unit id=\"archer\"/><note>Text</note></units>"
+	expect_equal(xml.get_error_line(), 0, "XML text parses")
 	var children: Array = xml.data["children"]
 	var unit_count := 0
 	for child in children:

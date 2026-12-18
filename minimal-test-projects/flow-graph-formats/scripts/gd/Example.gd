@@ -25,9 +25,5 @@ func _ready() -> void:
 	if mermaid.parse("flowchart TD\n  A -.-> B\n") != OK:
 		print("Line %d: %s" % [mermaid.get_error_line(), mermaid.get_error_message()])
 
-	# JSON, YAML and TOML
-	var yaml: String = ResourceTextSerializer.serialize(graph, ResourceTextSerializer.FORMAT_YAML)
-	var yaml_copy: FlowGraph = ResourceTextSerializer.deserialize(yaml, ResourceTextSerializer.FORMAT_YAML, &"FlowGraph") as FlowGraph
-	print("YAML copy has nodes: ", yaml_copy.get_node_ids())
 
 	get_tree().quit()

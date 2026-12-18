@@ -41,20 +41,18 @@ func _on_output_added(text: String, level: CommandServer.OutputLevel) -> void:
 	_outputs.append([text, level])
 
 
-func _column(column_name: StringName, type: Variant.Type, required: bool, default_value: Variant = null, hint: PropertyHint = PROPERTY_HINT_NONE, hint_string: String = "") -> DataTableColumn:
-	var column: DataTableColumn = DataTableColumn.new()
+func _column(column_name: StringName, type: Variant.Type, kind: DataLayoutColumn.ColumnKind = DataLayoutColumn.KIND_NONE, enum_names: PackedStringArray = PackedStringArray()) -> DataLayoutColumn:
+	var column: DataLayoutColumn = DataLayoutColumn.new()
 	column.name = column_name
-	column.type = type
-	column.required = required
-	column.default_value = default_value
-	column.hint = hint
-	column.hint_string = hint_string
+	column.value_type = type
+	column.kind = kind
+	column.enum_names = enum_names
 	return column
 
 
-func _command(domain: String, command_name: String, subcommand: String, columns: Array[DataTableColumn] = [], kind: Command.CommandKind = Command.KIND_GAMEPLAY, flags: int = 0) -> Command:
-	var schema: DataTableSchema = DataTableSchema.new()
-	schema.columns = columns
+func _command(domain: String, command_name: String, subcommand: String, columns: Array[DataLayoutColumn] = [], kind: Command.CommandKind = Command.KIND_GAMEPLAY, flags: int = 0, defaults: Array = []) -> Command:
+	var layout: DataLayout = DataLayout.new()
+	layout.columns = columns
 	var command: Command = Command.new()
 	command.domain = domain
 	command.name = command_name
@@ -62,7 +60,8 @@ func _command(domain: String, command_name: String, subcommand: String, columns:
 	command.kind = kind
 	command.flags = flags
 	command.call_name = RECORD
-	command.parameters = schema
+	command.parameters = layout
+	command.default_values = defaults
 	return command
 
 
@@ -83,9 +82,9 @@ func _test_defaults() -> void:
 
 
 func _test_command_resource() -> void:
-	var amount: DataTableColumn = _column(&"ItemAmount", TYPE_INT, false, 1, PROPERTY_HINT_RANGE, "1,99")
-	var name_column: DataTableColumn = _column(&"ItemName", TYPE_STRING, true)
-	var command: Command = _command("item", "slot", "set", [name_column, amount])
+	var amount: DataLayoutColumn = _column(&"ItemAmount", TYPE_INT)
+	var name_column: DataLayoutColumn = _column(&"ItemName", TYPE_STRING)
+	var command: Command = _command("item", "slot", "set", [name_column, amount], Command.KIND_GAMEPLAY, 0, [1])
 	expect_equal(command.get_full_name(), "item slot set", "get_full_name joins domain, name and subcommand")
 	expect_equal(command.get_usage(), "/item slot set <ItemName: String> [ItemAmount: int = 1]", "get_usage lists required and optional columns")
 	expect_equal(command.kind, Command.KIND_GAMEPLAY, "kind")
@@ -100,18 +99,18 @@ func _setup() -> void:
 	CommandServer.history_path = ""
 	CommandServer.clear_history()
 	CommandServer.output_added.connect(_on_output_added)
-	var item_name: DataTableColumn = _column(&"ItemName", TYPE_STRING, true)
-	var item_amount: DataTableColumn = _column(&"ItemAmount", TYPE_INT, false, 1, PROPERTY_HINT_RANGE, "1,99")
-	var target: DataTableColumn = _column(&"TargetInventory", TYPE_INT, false)
-	var slot: DataTableColumn = _column(&"Slot", TYPE_INT, true)
-	var emote: DataTableColumn = _column(&"Emote", TYPE_STRING, true, null, PROPERTY_HINT_ENUM, "Dance,Laugh,Wave")
+	var item_name: DataLayoutColumn = _column(&"ItemName", TYPE_STRING)
+	var item_amount: DataLayoutColumn = _column(&"ItemAmount", TYPE_INT)
+	var target: DataLayoutColumn = _column(&"TargetInventory", TYPE_INT)
+	var slot: DataLayoutColumn = _column(&"Slot", TYPE_INT)
+	var emote: DataLayoutColumn = _column(&"Emote", TYPE_INT, DataLayoutColumn.KIND_ENUM, PackedStringArray(["Dance", "Laugh", "Wave"]))
 	var list: Array[Command] = []
 	list.append(_command("reload", "", ""))
-	list.append(_command("emote", "", "", [emote, _column(&"Target", TYPE_INT, false)], Command.KIND_CHAT, Command.FLAG_SHORT_VALUES))
-	list.append(_command("item", "", "", [_column(&"Query", TYPE_STRING, false, "all")]))
-	list.append(_command("item", "add", "", [item_name, item_amount, target]))
-	list.append(_command("item", "add all", "", [target]))
-	list.append(_command("item", "slot", "set", [slot, item_name, item_amount, target]))
+	list.append(_command("emote", "", "", [emote, _column(&"Target", TYPE_INT)], Command.KIND_CHAT, Command.FLAG_SHORT_VALUES, [null]))
+	list.append(_command("item", "", "", [_column(&"Query", TYPE_STRING)], Command.KIND_GAMEPLAY, 0, ["all"]))
+	list.append(_command("item", "add", "", [item_name, item_amount, target], Command.KIND_GAMEPLAY, 0, [1, null]))
+	list.append(_command("item", "add all", "", [target], Command.KIND_GAMEPLAY, 0, [null]))
+	list.append(_command("item", "slot", "set", [slot, item_name, item_amount, target], Command.KIND_GAMEPLAY, 0, [1, null]))
 	list.append(_command("item", "slot", "clear", [slot]))
 	list.append(_command("god", "", "", [], Command.KIND_CHEAT))
 	list.append(_command("cheats", "", "enable", [], Command.KIND_API))
@@ -159,7 +158,7 @@ func _test_examples() -> void:
 	var long_form: Dictionary = _last_call()
 	expect(CommandServer.run("/dance").ok, "/dance runs")
 	expect_equal(_last_call(), long_form, "/dance equals /emote dance")
-	expect_equal(long_form, {"Emote": "Dance", "Target": 0}, "enum names match case-insensitively")
+	expect_equal(long_form, {"Emote": 0, "Target": 0}, "enum names match case-insensitively and give the index")
 
 
 func _test_quoting() -> void:
@@ -186,8 +185,7 @@ func _test_errors() -> void:
 	var result: CommandResult = CommandServer.run("/item add torch many")
 	expect_equal(result.error, ERR_INVALID_DATA, "conversion error")
 	expect_equal(result.message, "ItemAmount expects int, got \"many\".", "the message names the column")
-	expect_equal(CommandServer.run("/item add torch 500").error, ERR_PARAMETER_RANGE_ERROR, "range hint")
-	expect_equal(CommandServer.run("/emote fly").error, ERR_PARAMETER_RANGE_ERROR, "enum hint")
+	expect_equal(CommandServer.run("/emote fly").error, ERR_INVALID_DATA, "an unknown enum name does not convert")
 	expect_equal(CommandServer.run("/god").error, ERR_UNAUTHORIZED, "CHEAT is not enabled")
 	expect_equal(CommandServer.run("/broken").error, ERR_UNCONFIGURED, "no callable under call_name")
 	expect(not CommandServer.run("/god").ok, "ok is false on error")

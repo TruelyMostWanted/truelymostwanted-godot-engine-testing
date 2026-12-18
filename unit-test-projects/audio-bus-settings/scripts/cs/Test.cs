@@ -200,9 +200,9 @@ public partial class Test : FeatureTest
 
     private void TestCsv()
     {
-        ProjectSettings.SetSetting("settings/general/default_format", (int)ResourceTextSerializer.Format.Csv);
+        ProjectSettings.SetSetting("settings/general/default_format", (int)SettingsServer.TextFormat.Csv);
         ExpectEqual(Server.FilePath, "user://settings/audio_bus.csv", "the bus list can be stored as CSV");
-        ProjectSettings.SetSetting("settings/general/default_format", (int)ResourceTextSerializer.Format.Ini);
+        ProjectSettings.SetSetting("settings/general/default_format", (int)SettingsServer.TextFormat.Ini);
         string path = Dir.PathJoin("buses.csv");
         AudioBusSettingsServer.SetBusVolumeDb("Music", -20.0f);
         AudioBusSettingsServer.SetBusMute("Sfx", true);

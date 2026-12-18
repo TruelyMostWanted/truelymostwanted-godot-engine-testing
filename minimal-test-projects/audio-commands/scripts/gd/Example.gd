@@ -5,11 +5,19 @@ extends Node
 const RES := "res://audio-commands/resources/"
 
 
+func _command(command_name: StringName, channel: StringName, command: int, path: String, fade_time: float) -> AudioCommand:
+	var result := AudioCommand.new()
+	result.command_name = command_name
+	result.channel = channel
+	result.command = command
+	result.stream_path = path
+	result.fade_time = fade_time
+	return result
+
+
 func _ready() -> void:
-	# Setup: the mixer channels the snippets use. The CSV files are loaded from user://: a CSV kept in res:// prints an error (engine bug).
+	# Setup: the mixer channels the snippets use.
 	AudioMixerServer.apply_layout(load(RES + "mixer_layout.tres"))
-	for file_name: String in ["soundboard.csv", "forest.csv", "mod.csv"]:
-		DirAccess.copy_absolute(RES + file_name, "user://" + file_name)
 
 	# Run a command.
 	var birds := AudioCommand.new()
@@ -23,8 +31,11 @@ func _ready() -> void:
 		print("Audio command failed: ", error_string(err))
 	print("Ambience playing: ", AudioMixerServer.is_playing(&"ambience"))
 
-	# Build a soundboard from a CSV file.
-	var board: AudioCommands = ResourceLoader.load("user://soundboard.csv", "AudioCommands")
+	# Build a soundboard in code (no text file: the CSV load is gone).
+	var board := AudioCommands.new()
+	board.add_command(_command(&"horn", &"pad_1", AudioCommand.COMMAND_TOGGLE, RES + "tone.tres", 0.0))
+	board.add_command(_command(&"drums", &"pad_2", AudioCommand.COMMAND_TOGGLE, RES + "tone.tres", 0.5))
+	board.add_command(_command(&"applause", &"pad_3", AudioCommand.COMMAND_TOGGLE, RES + "tone.tres", 1.0))
 	AudioMixerServer.register_commands(board)
 	for command: AudioCommand in board.commands:
 		var button := Button.new()
@@ -34,7 +45,10 @@ func _ready() -> void:
 	print("Pads: ", $Pads.get_child_count())
 
 	# Start the ambience of a level.
-	var forest: AudioCommands = ResourceLoader.load("user://forest.csv", "AudioCommands")
+	var forest := AudioCommands.new()
+	var music := _command(&"forest", &"music", AudioCommand.COMMAND_FADE_IN, RES + "tone.tres", 3.0)
+	music.group = &"forest"
+	forest.add_command(music)
 	AudioMixerServer.register_commands(forest)
 	AudioMixerServer.execute_group(&"forest")
 	print("Music playing: ", AudioMixerServer.is_playing(&"music"))
@@ -43,7 +57,8 @@ func _ready() -> void:
 
 	# Let a mod replace a sound.
 	var base_game: AudioCommands = board
-	var mod: AudioCommands = ResourceLoader.load("user://mod.csv", "AudioCommands")
+	var mod := AudioCommands.new()
+	mod.add_command(_command(&"horn", &"pad_1", AudioCommand.COMMAND_TOGGLE, RES + "mod_horn.tres", 0.0))
 	AudioMixerServer.register_commands(base_game) # "horn" plays tone.tres
 	AudioMixerServer.register_commands(mod) # "horn" plays mod_horn.tres
 	AudioMixerServer.execute_named(&"horn") # the mod's horn

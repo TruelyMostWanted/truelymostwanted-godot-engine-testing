@@ -89,7 +89,7 @@ func _test_startup() -> void:
 	expect(Engine.has_singleton("SettingsServerManager"), "SettingsServerManager is a registered singleton")
 	expect_equal(SettingsServerManager.get_startup_phase(), SettingsServer.APPLY_PHASE_SCENE, "all startup phases ran before the main scene")
 	expect_equal(SettingsServerManager.get_storage_folder(), "user://settings", "default storage folder")
-	expect_equal(SettingsServerManager.get_storage_format(), ResourceTextSerializer.FORMAT_INI, "default storage format is FORMAT_INI")
+	expect_equal(SettingsServerManager.get_storage_format(), SettingsServer.TEXT_FORMAT_INI, "default storage format is FORMAT_INI")
 	expect(not SettingsServerManager.has_dirty_servers(), "has_dirty_servers is false after startup")
 	expect(SettingsServerManager.has_server(&"test_cs"), "the C# domain from custom_servers is registered")
 	var server: SettingsServer = SettingsServerManager.get_server(&"test_gd")
@@ -226,12 +226,8 @@ func _test_save_and_load() -> void:
 	expect(changed_text.contains("quality"), "a changed value is written")
 	expect(not changed_text.contains("volume"), "a value equal to the default is not written")
 	changed.free()
-	var extensions: Array[String] = ["json", "ini", "csv", "xml", "toml", "yaml"]
-	for format: int in [ResourceTextSerializer.FORMAT_XML, ResourceTextSerializer.FORMAT_TOML, ResourceTextSerializer.FORMAT_YAML]:
-		var extension: String = extensions[format]
-		if not ResourceTextSerializer.is_format_available(format):
-			print("  SKIP  %s (module not in this build)" % extension)
-			continue
+	# The enum SettingsServer.TextFormat has no YAML: a path ending in .yaml or .yml is read and written as YAML.
+	for extension: String in ["xml", "toml", "yaml"]:
 		var writer := _new_domain("format." + extension)
 		writer.set_value(&"quality", 2)
 		writer.apply()
@@ -577,15 +573,15 @@ func _test_project_paths() -> void:
 	ProjectSettings.set_setting("settings/general/folder", DIR)
 	ProjectSettings.set_setting(file_name_setting, "profiles/test_gd")
 	expect_equal(domain.file_path, DIR.path_join("profiles/test_gd.ini"), "a relative subfolder in the file name")
-	ProjectSettings.set_setting(format_setting, ResourceTextSerializer.FORMAT_JSON)
+	ProjectSettings.set_setting(format_setting, SettingsServer.TEXT_FORMAT_JSON)
 	expect_equal(domain.file_path, DIR.path_join("profiles/test_gd.ini"), "format without override_format is ignored")
 	ProjectSettings.set_setting(override_setting, true)
 	expect_equal(domain.file_path, DIR.path_join("profiles/test_gd.json"), "override_format uses the format of the domain")
-	ProjectSettings.set_setting("settings/general/default_format", ResourceTextSerializer.FORMAT_XML)
+	ProjectSettings.set_setting("settings/general/default_format", SettingsServer.TEXT_FORMAT_XML)
 	expect_equal(domain.file_path, DIR.path_join("profiles/test_gd.json"), "override_format wins over default_format")
 	ProjectSettings.set_setting(override_setting, false)
 	expect_equal(domain.file_path, DIR.path_join("profiles/test_gd.xml"), "default_format picks the extension")
-	ProjectSettings.set_setting("settings/general/default_format", ResourceTextSerializer.FORMAT_INI)
+	ProjectSettings.set_setting("settings/general/default_format", SettingsServer.TEXT_FORMAT_INI)
 	ProjectSettings.set_setting(override_setting, true)
 	domain.apply_mode = SettingsServer.APPLY_MODE_MANUAL
 	domain.set_value(&"quality", 2)
@@ -608,7 +604,7 @@ func _test_project_paths() -> void:
 	expect(FileAccess.get_file_as_string(unknown).strip_edges().begins_with("{"), "an unknown extension is written as JSON")
 	ProjectSettings.set_setting("settings/general/folder", "user://settings")
 	ProjectSettings.set_setting(override_setting, false)
-	ProjectSettings.set_setting(format_setting, ResourceTextSerializer.FORMAT_INI)
+	ProjectSettings.set_setting(format_setting, SettingsServer.TEXT_FORMAT_INI)
 	domain.free()
 	DirAccess.remove_absolute(DIR.path_join("profiles/test_gd.json"))
 	DirAccess.remove_absolute(DIR.path_join("profiles"))

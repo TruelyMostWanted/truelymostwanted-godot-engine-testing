@@ -2,7 +2,7 @@ using Godot;
 
 namespace TruelyInteractive.DataTables;
 
-/// <summary>An item with a Color property and a nested resource: the filter checks of SerializerOptions.</summary>
+/// <summary>An item with a Color property and a nested resource: the checks of DataMapperOptions.selection.</summary>
 [GlobalClass]
 public partial class ItemEntry : Resource
 {

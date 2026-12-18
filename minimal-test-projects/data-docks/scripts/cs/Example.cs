@@ -46,13 +46,17 @@ public partial class Example : Node
 
     private void DatasetDock()
     {
-        // Insert a column and write a block of cells.
-        var csv = new Csv();
-        csv.Parse("name,hp\nknight,100\narcher,80\n");
-        csv.InsertColumn(1, "speed", "1.0");
-        csv.SetCells(0, 2, new Array { new string[] { "120" } });
-        GD.Print(string.Join(",", csv.GetHeader()));
-        GD.Print(csv.GetCell(0, 2));
+        // Insert a column and write a block of cells: change a copy of data, then write the text again.
+        var csv = new Csv { Text = "name,hp\nknight,100\narcher,80\n" };
+        Array lines = csv.Data.AsGodotArray().Duplicate(true);
+        foreach (Variant line in lines)
+        {
+            line.AsGodotDictionary()["speed"] = "1.0";
+        }
+        lines[0].AsGodotDictionary()["speed"] = "120";
+        csv.Text = CsvSerializer.Serialize(lines);
+        GD.Print(string.Join(",", csv.Data.AsGodotArray()[0].AsGodotDictionary().Keys));
+        GD.Print(csv.Data.AsGodotArray()[0].AsGodotDictionary()["speed"]);
 
         // A JSON array of dictionaries is one row per dictionary.
         var json = new Json();

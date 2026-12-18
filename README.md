@@ -91,7 +91,6 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `children-of-a-type/` | [Children-of-a-Type](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Children-of-a-Type) | #239 |
 | `csv-module/` | [CSV](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/CSV) | #73, #268, #277, #279, #281, #844, #845 |
 | `data-file-inspector/` | [Data-File-Inspector](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Data-File-Inspector) | #361 |
-| `data-schemas/` | [Data-Schemas](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Data-Schemas) | #277, #278 |
 | `dialogue-graphs/` | [Dialogue-Graphs](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Dialogue-Graphs) | #259 |
 | `engine-settings/` | [Engine-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Engine-Settings) | #26 |
 | `file-manifests/` | [File-Manifests](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/File-Manifests) | #7, #8 |
@@ -140,7 +139,6 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `subtitles/` | [Subtitles](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Subtitles) | #227, #233 |
 | `text-insertion/` | [Text-Insertion](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Text-Insertion) | #342 |
 | `text-localization/` | [Text-Localization](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Text-Localization) | #343 |
-| `text-serialization/` | [Text-Serialization](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Text-Serialization) | #5, #68, #73, #268 |
 | `text-to-speech/` | [Text-to-Speech](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Text-to-Speech) | #12, #76 |
 | `texture-settings/` | [Texture-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Texture-Settings) | #22 |
 | `texture-streaming-settings/` | [Texture-Streaming-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Texture-Streaming-Settings) | #22 |

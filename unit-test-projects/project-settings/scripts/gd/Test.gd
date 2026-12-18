@@ -9,7 +9,6 @@ const NEW_NAMES = [
 	"filesystem/data_tables/memory_budget_mb",
 	"filesystem/data_tables/memory_budget_mb.web",
 	"filesystem/data_tables/memory_budget_mb.mobile",
-	"filesystem/data_tables/schema_files",
 	"audio/general/read_file_tags",
 	"editor/export/convert_flow_graphs_to_binary",
 	"navigation/path_graph/neighbors_data_layer",
@@ -28,6 +27,7 @@ const OLD_NAMES = [
 	"application/data_tables/memory_budget_mb.web",
 	"application/data_tables/memory_budget_mb.mobile",
 	"filesystem/data/schema_files",
+	"filesystem/data_tables/schema_files",
 	"audio/info/read_file_tags",
 	"flow_graph/export/convert_text_to_binary",
 	"tile_map/path_graph/neighbors_data_layer",
@@ -66,7 +66,6 @@ func _test_defaults() -> void:
 
 
 func _test_types() -> void:
-	expect_equal(typeof(ProjectSettings.get_setting("filesystem/data_tables/schema_files")), TYPE_PACKED_STRING_ARRAY, "schema_files is a PackedStringArray")
 	expect_equal(typeof(ProjectSettings.get_setting("settings/general/custom_servers")), TYPE_PACKED_STRING_ARRAY, "custom_servers is a PackedStringArray")
 	expect_equal(typeof(ProjectSettings.get_setting("filesystem/resources/preloads")), TYPE_PACKED_STRING_ARRAY, "preloads is a PackedStringArray")
 	expect_equal(typeof(ProjectSettings.get_setting("filesystem/manifests/autoload")), TYPE_DICTIONARY, "manifests/autoload is a Dictionary")

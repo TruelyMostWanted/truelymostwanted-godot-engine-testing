@@ -33,15 +33,12 @@ func _using_the_api() -> void:
 	catalog.set_note(&"menu.play", "12", &"", &"max_length")
 	print(catalog.get_note(&"menu.play"))
 
-	var options := DataTableValidationOptions.new()
-	options.max_issues = -1
-	var result: DataTableValidation = catalog.validate(options)
-	for i: int in result.get_issue_count():
-		print(result.get_issue_path(i), " ", result.get_issue_column_name(i), " line ", result.get_issue_line(i))
+	var result: DataResult = catalog.validate(true)
+	for warning in result.get_warnings():
+		print(warning)
 
-	var semicolon_csv := CSV.new()
-	semicolon_csv.delimiter = ";"
-	print(catalog.to_text(ResourceTextSerializer.FORMAT_CSV, semicolon_csv))
+	ProjectSettings.set_setting("filesystem/resources/text_formats/csv_delimiter", ";")
+	print(catalog.to_text(LocalizationCatalog.TEXT_FORMAT_CSV))
 	var pot_file: FileAccess = FileAccess.open("user://ui.pot", FileAccess.WRITE)
 	pot_file.store_string(catalog.to_po())
 	pot_file.close()

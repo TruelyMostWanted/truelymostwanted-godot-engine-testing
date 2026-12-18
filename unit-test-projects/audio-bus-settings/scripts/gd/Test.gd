@@ -175,9 +175,9 @@ func _test_signals() -> void:
 
 
 func _test_csv() -> void:
-	ProjectSettings.set_setting("settings/general/default_format", ResourceTextSerializer.FORMAT_CSV)
+	ProjectSettings.set_setting("settings/general/default_format", SettingsServer.TEXT_FORMAT_CSV)
 	expect_equal(AudioBusSettingsServer.file_path, "user://settings/audio_bus.csv", "the bus list can be stored as CSV")
-	ProjectSettings.set_setting("settings/general/default_format", ResourceTextSerializer.FORMAT_INI)
+	ProjectSettings.set_setting("settings/general/default_format", SettingsServer.TEXT_FORMAT_INI)
 	var path: String = DIR.path_join("buses.csv")
 	AudioBusSettingsServer.set_bus_volume_db(&"Music", -20.0)
 	AudioBusSettingsServer.set_bus_mute(&"Sfx", true)

@@ -1,28 +1,23 @@
-[gd_resource type="DataTableSchema" format=3]
+[gd_resource type="DataLayout" format=3]
 
-[sub_resource type="DataTableColumn" id="DataField_name"]
+[sub_resource type="DataLayoutColumn" id="DataField_name"]
 name = &"name"
-type = 4
-unique = true
-allow_empty = false
-description = "Unique unit name."
+value_type = 4
 
-[sub_resource type="DataTableColumn" id="DataField_class"]
+[sub_resource type="DataLayoutColumn" id="DataField_class"]
 name = &"class"
-type = 4
-hint = 2
-hint_string = "warrior,ranger,caster"
+value_type = 4
+kind = 1
+enum_names = PackedStringArray("warrior", "ranger", "caster")
 
-[sub_resource type="DataTableColumn" id="DataField_hp"]
+[sub_resource type="DataLayoutColumn" id="DataField_hp"]
 name = &"hp"
-type = 2
-hint = 1
-hint_string = "1,200,1"
+value_type = 2
 
-[sub_resource type="DataTableColumn" id="DataField_ranged"]
+[sub_resource type="DataLayoutColumn" id="DataField_ranged"]
 name = &"ranged"
-type = 1
+value_type = 1
 
 [resource]
-columns = Array[DataTableColumn]([SubResource("DataField_name"), SubResource("DataField_class"), SubResource("DataField_hp"), SubResource("DataField_ranged")])
-file_patterns = PackedStringArray("res://resources/units.csv")
+columns = Array[DataLayoutColumn]([SubResource("DataField_name"), SubResource("DataField_class"), SubResource("DataField_hp"), SubResource("DataField_ranged")])
+key_column = &"name"

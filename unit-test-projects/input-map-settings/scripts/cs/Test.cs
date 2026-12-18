@@ -763,11 +763,6 @@ public partial class Test : FeatureTest
         InputMapSettingsServer.Rebind(Fire, InputAction.TextToEvent("Mouse:Ctrl+Right"));
         foreach (string extension in new[] { "json", "ini", "csv", "xml", "toml", "yaml" })
         {
-            if (!ResourceTextSerializer.IsFormatAvailable(ResourceTextSerializer.GetFormatFromExtension(extension)))
-            {
-                GD.Print($"  SKIP  layout .{extension} (module not in this build)");
-                continue;
-            }
             string path = $"user://input-map-settings-test-cs/map_layout_cs.{extension}";
             server.SetFilePath(path);
             ExpectEqual(server.Save(), Error.Ok, $"{extension}: Save()");
