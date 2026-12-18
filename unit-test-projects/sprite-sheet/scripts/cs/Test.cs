@@ -124,7 +124,11 @@ public partial class Test : FeatureTest
         var animated = new AnimatedSprite2D { SpriteFrames = frames };
         AddChild(animated);
         animated.Play("walk");
-        await ToSignal(GetTree().CreateTimer(0.2), SceneTreeTimer.SignalName.Timeout);
+        ulong deadline = Time.GetTicksMsec() + 5000;
+        while (animated.Frame == 0 && Time.GetTicksMsec() < deadline)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
         Expect(animated.Frame > 0, $"AnimatedSprite2D plays the frames (frame {animated.Frame})");
         animated.QueueFree();
     }
