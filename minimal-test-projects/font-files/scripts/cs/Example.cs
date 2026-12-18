@@ -42,7 +42,10 @@ public partial class Example : Node
         GD.Print("Segoe UI installed: ", SystemFont.Find("Segoe UI") != null);
         GD.Print("NoSuchFont installed: ", SystemFont.Find("NoSuchFont") != null);
         SystemFont first = SystemFont.FindFirst(["NoSuchFont", "Segoe UI"], 600);
-        GD.Print("find_first picks: ", first.FontNames[0], " weight ", first.FontWeight);
+        if (first != null) // null if no font of the list is installed
+        {
+            GD.Print("find_first picks: ", first.FontNames[0], " weight ", first.FontWeight);
+        }
 
         // sysfont:// paths
         if (ResourceLoader.Exists("sysfont://Consolas"))
@@ -50,9 +53,13 @@ public partial class Example : Node
             GetNode<Label>("Code").AddThemeFontOverride("font", GD.Load<Font>("sysfont://Consolas"));
         }
 
-        var theme = new Theme { DefaultFont = GD.Load<Font>("sysfont://Segoe%20UI,Noto%20Sans?weight=600") };
+        var theme = new Theme();
+        if (ResourceLoader.Exists("sysfont://Segoe%20UI,Noto%20Sans?weight=600"))
+        {
+            theme.DefaultFont = GD.Load<Font>("sysfont://Segoe%20UI,Noto%20Sans?weight=600");
+        }
         ResourceSaver.Save(theme, "user://ui_theme.tres");
-        GD.Print("Theme saved with font: ", theme.DefaultFont.ResourcePath);
+        GD.Print("Theme saved with font: ", theme.DefaultFont?.ResourcePath);
 
         // Load a shader from user://
         DirAccess.MakeDirRecursiveAbsolute("user://shaders");

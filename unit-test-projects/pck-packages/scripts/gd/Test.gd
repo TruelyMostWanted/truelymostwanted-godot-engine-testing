@@ -493,6 +493,7 @@ func _remove_folder(absolute: String) -> void:
 	var dir: DirAccess = DirAccess.open(absolute)
 	if dir == null:
 		return
+	dir.include_hidden = true # On Linux and macOS `.godot/` is a hidden folder.
 	for sub: String in dir.get_directories():
 		_remove_folder(absolute.path_join(sub))
 	for file: String in dir.get_files():
