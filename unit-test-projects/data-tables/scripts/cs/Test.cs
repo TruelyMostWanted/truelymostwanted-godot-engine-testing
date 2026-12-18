@@ -39,6 +39,7 @@ public partial class Test : FeatureTest
         TestTableGrid();
         TestTableContainer();
         TestOperations();
+        TestOddFiles();
         await TestLoadTable();
     }
 
@@ -411,6 +412,90 @@ public partial class Test : FeatureTest
         ExpectEqual(table.RevertOperation(newer), Error.Ok, "the newest operation reverts first");
         ExpectEqual(table.RevertOperation(older), Error.Ok, "the older operation reverts after the newer one");
         ExpectEqual(table.GetCell(0, nameColumn).AsString(), "Archer", "the LIFO undo restores the cell");
+    }
+
+    private static void StoreBytes(string path, byte[] bytes)
+    {
+        using var file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
+        file.StoreBuffer(bytes);
+    }
+
+    private static void StoreText(string path, string text) => StoreBytes(path, text.ToUtf8Buffer());
+
+    private static DataTable ReadTable(string path, int maxRows)
+    {
+        var table = new DataTable();
+        var reader = new DataTableReader();
+        reader.Open(path);
+        while (!reader.IsEof())
+        {
+            reader.ReadRows(table, maxRows);
+        }
+        return table;
+    }
+
+    private void TestOddFiles()
+    {
+        const string path = "user://data_tables_odd_cs.json";
+        const string csvPath = "user://data_tables_odd_cs.csv";
+        // A text that starts shortly before the 64 KiB chunk border of the readers and ends after it.
+        bool whole = true;
+        for (int before = 0; before < 20; before++)
+        {
+            string filler = new('x', 65536 - before - 24);
+            StoreText(path, "[{\"id\":1,\"text\":\"" + filler + "\"},{\"id\":22,\"text\":\"Größe 😀\"}]");
+            StoreText(csvPath, "id,text\n1," + filler + "\n22,\"Größe, 😀\"\n");
+            whole &= JsonReader.Open(path).ReadRecords(9)[1].AsGodotDictionary()["text"].AsString() == "Größe 😀";
+            whole &= CsvReader.Open(csvPath).ReadRecords(9)[1].AsGodotDictionary()["text"].AsString() == "Größe, 😀";
+            DataTable jsonTable = ReadTable(path, 9);
+            DataTable csvTable = ReadTable(csvPath, 9);
+            whole &= jsonTable.GetCell(1, 0).AsInt32() == 22 && jsonTable.GetCell(1, 1).AsString() == "Größe 😀";
+            whole &= csvTable.GetCell(1, 0).AsInt32() == 22 && csvTable.GetCell(1, 1).AsString() == "Größe, 😀";
+        }
+        Expect(whole, "a text over the 64 KiB border reads whole (JSON, CSV, record and table)");
+        // Numbers at the limits.
+        StoreText(path, "[{\"v\":9223372036854775807},{\"v\":-9223372036854775808}]");
+        DataTable limits = ReadTable(path, 1);
+        ExpectEqual(limits.GetColumnType(0), Variant.Type.Int, "the int64 limits read as int");
+        Expect(limits.GetCell(0, 0).AsInt64() == long.MaxValue && limits.GetCell(1, 0).AsInt64() == long.MinValue, "the int64 limits keep their value");
+        StoreText(path, "[{\"v\":1e400},{\"v\":9223372036854775808}]");
+        DataTable over = ReadTable(path, 9);
+        Expect(double.IsPositiveInfinity(over.GetCell(0, 0).AsDouble()) && over.GetCell(1, 0).AsDouble() == 9223372036854775808.0, "1e400 is inf, an integer over int64 is a float");
+        // A key twice, the second time escaped: the last one counts.
+        StoreText(path, "[{\"a\":1,\"\\u0061\":2}]");
+        ExpectEqual(ReadTable(path, 9).GetCell(0, 0).AsInt32(), 2, "a key twice in a record: the last cell counts");
+        // 200 keys in another order per record.
+        var lines = new List<string>();
+        for (int row = 0; row < 3; row++)
+        {
+            lines.Add("{" + string.Join(",", Enumerable.Range(0, 200).Select(key => $"\"k{(key * 7 + row) % 200}\":{key}")) + "}");
+        }
+        StoreText(path, "[" + string.Join(",", lines) + "]");
+        DataTable wide = ReadTable(path, 2);
+        ExpectEqual(wide.GetColumnCount(), 200, "200 keys are 200 columns");
+        bool inPlace = true;
+        for (int row = 0; row < 3; row++)
+        {
+            for (int key = 0; key < 200; key++)
+            {
+                inPlace &= wide.GetCell(row, wide.FindColumn($"k{(key * 7 + row) % 200}")).AsInt32() == key;
+            }
+        }
+        Expect(inPlace, "every cell of 200 keys is in the column of its key");
+        // BOM, empty file, broken line, a byte that is no UTF-8.
+        StoreText(csvPath, "\uFEFFid,n\r\n1,2\r\n");
+        DataTable bom = ReadTable(csvPath, 9);
+        Expect(bom.FindColumn("id") == 0 && bom.GetCell(0, 1).AsInt32() == 2, "a CSV with BOM and CR/LF reads without them");
+        StoreBytes(path, []);
+        ExpectEqual(JsonReader.Open(path).GetResult().GetErrorMessage(), "The file is empty.", "an empty JSON file is an error");
+        StoreText(path, "[{\"ä\":\"ö\"},\n{\"ä\":\"ö\",x}]");
+        JsonReader broken = JsonReader.Open(path);
+        ExpectEqual(broken.ReadRecords(9).Count, 1, "the records before the broken one are read");
+        Expect(broken.GetResult().GetErrorLine() == 2 && broken.GetResult().GetErrorColumn() == 10, "the error names the line and the column in characters");
+        StoreBytes(path, [.. "[{\"a\":\"x".ToUtf8Buffer(), 0xFF, .. "y\"}]".ToUtf8Buffer()]);
+        ExpectEqual(JsonReader.Open(path).ReadRecord().AsGodotDictionary()["a"].AsString(), "x\uFFFDy", "a byte that is no UTF-8 reads as the replacement character");
+        DirAccess.RemoveAbsolute(path);
+        DirAccess.RemoveAbsolute(csvPath);
     }
 
     private async Task TestLoadTable()
