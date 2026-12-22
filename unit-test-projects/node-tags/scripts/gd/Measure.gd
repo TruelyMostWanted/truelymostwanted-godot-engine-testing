@@ -69,31 +69,31 @@ func _loop_empty() -> void:
 
 func _loop_one_group() -> void:
 	for i: int in CHECKS:
-		if _node.is_in_group("c"):
+		if _node.is_in_group(&"c"):
 			pass
 
 
 func _loop_three_groups() -> void:
 	for i: int in CHECKS:
-		if _node.is_in_group("a") or _node.is_in_group("b") or _node.is_in_group("c"):
+		if _node.is_in_group(&"a") or _node.is_in_group(&"b") or _node.is_in_group(&"c"):
 			pass
 
 
 func _loop_one_group_call() -> void:
 	for i: int in CHECKS:
-		if _node.call("is_in_group", "c"):
+		if _node.call(&"is_in_group", &"c"):
 			pass
 
 
 func _loop_three_groups_call() -> void:
 	for i: int in CHECKS:
-		if _node.call("is_in_group", "a") or _node.call("is_in_group", "b") or _node.call("is_in_group", "c"):
+		if _node.call(&"is_in_group", &"a") or _node.call(&"is_in_group", &"b") or _node.call(&"is_in_group", &"c"):
 			pass
 
 
 func _loop_mask_call(mask: int) -> void:
 	for i: int in CHECKS:
-		if _node.call("has_any_node_tag", mask):
+		if _node.call(&"has_any_node_tag", mask):
 			pass
 
 
@@ -111,7 +111,7 @@ func _measure_list(has_tags: bool) -> void:
 	print("direct, get_nodes_in_group() of 100: ", _us(_loop_group_list), " us")
 	print("call(), get_nodes_in_group() of 100: ", _us(_loop_group_list_call), " us")
 	if has_tags:
-		print("nodes listed by tag: ", get_tree().call("get_nodes_with_any_tag", 1).size())  # Also sorts the list once.
+		print("nodes listed by tag: ", get_tree().call(&"get_nodes_with_any_tag", 1).size())  # Also sorts the list once.
 		print("call(), get_nodes_with_any_tag() of 100: ", _us(_loop_tag_list_call), " us")
 	holder.free()
 
@@ -119,19 +119,19 @@ func _measure_list(has_tags: bool) -> void:
 func _loop_group_list() -> void:
 	var tree: SceneTree = get_tree()
 	for i: int in LISTS:
-		tree.get_nodes_in_group("listed")
+		tree.get_nodes_in_group(&"listed")
 
 
 func _loop_group_list_call() -> void:
 	var tree: SceneTree = get_tree()
 	for i: int in LISTS:
-		tree.call("get_nodes_in_group", "listed")
+		tree.call(&"get_nodes_in_group", &"listed")
 
 
 func _loop_tag_list_call() -> void:
 	var tree: SceneTree = get_tree()
 	for i: int in LISTS:
-		tree.call("get_nodes_with_any_tag", 1)
+		tree.call(&"get_nodes_with_any_tag", 1)
 
 
 ## Median time of one of the CHECKS passes of the loop, in nanoseconds.

@@ -198,6 +198,12 @@ func _test_wrong_names() -> void:
 	_expect_error(catcher, "")
 	expect_equal(node.node_tags, 1, "wrong names change nothing")
 
+	node.has_any_node_tag(0)
+	node.has_all_node_tags(0)
+	get_tree().get_nodes_with_any_tag(0)
+	get_tree().get_nodes_with_all_tags(0)
+	expect(catcher.messages.is_empty(), "no tag chosen is no error")
+
 	OS.remove_logger(catcher)
 	node.free()
 

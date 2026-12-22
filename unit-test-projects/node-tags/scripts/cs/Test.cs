@@ -214,6 +214,12 @@ public partial class Test : FeatureTest
         ExpectError(catcher: catcher, word: "");
         ExpectEqual(node.NodeTags, 1UL, "wrong names change nothing");
 
+        node.HasAnyNodeTag(mask: 0UL);
+        node.HasAllNodeTags(mask: 0UL);
+        GetTree().GetNodesWithAnyTag(mask: 0UL);
+        GetTree().GetNodesWithAllTags(mask: 0UL);
+        ExpectEqual(catcher.Messages.Count, 0, "no tag chosen is no error");
+
         OS.RemoveLogger(logger: catcher);
         node.Free();
     }
