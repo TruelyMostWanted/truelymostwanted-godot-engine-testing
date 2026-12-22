@@ -1,0 +1,10 @@
+godot-cpp/
+api/
+bin/
+*.gdextension
+*.gdextension.uid
+*.obj
+*.lib
+*.exp
+*.pdb
+.sconsign.dblite
