@@ -193,6 +193,13 @@ func _test_add_and_remove() -> void:
 	expect_equal(EventServer.remove_all_listeners(a), 0, "remove_all_listeners finds none the second time")
 	EventServer.emit(a, &"add/hit", 3)
 	expect_equal(_take_heard(), "b: a add/hit 3", "a listener that waits for the object as sender stays")
+
+	EventServer.add_listener(&"add/sender", a.hear)
+	EventServer.add_listener(&"add/sender", a.hear, enemy)
+	expect(EventServer.has_listener(&"add/sender", a.hear, enemy), "has_listener is true for the sender it was added with")
+	expect(EventServer.remove_listener(&"add/sender", a.hear, enemy), "remove_listener with a sender is true for an added listener")
+	expect(not EventServer.remove_listener(&"add/sender", a.hear, enemy), "remove_listener with a sender is false the second time")
+	expect(EventServer.has_listener(&"add/sender", a.hear), "the listener for every sender is still there")
 	_end_test()
 
 

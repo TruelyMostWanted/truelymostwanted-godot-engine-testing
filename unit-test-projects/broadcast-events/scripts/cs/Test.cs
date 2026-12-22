@@ -216,6 +216,13 @@ public partial class Test : FeatureTest
         ExpectEqual(EventServer.RemoveAllListeners(@object: a), 0, "remove_all_listeners finds none the second time");
         EventServer.Emit(sender: a, @event: "add/hit", payload: 3);
         ExpectEqual(TakeHeard(), "b: a add/hit 3", "a listener that waits for the object as sender stays");
+
+        EventServer.AddListener(@event: "add/sender", listener: a.HearCallable);
+        EventServer.AddListener(@event: "add/sender", listener: a.HearCallable, sender: enemy);
+        Expect(EventServer.HasListener(@event: "add/sender", listener: a.HearCallable, sender: enemy), "has_listener is true for the sender it was added with");
+        Expect(EventServer.RemoveListener(@event: "add/sender", listener: a.HearCallable, sender: enemy), "remove_listener with a sender is true for an added listener");
+        Expect(!EventServer.RemoveListener(@event: "add/sender", listener: a.HearCallable, sender: enemy), "remove_listener with a sender is false the second time");
+        Expect(EventServer.HasListener(@event: "add/sender", listener: a.HearCallable), "the listener for every sender is still there");
         EndTest();
     }
 
