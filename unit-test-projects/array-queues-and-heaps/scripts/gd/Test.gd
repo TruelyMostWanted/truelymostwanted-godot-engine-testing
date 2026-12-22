@@ -1,6 +1,7 @@
 extends FeatureTest
 ## Full API test of the queue, heap and sorted insert methods of Array, typed and untyped.
 ## The error cases check that the array stays as it is; the error texts are checked by the unit tests of the engine.
+## Then BattleQueue of the GDExtension in native/ (build steps: native/README.md).
 
 var _locked: Array = []
 var _refused: int = 0
@@ -20,6 +21,7 @@ func _run_tests() -> void:
 	_test_no_heap()
 	_test_wrong_function()
 	_test_function_changes_array()
+	_test_battle_queue()
 
 
 func _test_queue() -> void:
@@ -207,6 +209,32 @@ func _test_function_changes_array() -> void:
 	expect(not _locked.is_read_only(), "typed: the array can be changed again afterwards")
 
 
+## The class is named as text only, so that this file parses without the extension.
+func _test_battle_queue() -> void:
+	if not ClassDB.class_exists(&"BattleQueue"):
+		print("  SKIP  BattleQueue (GDExtension not built, see native/README.md)")
+		return
+	var queue: RefCounted = ClassDB.instantiate(&"BattleQueue")
+	queue.add_to_gate("Troll")
+	queue.add_to_gate("Goblin")
+	queue.add_to_gate("Orc")
+	expect_equal(queue.let_one_in(), "Troll", "BattleQueue: the first one comes in first")
+	expect_equal(queue.let_one_in(), "Goblin", "BattleQueue: then the second one")
+	expect_equal(queue.let_one_in(), "Orc", "BattleQueue: then the third one")
+	expect_equal(queue.let_one_in(), "", "BattleQueue: nobody waits")
+
+	var attacks: Array = []
+	queue.next_turn()
+	expect_equal(attacks, [], "BattleQueue: next_turn without units does nothing")
+	# The times never become equal, because equal ones would compare the units.
+	queue.add_unit(Unit.new("Orc", 10, attacks), 4)
+	queue.add_unit(Unit.new("Troll", 10, attacks), 8)
+	queue.add_unit(Unit.new("Goblin", 2, attacks), 1)
+	for turn: int in 6:
+		queue.next_turn()
+	expect_equal(attacks, ["Goblin", "Goblin", "Orc", "Goblin", "Goblin", "Troll"], "BattleQueue: the smallest time first, a fast unit acts twice before a slow one")
+
+
 ## Tries to add to the array that is compared, which is read-only meanwhile: a refused add leaves the size.
 func _smaller_and_push(a: int, b: int) -> bool:
 	var size: int = _locked.size()
@@ -226,3 +254,18 @@ func _quietly(action: Callable) -> Variant:
 	var result: Variant = action.call()
 	Engine.print_error_messages = true
 	return result
+
+
+## A unit as BattleQueue needs it: delay and attack(), which writes its name into the shared list.
+class Unit extends RefCounted:
+	var delay: int
+	var _name: String
+	var _attacks: Array
+
+	func _init(unit_name: String, unit_delay: int, attacks: Array) -> void:
+		_name = unit_name
+		delay = unit_delay
+		_attacks = attacks
+
+	func attack() -> void:
+		_attacks.append(_name)
