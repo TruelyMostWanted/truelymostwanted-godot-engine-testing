@@ -13,6 +13,9 @@ const OLD_SCENE: String = """[gd_scene format=3]
 ## Set to 6 in test_gd.tscn.
 @export_flags_node_tags var targets: int
 
+## Only GDScript has the annotation, so Test.cs has no such list.
+@export_flags_node_tags var target_list: Array[int]
+
 
 ## Collects the messages of the errors and warnings, from any thread.
 class ErrorCatcher:
@@ -130,10 +133,17 @@ func _test_lists() -> void:
 func _test_inspector_field() -> void:
 	expect_equal(targets, 6, "the field of my script comes from the scene")
 	var hint: int = -1
+	var list_hint: String = ""
 	for property: Dictionary in get_property_list():
 		if property.name == "targets":
 			hint = property.hint
+		elif property.name == "target_list":
+			list_hint = property.hint_string
 	expect_equal(hint, PROPERTY_HINT_LAYERS_NODE_TAGS, "the field of my script has the grid of the node tags")
+	expect_equal(list_hint, "%d/%d:" % [TYPE_INT, PROPERTY_HINT_LAYERS_NODE_TAGS], "each field of a list has the grid of the node tags")
+	target_list = [1 << 39]
+	expect_equal(target_list[0], 1 << 39, "a list of int keeps tag 40")
+	expect_equal(PackedInt32Array(target_list)[0], 0, "a PackedInt32Array loses tag 40, as the help says")
 
 
 func _test_save_and_load() -> void:
