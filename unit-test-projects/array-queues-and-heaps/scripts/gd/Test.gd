@@ -210,9 +210,13 @@ func _test_function_changes_array() -> void:
 
 
 ## The class is named as text only, so that this file parses without the extension.
+## Skipped only if the extension is not built: a built one that does not load fails.
 func _test_battle_queue() -> void:
-	if not ClassDB.class_exists(&"BattleQueue"):
+	# build.ps1 writes this file last, only after the library was built.
+	if not FileAccess.file_exists("res://native/array_queues_and_heaps.gdextension"):
 		print("  SKIP  BattleQueue (GDExtension not built, see native/README.md)")
+		return
+	if not expect(ClassDB.class_exists(&"BattleQueue"), "BattleQueue: the built GDExtension is loaded and registers the class"):
 		return
 	var queue: RefCounted = ClassDB.instantiate(&"BattleQueue")
 	queue.add_to_gate("Troll")
@@ -224,8 +228,8 @@ func _test_battle_queue() -> void:
 	expect_equal(queue.let_one_in(), "", "BattleQueue: nobody waits")
 
 	var attacks: Array = []
+	# Without units, this call must not crash or print an error.
 	queue.next_turn()
-	expect_equal(attacks, [], "BattleQueue: next_turn without units does nothing")
 	# The times never become equal, because equal ones would compare the units.
 	queue.add_unit(Unit.new("Orc", 10, attacks), 4)
 	queue.add_unit(Unit.new("Troll", 10, attacks), 8)
