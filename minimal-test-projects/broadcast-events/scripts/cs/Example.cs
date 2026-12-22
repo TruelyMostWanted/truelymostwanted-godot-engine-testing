@@ -13,10 +13,10 @@ public partial class Example : Control
     public override async void _Ready()
     {
         // The senders are plain nodes, the circles on the screen stay when a sender is freed.
-        var goblin = GetNode<Node>("Enemies/Goblin");
-        var orc = GetNode<Node>("Enemies/Orc");
-        var boss = GetNode<Node>("Enemies/Troll");
-        var otherTroll = GetNode<Node>("Enemies/OtherTroll");
+        var goblin = GetNode<Node>(path: "Enemies/Goblin");
+        var orc = GetNode<Node>(path: "Enemies/Orc");
+        var boss = GetNode<Node>(path: "Enemies/Troll");
+        var otherTroll = GetNode<Node>(path: "Enemies/OtherTroll");
 
         // Step 2: listen to an event.
         var listener = Callable.From<GodotObject, StringName, int>(action: OnEnemyDefeated);
@@ -32,7 +32,7 @@ public partial class Example : Control
         EventServer.EventEmitted += OnEventEmitted;
 
         // Step 5: wait for an event from a file, here with the text of the file.
-        Start(Json.ParseString("{\"event\": \"enemy/defeated\", \"count\": 3}").AsGodotDictionary());
+        Start(data: Json.ParseString(jsonString: "{\"event\": \"enemy/defeated\", \"count\": 3}").AsGodotDictionary());
 
         // Step 1: send events. The bar ignores the other troll.
         EventServer.Emit(sender: this, @event: "wave/started", payload: 1);
@@ -41,12 +41,12 @@ public partial class Example : Control
         await Pause();
         EventServer.Emit(sender: boss, @event: "boss/health_changed", payload: 140);
         await Pause();
-        Die(goblin);
+        Die(enemy: goblin);
         await Pause();
-        Die(orc);
+        Die(enemy: orc);
         await Pause();
         EventServer.Emit(sender: boss, @event: "boss/health_changed", payload: 0);
-        Die(boss);
+        Die(enemy: boss);
         await Pause();
 
         // Step 8: send from a thread. The scene of this example stands for the level.
@@ -82,15 +82,15 @@ public partial class Example : Control
     private void OnEnemyDefeated(GodotObject sender, StringName eventName, int payload)
     {
         _points += payload;
-        GetNode<Label>("Score/Points").Text = _points.ToString();
-        GetNode<Control>(((Node)sender).Name.ToString()).Modulate = new Color(1, 1, 1, 0.25f);
+        GetNode<Label>(path: "Score/Points").Text = _points.ToString();
+        GetNode<Control>(path: ((Node)sender).Name.ToString()).Modulate = new Color(r: 1, g: 1, b: 1, a: 0.25f);
     }
 
     // Step 3: the bar follows its own troll.
     private void OnHealthChanged(GodotObject sender, StringName eventName, int payload)
     {
-        GetNode<ProgressBar>("Boss/Bar").Value = payload;
-        GetNode<Label>("Boss/Health").Text = $"{payload} / 200";
+        GetNode<ProgressBar>(path: "Boss/Bar").Value = payload;
+        GetNode<Label>(path: "Boss/Health").Text = $"{payload} / 200";
     }
 
     private void OnBossEvent(GodotObject sender, StringName eventName, Variant payload)
@@ -104,11 +104,11 @@ public partial class Example : Control
         GD.Print(eventName, " ", payload);
         if (eventName == "wave/started")
         {
-            GetNode<Label>("Message").Text = $"Wave {payload}";
+            GetNode<Label>(path: "Message").Text = $"Wave {payload}";
         }
         else if (eventName == "enemy/defeated")
         {
-            GetNode<Label>("Message").Text = $"{((Node)sender).Name} defeated, {payload} points";
+            GetNode<Label>(path: "Message").Text = $"{((Node)sender).Name} defeated, {payload} points";
         }
     }
 
@@ -125,7 +125,7 @@ public partial class Example : Control
     private void OnEvent(GodotObject sender, StringName eventName, Variant payload)
     {
         _left--;
-        GetNode<Label>("Quest/Progress").Text = $"{_count - _left} of {_count}";
+        GetNode<Label>(path: "Quest/Progress").Text = $"{_count - _left} of {_count}";
         if (_left == 0)
         {
             var listener = Callable.From<GodotObject, StringName, Variant>(action: OnEvent);
@@ -141,7 +141,7 @@ public partial class Example : Control
         // Here all listeners belong to this node, so it removes its own. The signal of step 4 stays connected.
         GD.Print("removed: ", EventServer.RemoveAllListeners(@object: this));
         // The other troll is still there. Nobody counts its points any more.
-        EventServer.Emit(sender: GetNode<Node>("Enemies/OtherTroll"), @event: "enemy/defeated", payload: 10);
+        EventServer.Emit(sender: GetNode<Node>(path: "Enemies/OtherTroll"), @event: "enemy/defeated", payload: 10);
         GD.Print("points: ", _points);
         if (DisplayServer.GetName() == "headless")
         {
