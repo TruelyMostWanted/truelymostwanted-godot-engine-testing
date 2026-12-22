@@ -58,14 +58,18 @@ func _test_create() -> void:
 	expect_equal(TimeSpan().total_microseconds, 0, "REQ-1: empty")
 	expect_equal(TimeSpan(0, 1, 30, 0, 0), TimeSpan(0, 0, 90, 0, 0), "REQ-1: constructor, the sum of all units")
 	expect_equal(TimeSpan(0, 4, 0, 0, 0).total_microseconds, 14400000000, "REQ-1: 4 hours")
+	var original := TimeSpan.from_minutes(90)
+	expect_equal(TimeSpan(original), TimeSpan(0, 1, 30, 0, 0), "REQ-1: constructor, a copy")
 	expect_equal(TimeSpan.from_days(1.5), TimeSpan(0, 36, 0, 0, 0), "REQ-1: from_days")
 	expect_equal(TimeSpan.from_hours(4), TimeSpan(0, 4, 0, 0, 0), "REQ-1: from_hours")
+	expect_equal(TimeSpan.from_hours(-2).total_microseconds, -7200000000, "REQ-1: from_hours, 2 hours ago")
 	expect_equal(TimeSpan.from_minutes(90), TimeSpan(0, 1, 30, 0, 0), "REQ-1: from_minutes")
 	expect_equal(TimeSpan.from_seconds(0.5), TimeSpan(0, 0, 0, 0, 500), "REQ-1: from_seconds")
 	expect_equal(TimeSpan.from_milliseconds(2.4).total_microseconds, 2400, "REQ-1: from_milliseconds")
 	expect_equal(TimeSpan.from_microseconds(2400), TimeSpan(0, 0, 0, 0, 2.4), "REQ-1: from_microseconds")
 	var invalid: float = NAN
 	_expect_error(func() -> TimeSpan: return TimeSpan.from_minutes(invalid), TimeSpan(), "REQ-1: NAN gives zero")
+	_expect_error(func() -> TimeSpan: return TimeSpan(0, 1, 30, 0, invalid), TimeSpan(), "REQ-1: constructor, NAN gives zero")
 
 
 func _test_calculate() -> void:
@@ -197,6 +201,8 @@ func _test_limits() -> void:
 	_expect_error(func() -> TimeSpan: return -shortest, longest, "REQ-15: the smallest value with the other sign")
 	var days: float = 1e12
 	_expect_error(func() -> TimeSpan: return TimeSpan.from_days(days), longest, "REQ-15: from_days")
+	var whole_days: int = 1000000000000
+	_expect_error(func() -> TimeSpan: return TimeSpan(whole_days, 0, 0, 0, 0), longest, "REQ-15: constructor, the sum of all units")
 
 
 func _test_variant() -> void:

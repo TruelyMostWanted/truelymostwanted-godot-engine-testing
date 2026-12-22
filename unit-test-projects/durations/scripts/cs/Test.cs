@@ -73,13 +73,17 @@ public partial class Test : FeatureTest
         ExpectEqual(new Godot.TimeSpan().TotalMicroseconds, 0, "REQ-1: empty");
         ExpectEqual(Span(0, 1, 30, 0, 0), Span(0, 0, 90, 0, 0), "REQ-1: constructor, the sum of all units");
         ExpectEqual(Span(0, 4, 0, 0, 0).TotalMicroseconds, 14400000000, "REQ-1: 4 hours");
+        var original = Godot.TimeSpan.FromMinutes(90);
+        ExpectEqual(new Godot.TimeSpan(from: original), Span(0, 1, 30, 0, 0), "REQ-1: constructor, a copy");
         ExpectEqual(Godot.TimeSpan.FromDays(1.5), Span(0, 36, 0, 0, 0), "REQ-1: FromDays");
         ExpectEqual(Godot.TimeSpan.FromHours(4), Span(0, 4, 0, 0, 0), "REQ-1: FromHours");
+        ExpectEqual(Godot.TimeSpan.FromHours(-2).TotalMicroseconds, -7200000000, "REQ-1: FromHours, 2 hours ago");
         ExpectEqual(Godot.TimeSpan.FromMinutes(90), Span(0, 1, 30, 0, 0), "REQ-1: FromMinutes");
         ExpectEqual(Godot.TimeSpan.FromSeconds(0.5), Span(0, 0, 0, 0, 500), "REQ-1: FromSeconds");
         ExpectEqual(Godot.TimeSpan.FromMilliseconds(2.4).TotalMicroseconds, 2400, "REQ-1: FromMilliseconds");
         ExpectEqual(Godot.TimeSpan.FromMicroseconds(2400), Span(0, 0, 0, 0, 2.4), "REQ-1: FromMicroseconds");
         ExpectError(() => Godot.TimeSpan.FromMinutes(double.NaN), new Godot.TimeSpan(), "REQ-1: NaN gives zero");
+        ExpectError(() => Span(0, 1, 30, 0, double.NaN), new Godot.TimeSpan(), "REQ-1: constructor, NaN gives zero");
     }
 
     private void TestCalculate()
@@ -209,6 +213,7 @@ public partial class Test : FeatureTest
         ExpectError(() => shortest - step, shortest, "REQ-15: too small stays at the smallest value");
         ExpectError(() => -shortest, longest, "REQ-15: the smallest value with the other sign");
         ExpectError(() => Godot.TimeSpan.FromDays(1e12), longest, "REQ-15: FromDays");
+        ExpectError(() => Span(1000000000000, 0, 0, 0, 0), longest, "REQ-15: constructor, the sum of all units");
     }
 
     private void TestNet()
