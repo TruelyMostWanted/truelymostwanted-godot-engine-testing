@@ -29,6 +29,7 @@ public partial class Test : FeatureTest
         TestCannotCompare();
         TestNoHeap();
         TestWrongFunction();
+        TestStaticFunctionOfScript();
         TestFunctionChangesArray();
         TestFunctionLocksArray();
         return Task.CompletedTask;
@@ -257,8 +258,28 @@ public partial class Test : FeatureTest
             var single = new Array<int> { 7 };
             ExpectEqual(Quietly(() => single.HeapPopCustom(func: function)), 7, "no function, one element: HeapPopCustom gives it");
             ExpectEqual(single.Count, 0, "no function, one element: HeapPopCustom removes it");
+            ExpectEqual(Quietly(() => single.HeapPopCustom(func: function)), 0, "no function, typed empty array: HeapPopCustom gives the default");
+            ExpectEqual(single.Count, 0, "no function, typed empty array: HeapPopCustom leaves it empty");
         }
     }
+
+    // Callable.is_valid() is false for a static method of a script object, but it can be called.
+    // Not quiet: an error in the console is a failure here.
+    private void TestStaticFunctionOfScript()
+    {
+        var smaller = new Callable(GetScript().As<Script>(), nameof(Smaller));
+        var array = new Array();
+        array.HeapPushCustom(value: 3, func: smaller);
+        ExpectEqual(array.Count, 1, "static function of a script, empty array: HeapPushCustom adds the value");
+        array.HeapPushCustom(value: 1, func: smaller);
+        array.HeapPushCustom(value: 2, func: smaller);
+        Expect(array.RecursiveEqual(new Array { 1, 3, 2 }), "static function of a script: HeapPushCustom keeps the smallest in front");
+        ExpectEqual(array.HeapPopCustom(func: smaller).AsInt32(), 1, "static function of a script: HeapPopCustom gives the smallest");
+        ExpectEqual(array.InsertSortedCustom(value: 4, func: smaller), 2, "static function of a script: InsertSortedCustom gives the place");
+        Expect(array.RecursiveEqual(new Array { 2, 3, 4 }), "static function of a script: InsertSortedCustom adds the value");
+    }
+
+    private static bool Smaller(int a, int b) => a < b;
 
     private void TestFunctionChangesArray()
     {
