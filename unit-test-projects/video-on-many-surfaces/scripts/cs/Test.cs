@@ -19,7 +19,7 @@ public partial class Test : FeatureTest
     private const float SilenceDb = -60.0f;
     private const int ByteTolerance = 2;
     private static readonly string[] Renderers = ["gl_compatibility", "mobile", "forward_plus"];
-    private static readonly string[] FilmsWithSound = ["testsrc.webm", "vp8_vorbis.webm"];
+    private static readonly string[] FilmsWithSound = ["testsrc.webm", "vp8_vorbis.webm", "clip_sound.ogv"];
     private static readonly Color Empty = new(0, 0, 0, 0);
 
     // A red bar of testsrc.webm and clip.ogv, in every picture.
@@ -30,7 +30,9 @@ public partial class Test : FeatureTest
         ["testsrc.webm"] = new Vector2(64, 64),
         ["testsrc_alpha.webm"] = new Vector2(64, 64),
         ["vp8_vorbis.webm"] = new Vector2(64, 64),
+        ["vp8_alpha.webm"] = new Vector2(64, 64),
         ["clip.ogv"] = new Vector2(64, 48),
+        ["clip_sound.ogv"] = new Vector2(64, 48),
     };
 
     protected override async Task RunTests()
@@ -262,21 +264,13 @@ public partial class Test : FeatureTest
 
     private async Task TestClearAndCopy()
     {
-        // The film has colors below its transparent pixels: blending would turn them black.
+        // Every pixel of the film has the alpha 128. Blending on the transparent texture would halve its colors.
         var copy = new DrawableTexture2D();
-        VideoStreamPlayer player = AddPlayer("vp8_alpha.webm", copy);
+        VideoStreamPlayer player = AddPlayer("half_alpha.webm", copy);
         await PauseAt(player, 0.2);
-        int hiddenColors = 0;
-        Image picture = player.GetVideoTexture().GetImage();
-        for (int x = 0; x < picture.GetWidth(); x++)
-        {
-            Color color = picture.GetPixel(x, 16);
-            if (color.A == 0.0f && color.R + color.G + color.B > 0.1f)
-            {
-                hiddenColors++;
-            }
-        }
-        Expect(hiddenColors > 0, "the film has colors below transparent pixels");
+        Color color = copy.GetImage().GetPixelv(RedPixel);
+        ExpectEqual(color.A8, 128, "REQ-8: a half transparent film stays half transparent");
+        Expect(color.R > 0.9f, $"REQ-8: its red stays bright ({color.R:F2})");
         ExpectSamePicture(player, "REQ-3, REQ-8: cleared and copied, nothing is blended");
         player.Free();
 

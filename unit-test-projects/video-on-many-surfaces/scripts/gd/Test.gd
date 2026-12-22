@@ -5,8 +5,8 @@ extends FeatureTest
 const RES := "res://resources/"
 const SCENE := "res://scenes/test_gd.tscn"
 const RENDERERS: Array[String] = ["gl_compatibility", "mobile", "forward_plus"]
-const FILMS := {"testsrc.webm": Vector2(64, 64), "testsrc_alpha.webm": Vector2(64, 64), "vp8_vorbis.webm": Vector2(64, 64), "clip.ogv": Vector2(64, 48)}
-const FILMS_WITH_SOUND: Array[String] = ["testsrc.webm", "vp8_vorbis.webm"]
+const FILMS := {"testsrc.webm": Vector2(64, 64), "testsrc_alpha.webm": Vector2(64, 64), "vp8_vorbis.webm": Vector2(64, 64), "vp8_alpha.webm": Vector2(64, 64), "clip.ogv": Vector2(64, 48), "clip_sound.ogv": Vector2(64, 48)}
+const FILMS_WITH_SOUND: Array[String] = ["testsrc.webm", "vp8_vorbis.webm", "clip_sound.ogv"]
 const WAIT_MS := 5000
 const SILENCE_DB := -60.0
 const BYTE_TOLERANCE := 2
@@ -211,17 +211,13 @@ func _test_renderers() -> void:
 
 
 func _test_clear_and_copy() -> void:
-	# The film has colors below its transparent pixels: blending would turn them black.
+	# Every pixel of the film has the alpha 128. Blending on the transparent texture would halve its colors.
 	var copy := DrawableTexture2D.new()
-	var player := _add_player("vp8_alpha.webm", copy)
+	var player := _add_player("half_alpha.webm", copy)
 	await _pause_at(player, 0.2)
-	var hidden_colors := 0
-	var picture: Image = player.get_video_texture().get_image()
-	for x: int in picture.get_width():
-		var color: Color = picture.get_pixel(x, 16)
-		if color.a == 0.0 and color.r + color.g + color.b > 0.1:
-			hidden_colors += 1
-	expect(hidden_colors > 0, "the film has colors below transparent pixels")
+	var color: Color = copy.get_image().get_pixelv(RED_PIXEL)
+	expect_equal(color.a8, 128, "REQ-8: a half transparent film stays half transparent")
+	expect(color.r > 0.9, "REQ-8: its red stays bright (%.2f)" % color.r)
 	_expect_same_picture(player, "REQ-3, REQ-8: cleared and copied, nothing is blended")
 	player.free()
 
