@@ -20,12 +20,12 @@ public partial class Example : Control
     // Fill and border of the circle of each unit.
     private static readonly System.Collections.Generic.Dictionary<string, (Color Fill, Color Border)> Colors = new()
     {
-        ["Goblin"] = (new Color("5f8f4e"), new Color("344f2b")),
-        ["Archer"] = (new Color("3f8b8b"), new Color("234c4c")),
-        ["Orc"] = (new Color("8a6a3c"), new Color("4c3a21")),
-        ["Knight"] = (new Color("a14b4b"), new Color("592929")),
-        ["Wizard"] = (new Color("7b5aa6"), new Color("44325b")),
-        ["Troll"] = (new Color("5b6f99"), new Color("323d54")),
+        ["Goblin"] = (new Color(code: "5f8f4e"), new Color(code: "344f2b")),
+        ["Archer"] = (new Color(code: "3f8b8b"), new Color(code: "234c4c")),
+        ["Orc"] = (new Color(code: "8a6a3c"), new Color(code: "4c3a21")),
+        ["Knight"] = (new Color(code: "a14b4b"), new Color(code: "592929")),
+        ["Wizard"] = (new Color(code: "7b5aa6"), new Color(code: "44325b")),
+        ["Troll"] = (new Color(code: "5b6f99"), new Color(code: "323d54")),
     };
 
     private Godot.Collections.Array<Unit> _gate = new();
@@ -134,11 +134,11 @@ public partial class Example : Control
         {
             VBoxContainer entry = AddUnitEntry(row: _turnsRow, unit: _turns[i][2].As<Unit>(), width: 78, isNext: i == 0);
             Label time = AddLabel(parent: entry, text: $"at {_turns[i][0]}", height: 23, alignment: HorizontalAlignment.Center);
-            time.Modulate = new Color(Godot.Colors.White, 0.5f);
+            time.Modulate = new Color(c: Godot.Colors.White, a: 0.5f);
         }
         if (_turns.Count == 0)
         {
-            AddLabel(parent: _turnsRow, text: "The battle is over", height: 104).Modulate = new Color(Godot.Colors.White, 0.5f);
+            AddLabel(parent: _turnsRow, text: "The battle is over", height: 104).Modulate = new Color(c: Godot.Colors.White, a: 0.5f);
         }
     }
 
@@ -151,7 +151,7 @@ public partial class Example : Control
         }
         if (_gate.Count == 0)
         {
-            AddLabel(parent: _gateRow, text: "Nobody waits at the gate", height: 81).Modulate = new Color(Godot.Colors.White, 0.5f);
+            AddLabel(parent: _gateRow, text: "Nobody waits at the gate", height: 79).Modulate = new Color(c: Godot.Colors.White, a: 0.5f);
         }
     }
 
@@ -162,14 +162,16 @@ public partial class Example : Control
             Label row = AddLabel(parent: _scoreList, text: $"{i + 1}. {scores[i][0]}", height: 27);
             var style = new StyleBoxFlat
             {
-                BgColor = new Color(Godot.Colors.White, i == place ? 0.2f : 0.0f),
+                BgColor = new Color(c: Godot.Colors.White, a: i == place ? 0.2f : 0.0f),
                 ContentMarginLeft = 8,
+                ContentMarginBottom = 2,
             };
             style.SetCornerRadiusAll(radius: 3);
             row.AddThemeStyleboxOverride(name: "normal", stylebox: style);
-            Label points = AddLabel(parent: row, text: $"{scores[i][1]}", height: 27, alignment: HorizontalAlignment.Right);
+            Label points = AddLabel(parent: row, text: $"{scores[i][1]}", height: 25, alignment: HorizontalAlignment.Right);
             points.SetAnchorsAndOffsetsPreset(preset: LayoutPreset.FullRect);
             points.OffsetRight = -8;
+            points.OffsetBottom = -2;
         }
     }
 
@@ -191,7 +193,7 @@ public partial class Example : Control
         style.SetBorderWidthAll(width: 3);
         style.SetCornerRadiusAll(radius: 27);
         circle.AddThemeStyleboxOverride(name: "normal", stylebox: style);
-        AddLabel(parent: entry, text: unit.Name, height: 27, alignment: HorizontalAlignment.Center).VerticalAlignment = VerticalAlignment.Bottom;
+        AddLabel(parent: entry, text: unit.Name, height: 26, alignment: HorizontalAlignment.Center).VerticalAlignment = VerticalAlignment.Bottom;
         return entry;
     }
 

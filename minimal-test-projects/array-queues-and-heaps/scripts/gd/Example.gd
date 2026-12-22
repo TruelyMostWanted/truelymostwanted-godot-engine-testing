@@ -107,7 +107,7 @@ func show_gate() -> void:
 	for unit in gate:
 		add_unit_entry(gate_row, unit, 72, false)
 	if gate.is_empty():
-		add_label(gate_row, "Nobody waits at the gate", 81).modulate.a = 0.5
+		add_label(gate_row, "Nobody waits at the gate", 79).modulate.a = 0.5
 
 
 func show_scores(scores: Array[Array], place: int) -> void:
@@ -117,10 +117,12 @@ func show_scores(scores: Array[Array], place: int) -> void:
 		style.bg_color = Color(1, 1, 1, 0.2 if i == place else 0.0)
 		style.set_corner_radius_all(3)
 		style.content_margin_left = 8
+		style.content_margin_bottom = 2
 		row.add_theme_stylebox_override("normal", style)
-		var points := add_label(row, str(scores[i][1]), 27, HORIZONTAL_ALIGNMENT_RIGHT)
+		var points := add_label(row, str(scores[i][1]), 25, HORIZONTAL_ALIGNMENT_RIGHT)
 		points.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		points.offset_right = -8
+		points.offset_bottom = -2
 
 
 func add_unit_entry(row: HBoxContainer, unit: Unit, width: int, is_next: bool) -> VBoxContainer:
@@ -139,7 +141,7 @@ func add_unit_entry(row: HBoxContainer, unit: Unit, width: int, is_next: bool) -
 	style.set_corner_radius_all(27)
 	style.corner_detail = 16
 	circle.add_theme_stylebox_override("normal", style)
-	add_label(entry, unit.name, 27, HORIZONTAL_ALIGNMENT_CENTER).vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	add_label(entry, unit.name, 26, HORIZONTAL_ALIGNMENT_CENTER).vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	return entry
 
 
