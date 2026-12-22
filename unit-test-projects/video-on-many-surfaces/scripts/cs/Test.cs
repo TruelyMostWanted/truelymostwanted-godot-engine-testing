@@ -25,6 +25,15 @@ public partial class Test : FeatureTest
     // A red bar of testsrc.webm and clip.ogv, in every picture.
     private static readonly Vector2I RedPixel = new(48, 16);
 
+    // White in every picture of testsrc.webm, black in every picture of clip.ogv, also when it is stretched or centered.
+    private static readonly Vector2I OtherPixel = new(2, 30);
+
+    private static readonly string[] ExpectedErrors =
+    [
+        "Invalid output mode: 3.",
+        "The video needs a DrawableTexture2D with the format RGBA8.",
+    ];
+
     private static readonly Dictionary<string, Vector2> Films = new()
     {
         ["testsrc.webm"] = new Vector2(64, 64),
@@ -83,19 +92,24 @@ public partial class Test : FeatureTest
         ExpectEqual(screen.GetSize(), new Vector2(64, 64), "REQ-6: 64 x 64 before any film is chosen");
         player.Stream = GD.Load<VideoStream>(Res + "clip.ogv");
         ExpectEqual(screen.GetSize(), new Vector2(64, 48), "REQ-6: the size of the film before the start");
-        player.Play();
-        await Wait(0.2);
+        await PlayTo(player, 0.2);
+        ExpectFilmPicture(player, "REQ-6: the first film");
         player.Stream = GD.Load<VideoStream>(Res + "testsrc.webm");
-        player.Play();
-        await Wait(0.2);
+        await PlayTo(player, 0.2);
         ExpectEqual(screen.GetSize(), new Vector2(64, 64), "REQ-5, REQ-6: the size of the next film");
+        ExpectFilmPicture(player, "REQ-5, REQ-6: the next film");
+        player.Stream = GD.Load<VideoStream>(Res + "clip.ogv");
+        await PlayTo(player, 0.2);
         player.Stream = null;
-        ExpectEqual(screen.GetSize(), new Vector2(64, 64), "REQ-5: no film keeps the size");
+        ExpectEqual(screen.GetSize(), new Vector2(64, 48), "REQ-5: no film keeps the size");
         screen.Setup(128, 100, DrawableTexture2D.DrawableFormat.Rgba8, Empty);
         player.Stream = GD.Load<VideoStream>(Res + "clip.ogv");
-        player.Play();
-        await Wait(0.2);
+        await PlayTo(player, 0.2);
         ExpectEqual(screen.GetSize(), new Vector2(128, 100), "REQ-7: an own size stays");
+        if (DisplayServer.GetName() != "headless")
+        {
+            Expect(IsFilm(screen), "REQ-7: the film is in the texture with an own size");
+        }
         player.Free();
     }
 
@@ -103,27 +117,34 @@ public partial class Test : FeatureTest
     {
         var screen = new DrawableTexture2D();
         screen.Setup(32, 32, DrawableTexture2D.DrawableFormat.Rgbaf, Empty);
+        byte[] before = GetPixels(screen);
         GD.Print("  The next ERROR is expected: a texture that is not RGBA8");
         VideoStreamPlayer player = AddPlayer("testsrc.webm", screen);
-        player.Play();
-        Expect(await WaitUntil(() => player.StreamPosition > 0.2), "REQ-20: the film goes on with a wrong format");
-        ExpectEqual(screen.GetSize(), new Vector2(32, 32), "REQ-20: the texture is not changed");
+        await PlayTo(player, 0.2);
+        ExpectEqual(screen.GetSize(), new Vector2(32, 32), "REQ-20: the texture keeps its size");
+        if (DisplayServer.GetName() != "headless")
+        {
+            Expect(GetPixels(screen).SequenceEqual(before), "REQ-20: the texture is not changed");
+        }
         ExpectEqual(player.GetMinimumSize(), new Vector2(64, 64), "REQ-20: in Auto the player draws itself");
         player.Free();
     }
 
     private async Task TestHiddenAndRemoved()
     {
-        var screen = new DrawableTexture2D();
-        VideoStreamPlayer player = AddPlayer("testsrc.webm", screen);
-        player.Hide();
-        player.Play();
-        Expect(await WaitUntil(() => player.StreamPosition > 0.2), "REQ-14: a hidden player goes on");
-        RemoveChild(player);
-        Expect(!player.IsPlaying(), "REQ-14: a player that leaves the scene stops");
-        ExpectEqual(screen.GetSize(), new Vector2(64, 64), "REQ-14: the texture keeps its size");
-        ExpectSamePicture(player, "REQ-14: the texture stays as Stop() left it");
-        player.Free();
+        foreach (string fileName in new[] { "testsrc.webm", "clip.ogv" })
+        {
+            var screen = new DrawableTexture2D();
+            VideoStreamPlayer player = AddPlayer(fileName, screen);
+            player.Hide();
+            await PlayTo(player, 0.2);
+            ExpectFilmPicture(player, $"REQ-14: {fileName}, a hidden player goes on");
+            RemoveChild(player);
+            Expect(!player.IsPlaying(), $"REQ-14: {fileName}, a player that leaves the scene stops");
+            ExpectEqual(screen.GetSize(), Films[fileName], $"REQ-14: {fileName}, the texture keeps its size");
+            ExpectSamePicture(player, $"REQ-14: {fileName}, the texture stays as Stop() left it");
+            player.Free();
+        }
     }
 
     private async Task TestTwoPlayers()
@@ -132,8 +153,7 @@ public partial class Test : FeatureTest
         var screen = new DrawableTexture2D();
         VideoStreamPlayer first = AddPlayer("testsrc.webm", screen);
         first.Loop = true;
-        first.Play();
-        await Wait(0.2);
+        await PlayTo(first, 0.2);
         VideoStreamPlayer second = AddPlayer("clip.ogv", screen);
         ExpectEqual(screen.GetSize(), new Vector2(64, 64), "REQ-15: a second player that is not started changes nothing");
         second.Play();
@@ -148,12 +168,16 @@ public partial class Test : FeatureTest
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
         ExpectEqual(flickers, 0, "REQ-15: only the player that was started last is visible");
+        Expect(first.IsPlaying() && second.IsPlaying(), "REQ-15: both players go on");
+        ExpectFilmPicture(second, "REQ-15: the picture of the second player");
         first.Play();
         ExpectEqual(screen.GetSize(), new Vector2(64, 64), "REQ-15: Play() brings the first player back");
+        ExpectFilmPicture(first, "REQ-15: the picture of the first player");
         second.Play();
         ExpectEqual(screen.GetSize(), new Vector2(64, 48), "REQ-15: Play() brings the second player back");
         second.Stop();
         Expect(await WaitUntil(() => screen.GetSize() == new Vector2(64, 64)), "REQ-15: the first player takes over when the second stops");
+        ExpectFilmPicture(first, "REQ-15: the picture after the change");
         first.Free();
         second.Free();
     }
@@ -185,13 +209,14 @@ public partial class Test : FeatureTest
                 var secondPlayer = second.GetNode<VideoStreamPlayer>("Player");
                 firstPlayer.Stream = GD.Load<VideoStream>(Res + "testsrc.webm");
                 secondPlayer.Stream = GD.Load<VideoStream>(Res + "clip.ogv");
-                firstPlayer.Play();
-                secondPlayer.Play();
-                await Wait(0.3);
+                Expect(firstTexture != secondTexture, "REQ-16: Local to Scene, each copy has its own texture");
+                Expect(firstPlayer.TargetTexture == firstTexture, "REQ-16: player and surface of a copy share the texture");
+                await PlayTo(firstPlayer, 0.2);
+                await PlayTo(secondPlayer, 0.2);
                 ExpectEqual(firstTexture.GetSize(), new Vector2(64, 64), "REQ-16: Local to Scene, the first copy shows its film");
                 ExpectEqual(secondTexture.GetSize(), new Vector2(64, 48), "REQ-16: Local to Scene, the second copy shows another film");
-                ExpectSamePicture(firstPlayer, "REQ-16: the picture of the first copy");
-                ExpectSamePicture(secondPlayer, "REQ-16: the picture of the second copy");
+                ExpectFilmPicture(firstPlayer, "REQ-16: the picture of the first copy");
+                ExpectFilmPicture(secondPlayer, "REQ-16: the picture of the second copy");
             }
             else
             {
@@ -228,7 +253,7 @@ public partial class Test : FeatureTest
             }
             Expect(!player.IsPlaying(), $"REQ-25: {fileName} plays to its end");
             ExpectEqual(screen.GetSize(), size, $"REQ-25: {fileName} is in the texture");
-            ExpectSamePicture(player, $"REQ-25: {fileName}, the picture of the player");
+            ExpectFilmPicture(player, $"REQ-25: {fileName}, the picture of the player");
             if (FilmsWithSound.Contains(fileName))
             {
                 Expect(filmPeak > SilenceDb, $"REQ-25: {fileName}, the sound is on the bus of the player ({filmPeak:F1} dB)");
@@ -254,10 +279,14 @@ public partial class Test : FeatureTest
             var output = new Godot.Collections.Array();
             int code = OS.Execute(OS.GetExecutablePath(), args, output, true);
             string text = output[0].AsString();
-            bool passed = code == 0 && text.Contains("renderer: " + renderer) && !text.Contains("SCRIPT ERROR");
-            if (!Expect(passed, $"REQ-24: all checks pass in a window with {renderer}"))
+            GD.Print(text);
+            int errors = text.Split('\n').Count(line => line.Contains("ERROR:"));
+            ExpectEqual(code, 0, $"REQ-24: all checks pass in a window with {renderer}");
+            Expect(text.Contains("renderer: " + renderer), $"REQ-24: the window uses {renderer}");
+            ExpectEqual(errors, ExpectedErrors.Length, $"REQ-24: {renderer}, only the expected errors in the console");
+            foreach (string message in ExpectedErrors)
             {
-                GD.Print(text);
+                Expect(text.Split("ERROR: " + message).Length == 2, $"REQ-20, REQ-24: {renderer}, once in the console: {message}");
             }
         }
     }
@@ -271,7 +300,7 @@ public partial class Test : FeatureTest
         Color color = copy.GetImage().GetPixelv(RedPixel);
         ExpectEqual(color.A8, 128, "REQ-8: a half transparent film stays half transparent");
         Expect(color.R > 0.9f, $"REQ-8: its red stays bright ({color.R:F2})");
-        ExpectSamePicture(player, "REQ-3, REQ-8: cleared and copied, nothing is blended");
+        ExpectFilmPicture(player, "REQ-3, REQ-8: cleared and copied, nothing is blended");
         player.Free();
 
         // 64 x 48 in 128 x 128 is 128 x 96, with 16 empty pixels above and below.
@@ -295,6 +324,7 @@ public partial class Test : FeatureTest
         screen.Setup(128, 128, DrawableTexture2D.DrawableFormat.Rgba8, Empty);
         VideoStreamPlayer player = AddPlayer("clip.ogv", screen);
         await PauseAt(player, 0.2);
+        Expect(IsFilm(screen), "the film is in the texture");
         Image white = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8);
         white.Fill(Colors.White);
         screen.BlitRect(new Rect2I(0, 0, 4, 4), ImageTexture.CreateFromImage(white), Colors.Red);
@@ -311,33 +341,51 @@ public partial class Test : FeatureTest
         {
             var screen = new DrawableTexture2D();
             VideoStreamPlayer player = AddPlayer(fileName, screen);
-            player.Play();
-            await WaitUntil(() => !player.IsPlaying());
-            Expect(IsRed(screen.GetImage(), RedPixel), $"REQ-26: {fileName}, the last picture stays in the texture");
-            Expect(IsRed(player.GetVideoTexture().GetImage(), RedPixel), $"REQ-26: {fileName}, the last picture stays in the player");
-            ExpectSamePicture(player, $"REQ-12: {fileName}, the same picture at the end");
+            await ExpectLastPicture(player, $"REQ-26: {fileName} with a texture");
+            ExpectFilmPicture(player, $"REQ-12: {fileName}, the same picture at the end");
+            byte[] last = GetPixels(screen);
 
             player.Play();
             player.StreamPosition = 0.5;
+            Expect(Math.Abs(player.StreamPosition - 0.5) < 0.1, $"REQ-12: {fileName}, the film jumps ({player.StreamPosition:F2})");
             await PauseAt(player, 0.5);
-            ExpectSamePicture(player, $"REQ-12: {fileName}, the same picture after a jump");
-            byte[] before = screen.GetImage().GetData();
+            ExpectFilmPicture(player, $"REQ-12: {fileName}, the same picture after a jump");
+            Expect(GetDifference(GetPixels(screen), last) > ByteTolerance, $"REQ-12: {fileName}, a new picture after a jump");
+            byte[] before = GetPixels(screen);
             player.Stream = null;
-            Expect(screen.GetImage().GetData().SequenceEqual(before), $"REQ-5: {fileName}, without a film the last picture stays");
+            Expect(GetPixels(screen).SequenceEqual(before), $"REQ-5: {fileName}, without a film the last picture stays");
 
             player.Stream = GD.Load<VideoStream>(Res + fileName);
             player.Paused = false;
-            player.Play();
-            await WaitUntil(() => player.StreamPosition > 0.2);
+            await PlayTo(player, 0.2);
+            ExpectFilmPicture(player, $"REQ-12: {fileName}, the picture before Stop()");
             player.Stop();
             ExpectSamePicture(player, $"REQ-12: {fileName}, the same picture after Stop()");
 
             player.TargetTexture = null;
-            player.Play();
-            await WaitUntil(() => !player.IsPlaying());
-            Expect(IsRed(player.GetVideoTexture().GetImage(), RedPixel), $"REQ-26: {fileName}, the last picture stays without a texture too");
+            await ExpectLastPicture(player, $"REQ-26: {fileName} without a texture");
             player.Free();
         }
+    }
+
+    /// <summary>Plays the film to its end and compares the picture that stays with all pictures of the film.</summary>
+    private async Task ExpectLastPicture(VideoStreamPlayer player, string message)
+    {
+        Texture2D film = player.GetVideoTexture();
+        var pictures = new List<byte[]>();
+        Action record = () => pictures.Add(GetPixels(film));
+        film.Changed += record;
+        player.Play();
+        Expect(await WaitUntil(() => !player.IsPlaying()), message + ": the film ends");
+        film.Changed -= record;
+        if (!Expect(pictures.Count > 1, $"{message}: the film had {pictures.Count} pictures"))
+        {
+            return;
+        }
+        byte[] endPicture = GetPixels(player.GetVideoTexture());
+        Expect(IsRed(player.GetVideoTexture().GetImage(), RedPixel), message + ": the picture is not empty at the end");
+        Expect(endPicture.SequenceEqual(pictures[^1]), message + ": the last picture stays");
+        Expect(GetDifference(endPicture, pictures[0]) > ByteTolerance, message + ": it is not the first picture");
     }
 
     private async Task TestSurfaces()
@@ -375,6 +423,16 @@ public partial class Test : FeatureTest
         player.OutputMode = VideoStreamPlayer.OutputModeEnum.DirectAndTexture;
         picture = await Render(viewport);
         Expect(IsRed(picture, RedPixel + new Vector2I(192, 0)), "Direct And Texture: the player draws itself");
+        Expect(!IsBlack(picture, OtherPixel), "the first film is not black there");
+
+        player.Paused = false;
+        player.Stream = GD.Load<VideoStream>(Res + "clip.ogv");
+        await PauseAt(player, 0.2);
+        ExpectFilmPicture(player, "REQ-5: the next film");
+        picture = await Render(viewport);
+        Expect(IsBlack(picture, OtherPixel), "REQ-5: the next film on a control");
+        Expect(IsBlack(picture, OtherPixel + new Vector2I(64, 0)), "REQ-5: the next film on a 2D node");
+        Expect(IsBlack(picture, OtherPixel + new Vector2I(128, 0)), "REQ-5: the next film on a 3D material");
         player.OutputMode = VideoStreamPlayer.OutputModeEnum.Auto;
         player.TargetTexture = null;
         picture = await Render(viewport);
@@ -395,10 +453,15 @@ public partial class Test : FeatureTest
         return player;
     }
 
-    private async Task PauseAt(VideoStreamPlayer player, double position)
+    private async Task PlayTo(VideoStreamPlayer player, double position)
     {
         player.Play();
-        await WaitUntil(() => player.StreamPosition > position);
+        Expect(await WaitUntil(() => player.StreamPosition > position), $"the film plays past {position:F1} s");
+    }
+
+    private async Task PauseAt(VideoStreamPlayer player, double position)
+    {
+        await PlayTo(player, position);
         player.Paused = true;
     }
 
@@ -430,26 +493,85 @@ public partial class Test : FeatureTest
         return color.R > 0.8f && color.G < 0.2f && color.B < 0.2f && color.A > 0.8f;
     }
 
-    /// <summary>Compares the target texture with the picture of the player. Without a renderer there are no pixels to compare.</summary>
+    private static bool IsBlack(Image image, Vector2I pixel)
+    {
+        Color color = image.GetPixelv(pixel);
+        return color.R < 0.2f && color.G < 0.2f && color.B < 0.2f && color.A > 0.8f;
+    }
+
+    /// <summary>True if the texture has a picture: visible pixels in more than one color.</summary>
+    private static bool IsFilm(Texture2D texture)
+    {
+        Image image = texture.GetImage();
+        Color first = Empty;
+        for (int y = 0; y < image.GetHeight(); y++)
+        {
+            for (int x = 0; x < image.GetWidth(); x++)
+            {
+                Color color = image.GetPixel(x, y);
+                if (color.A == 0.0f)
+                {
+                    continue;
+                }
+                if (first.A == 0.0f)
+                {
+                    first = color;
+                }
+                else if (color != first)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /// <summary>The pixels of a texture as RGBA8. Empty without a renderer.</summary>
+    private static byte[] GetPixels(Texture2D texture)
+    {
+        if (DisplayServer.GetName() == "headless")
+        {
+            return [];
+        }
+        Image image = texture.GetImage();
+        image.Convert(Image.Format.Rgba8);
+        return image.GetData();
+    }
+
+    /// <summary>The largest difference of two pictures, 0 to 255.</summary>
+    private static int GetDifference(byte[] first, byte[] second)
+    {
+        if (first.Length != second.Length)
+        {
+            return 255;
+        }
+        int difference = 0;
+        for (int i = 0; i < first.Length; i++)
+        {
+            difference = Math.Max(difference, Math.Abs(first[i] - second[i]));
+        }
+        return difference;
+    }
+
+    /// <summary>Compares the target texture with the picture of the player. Both may be empty, as after Stop().</summary>
     private void ExpectSamePicture(VideoStreamPlayer player, string message)
     {
         if (DisplayServer.GetName() == "headless")
         {
             return;
         }
-        Image picture = player.GetVideoTexture().GetImage();
-        picture.Convert(Image.Format.Rgba8);
-        byte[] expected = picture.GetData();
-        byte[] actual = player.TargetTexture.GetImage().GetData();
-        if (!ExpectEqual(actual.Length, expected.Length, message + ", bytes"))
+        int difference = GetDifference(GetPixels(player.TargetTexture), GetPixels(player.GetVideoTexture()));
+        Expect(difference <= ByteTolerance, $"{message} (largest difference {difference} of 255)");
+    }
+
+    /// <summary>As ExpectSamePicture, and the picture must not be empty.</summary>
+    private void ExpectFilmPicture(VideoStreamPlayer player, string message)
+    {
+        if (DisplayServer.GetName() == "headless")
         {
             return;
         }
-        int difference = 0;
-        for (int i = 0; i < expected.Length; i++)
-        {
-            difference = Math.Max(difference, Math.Abs(actual[i] - expected[i]));
-        }
-        Expect(difference <= ByteTolerance, $"{message} (largest difference {difference} of 255)");
+        Expect(IsFilm(player.TargetTexture), message + ": not empty");
+        ExpectSamePicture(player, message);
     }
 }

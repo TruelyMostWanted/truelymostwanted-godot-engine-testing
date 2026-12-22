@@ -12,6 +12,9 @@ const SILENCE_DB := -60.0
 const BYTE_TOLERANCE := 2
 # A red bar of testsrc.webm and clip.ogv, in every picture.
 const RED_PIXEL := Vector2i(48, 16)
+# White in every picture of testsrc.webm, black in every picture of clip.ogv, also when it is stretched or centered.
+const OTHER_PIXEL := Vector2i(2, 30)
+const EXPECTED_ERRORS: Array[String] = ["Invalid output mode: 3.", "The video needs a DrawableTexture2D with the format RGBA8."]
 
 
 func _run_tests() -> void:
@@ -57,45 +60,51 @@ func _test_size() -> void:
 	expect_equal(screen.get_size(), Vector2(64, 64), "REQ-6: 64 x 64 before any film is chosen")
 	player.stream = load(RES + "clip.ogv")
 	expect_equal(screen.get_size(), Vector2(64, 48), "REQ-6: the size of the film before the start")
-	player.play()
-	await _wait(0.2)
+	await _play_to(player, 0.2)
+	_expect_film_picture(player, "REQ-6: the first film")
 	player.stream = load(RES + "testsrc.webm")
-	player.play()
-	await _wait(0.2)
+	await _play_to(player, 0.2)
 	expect_equal(screen.get_size(), Vector2(64, 64), "REQ-5, REQ-6: the size of the next film")
+	_expect_film_picture(player, "REQ-5, REQ-6: the next film")
+	player.stream = load(RES + "clip.ogv")
+	await _play_to(player, 0.2)
 	player.stream = null
-	expect_equal(screen.get_size(), Vector2(64, 64), "REQ-5: no film keeps the size")
+	expect_equal(screen.get_size(), Vector2(64, 48), "REQ-5: no film keeps the size")
 	screen.setup(128, 100, DrawableTexture2D.DRAWABLE_FORMAT_RGBA8, Color.TRANSPARENT)
 	player.stream = load(RES + "clip.ogv")
-	player.play()
-	await _wait(0.2)
+	await _play_to(player, 0.2)
 	expect_equal(screen.get_size(), Vector2(128, 100), "REQ-7: an own size stays")
+	if DisplayServer.get_name() != "headless":
+		expect(_is_film(screen), "REQ-7: the film is in the texture with an own size")
 	player.free()
 
 
 func _test_wrong_format() -> void:
 	var screen := DrawableTexture2D.new()
 	screen.setup(32, 32, DrawableTexture2D.DRAWABLE_FORMAT_RGBAF, Color.TRANSPARENT)
+	var before: PackedByteArray = _get_pixels(screen)
 	print("  The next ERROR is expected: a texture that is not RGBA8")
 	var player := _add_player("testsrc.webm", screen)
-	player.play()
-	expect(await _wait_until(func() -> bool: return player.stream_position > 0.2), "REQ-20: the film goes on with a wrong format")
-	expect_equal(screen.get_size(), Vector2(32, 32), "REQ-20: the texture is not changed")
+	await _play_to(player, 0.2)
+	expect_equal(screen.get_size(), Vector2(32, 32), "REQ-20: the texture keeps its size")
+	if DisplayServer.get_name() != "headless":
+		expect(_get_pixels(screen) == before, "REQ-20: the texture is not changed")
 	expect_equal(player.get_minimum_size(), Vector2(64, 64), "REQ-20: in Auto the player draws itself")
 	player.free()
 
 
 func _test_hidden_and_removed() -> void:
-	var screen := DrawableTexture2D.new()
-	var player := _add_player("testsrc.webm", screen)
-	player.hide()
-	player.play()
-	expect(await _wait_until(func() -> bool: return player.stream_position > 0.2), "REQ-14: a hidden player goes on")
-	remove_child(player)
-	expect(not player.is_playing(), "REQ-14: a player that leaves the scene stops")
-	expect_equal(screen.get_size(), Vector2(64, 64), "REQ-14: the texture keeps its size")
-	_expect_same_picture(player, "REQ-14: the texture stays as stop() left it")
-	player.free()
+	for file_name: String in ["testsrc.webm", "clip.ogv"]:
+		var screen := DrawableTexture2D.new()
+		var player := _add_player(file_name, screen)
+		player.hide()
+		await _play_to(player, 0.2)
+		_expect_film_picture(player, "REQ-14: %s, a hidden player goes on" % file_name)
+		remove_child(player)
+		expect(not player.is_playing(), "REQ-14: %s, a player that leaves the scene stops" % file_name)
+		expect_equal(screen.get_size(), FILMS[file_name], "REQ-14: %s, the texture keeps its size" % file_name)
+		_expect_same_picture(player, "REQ-14: %s, the texture stays as stop() left it" % file_name)
+		player.free()
 
 
 func _test_two_players() -> void:
@@ -103,8 +112,7 @@ func _test_two_players() -> void:
 	var screen := DrawableTexture2D.new()
 	var first := _add_player("testsrc.webm", screen)
 	first.loop = true
-	first.play()
-	await _wait(0.2)
+	await _play_to(first, 0.2)
 	var second := _add_player("clip.ogv", screen)
 	expect_equal(screen.get_size(), Vector2(64, 64), "REQ-15: a second player that is not started changes nothing")
 	second.play()
@@ -115,12 +123,16 @@ func _test_two_players() -> void:
 			flickers += 1
 		await get_tree().process_frame
 	expect_equal(flickers, 0, "REQ-15: only the player that was started last is visible")
+	expect(first.is_playing() and second.is_playing(), "REQ-15: both players go on")
+	_expect_film_picture(second, "REQ-15: the picture of the second player")
 	first.play()
 	expect_equal(screen.get_size(), Vector2(64, 64), "REQ-15: play() brings the first player back")
+	_expect_film_picture(first, "REQ-15: the picture of the first player")
 	second.play()
 	expect_equal(screen.get_size(), Vector2(64, 48), "REQ-15: play() brings the second player back")
 	second.stop()
 	expect(await _wait_until(func() -> bool: return screen.get_size() == Vector2(64, 64)), "REQ-15: the first player takes over when the second stops")
+	_expect_film_picture(first, "REQ-15: the picture after the change")
 	first.free()
 	second.free()
 
@@ -153,13 +165,14 @@ func _test_two_copies_of_a_scene() -> void:
 		if local:
 			first.get_node("Player").stream = load(RES + "testsrc.webm")
 			second.get_node("Player").stream = load(RES + "clip.ogv")
-			first.get_node("Player").play()
-			second.get_node("Player").play()
-			await _wait(0.3)
+			expect(first_texture != second_texture, "REQ-16: Local to Scene, each copy has its own texture")
+			expect(first.get_node("Player").target_texture == first_texture, "REQ-16: player and surface of a copy share the texture")
+			await _play_to(first.get_node("Player"), 0.2)
+			await _play_to(second.get_node("Player"), 0.2)
 			expect_equal(first_texture.get_size(), Vector2(64, 64), "REQ-16: Local to Scene, the first copy shows its film")
 			expect_equal(second_texture.get_size(), Vector2(64, 48), "REQ-16: Local to Scene, the second copy shows another film")
-			_expect_same_picture(first.get_node("Player"), "REQ-16: the picture of the first copy")
-			_expect_same_picture(second.get_node("Player"), "REQ-16: the picture of the second copy")
+			_expect_film_picture(first.get_node("Player"), "REQ-16: the picture of the first copy")
+			_expect_film_picture(second.get_node("Player"), "REQ-16: the picture of the second copy")
 		else:
 			expect(first_texture == second_texture, "REQ-16: without Local to Scene the copies share the texture")
 		first.free()
@@ -186,7 +199,7 @@ func _test_formats_and_sound() -> void:
 			other_peak = maxf(other_peak, AudioServer.get_bus_peak_volume_left_db(other_bus, 0))
 		expect(not player.is_playing(), "REQ-25: %s plays to its end" % file_name)
 		expect_equal(screen.get_size(), FILMS[file_name], "REQ-25: %s is in the texture" % file_name)
-		_expect_same_picture(player, "REQ-25: %s, the picture of the player" % file_name)
+		_expect_film_picture(player, "REQ-25: %s, the picture of the player" % file_name)
 		if FILMS_WITH_SOUND.has(file_name):
 			expect(film_peak > SILENCE_DB, "REQ-25: %s, the sound is on the bus of the player (%.1f dB)" % [file_name, film_peak])
 			expect(other_peak < SILENCE_DB, "REQ-25: %s, no sound on another bus" % file_name)
@@ -205,9 +218,16 @@ func _test_renderers() -> void:
 		var output: Array = []
 		var code: int = OS.execute(OS.get_executable_path(), args, output, true)
 		var text: String = output[0]
-		var passed: bool = code == 0 and text.contains("renderer: " + renderer) and not text.contains("SCRIPT ERROR")
-		if not expect(passed, "REQ-24: all checks pass in a window with %s" % renderer):
-			print(text)
+		print(text)
+		var errors: PackedStringArray = []
+		for line: String in text.split("\n"):
+			if line.contains("ERROR:"):
+				errors.append(line)
+		expect_equal(code, 0, "REQ-24: all checks pass in a window with %s" % renderer)
+		expect(text.contains("renderer: " + renderer), "REQ-24: the window uses %s" % renderer)
+		expect_equal(errors.size(), EXPECTED_ERRORS.size(), "REQ-24: %s, only the expected errors in the console" % renderer)
+		for message: String in EXPECTED_ERRORS:
+			expect(text.count("ERROR: " + message) == 1, "REQ-20, REQ-24: %s, once in the console: %s" % [renderer, message])
 
 
 func _test_clear_and_copy() -> void:
@@ -218,7 +238,7 @@ func _test_clear_and_copy() -> void:
 	var color: Color = copy.get_image().get_pixelv(RED_PIXEL)
 	expect_equal(color.a8, 128, "REQ-8: a half transparent film stays half transparent")
 	expect(color.r > 0.9, "REQ-8: its red stays bright (%.2f)" % color.r)
-	_expect_same_picture(player, "REQ-3, REQ-8: cleared and copied, nothing is blended")
+	_expect_film_picture(player, "REQ-3, REQ-8: cleared and copied, nothing is blended")
 	player.free()
 
 	# 64 x 48 in 128 x 128 is 128 x 96, with 16 empty pixels above and below.
@@ -241,6 +261,7 @@ func _test_only_new_pictures() -> void:
 	screen.setup(128, 128, DrawableTexture2D.DRAWABLE_FORMAT_RGBA8, Color.TRANSPARENT)
 	var player := _add_player("clip.ogv", screen)
 	await _pause_at(player, 0.2)
+	expect(_is_film(screen), "the film is in the texture")
 	var white: Image = Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
 	white.fill(Color.WHITE)
 	screen.blit_rect(Rect2i(0, 0, 4, 4), ImageTexture.create_from_image(white), Color.RED)
@@ -255,32 +276,47 @@ func _test_last_picture() -> void:
 	for file_name: String in ["testsrc.webm", "clip.ogv"]:
 		var screen := DrawableTexture2D.new()
 		var player := _add_player(file_name, screen)
-		player.play()
-		await _wait_until(func() -> bool: return not player.is_playing())
-		expect(_is_red(screen.get_image(), RED_PIXEL), "REQ-26: %s, the last picture stays in the texture" % file_name)
-		expect(_is_red(player.get_video_texture().get_image(), RED_PIXEL), "REQ-26: %s, the last picture stays in the player" % file_name)
-		_expect_same_picture(player, "REQ-12: %s, the same picture at the end" % file_name)
+		await _expect_last_picture(player, "REQ-26: %s with a texture" % file_name)
+		_expect_film_picture(player, "REQ-12: %s, the same picture at the end" % file_name)
+		var last: PackedByteArray = _get_pixels(screen)
 
 		player.play()
 		player.stream_position = 0.5
+		expect(absf(player.stream_position - 0.5) < 0.1, "REQ-12: %s, the film jumps (%.2f)" % [file_name, player.stream_position])
 		await _pause_at(player, 0.5)
-		_expect_same_picture(player, "REQ-12: %s, the same picture after a jump" % file_name)
-		var before: PackedByteArray = screen.get_image().get_data()
+		_expect_film_picture(player, "REQ-12: %s, the same picture after a jump" % file_name)
+		expect(_get_difference(_get_pixels(screen), last) > BYTE_TOLERANCE, "REQ-12: %s, a new picture after a jump" % file_name)
+		var before: PackedByteArray = _get_pixels(screen)
 		player.stream = null
-		expect(screen.get_image().get_data() == before, "REQ-5: %s, without a film the last picture stays" % file_name)
+		expect(_get_pixels(screen) == before, "REQ-5: %s, without a film the last picture stays" % file_name)
 
 		player.stream = load(RES + file_name)
 		player.paused = false
-		player.play()
-		await _wait_until(func() -> bool: return player.stream_position > 0.2)
+		await _play_to(player, 0.2)
+		_expect_film_picture(player, "REQ-12: %s, the picture before stop()" % file_name)
 		player.stop()
 		_expect_same_picture(player, "REQ-12: %s, the same picture after stop()" % file_name)
 
 		player.target_texture = null
-		player.play()
-		await _wait_until(func() -> bool: return not player.is_playing())
-		expect(_is_red(player.get_video_texture().get_image(), RED_PIXEL), "REQ-26: %s, the last picture stays without a texture too" % file_name)
+		await _expect_last_picture(player, "REQ-26: %s without a texture" % file_name)
 		player.free()
+
+
+## Plays the film to its end and compares the picture that stays with all pictures of the film.
+func _expect_last_picture(player: VideoStreamPlayer, message: String) -> void:
+	var film: Texture2D = player.get_video_texture()
+	var pictures: Array[PackedByteArray] = []
+	var record: Callable = func() -> void: pictures.append(_get_pixels(film))
+	film.changed.connect(record)
+	player.play()
+	expect(await _wait_until(func() -> bool: return not player.is_playing()), message + ": the film ends")
+	film.changed.disconnect(record)
+	if not expect(pictures.size() > 1, "%s: the film had %d pictures" % [message, pictures.size()]):
+		return
+	var end_picture: PackedByteArray = _get_pixels(player.get_video_texture())
+	expect(_is_red(player.get_video_texture().get_image(), RED_PIXEL), message + ": the picture is not empty at the end")
+	expect(end_picture == pictures[-1], message + ": the last picture stays")
+	expect(_get_difference(end_picture, pictures[0]) > BYTE_TOLERANCE, message + ": it is not the first picture")
 
 
 func _test_surfaces() -> void:
@@ -329,6 +365,16 @@ func _test_surfaces() -> void:
 	player.output_mode = VideoStreamPlayer.OUTPUT_MODE_DIRECT_AND_TEXTURE
 	picture = await _render(viewport)
 	expect(_is_red(picture, RED_PIXEL + Vector2i(192, 0)), "Direct And Texture: the player draws itself")
+	expect(not _is_black(picture, OTHER_PIXEL), "the first film is not black there")
+
+	player.paused = false
+	player.stream = load(RES + "clip.ogv")
+	await _pause_at(player, 0.2)
+	_expect_film_picture(player, "REQ-5: the next film")
+	picture = await _render(viewport)
+	expect(_is_black(picture, OTHER_PIXEL), "REQ-5: the next film on a control")
+	expect(_is_black(picture, OTHER_PIXEL + Vector2i(64, 0)), "REQ-5: the next film on a 2D node")
+	expect(_is_black(picture, OTHER_PIXEL + Vector2i(128, 0)), "REQ-5: the next film on a 3D material")
 	player.output_mode = VideoStreamPlayer.OUTPUT_MODE_AUTO
 	player.target_texture = null
 	picture = await _render(viewport)
@@ -346,9 +392,13 @@ func _add_player(file_name: String, screen: DrawableTexture2D) -> VideoStreamPla
 	return player
 
 
-func _pause_at(player: VideoStreamPlayer, position: float) -> void:
+func _play_to(player: VideoStreamPlayer, position: float) -> void:
 	player.play()
-	await _wait_until(func() -> bool: return player.stream_position > position)
+	expect(await _wait_until(func() -> bool: return player.stream_position > position), "the film plays past %.1f s" % position)
+
+
+func _pause_at(player: VideoStreamPlayer, position: float) -> void:
+	await _play_to(player, position)
 	player.paused = true
 
 
@@ -374,17 +424,57 @@ func _is_red(image: Image, pixel: Vector2i) -> bool:
 	return color.r > 0.8 and color.g < 0.2 and color.b < 0.2 and color.a > 0.8
 
 
-## Compares the target texture with the picture of the player. Without a renderer there are no pixels to compare.
+func _is_black(image: Image, pixel: Vector2i) -> bool:
+	var color: Color = image.get_pixelv(pixel)
+	return color.r < 0.2 and color.g < 0.2 and color.b < 0.2 and color.a > 0.8
+
+
+## True if the texture has a picture: visible pixels in more than one color.
+func _is_film(texture: Texture2D) -> bool:
+	var image: Image = texture.get_image()
+	var first := Color.TRANSPARENT
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			var color: Color = image.get_pixel(x, y)
+			if color.a == 0.0:
+				continue
+			if first.a == 0.0:
+				first = color
+			elif color != first:
+				return true
+	return false
+
+
+## The pixels of a texture as RGBA8. Empty without a renderer.
+func _get_pixels(texture: Texture2D) -> PackedByteArray:
+	if DisplayServer.get_name() == "headless":
+		return PackedByteArray()
+	var image: Image = texture.get_image()
+	image.convert(Image.FORMAT_RGBA8)
+	return image.get_data()
+
+
+## The largest difference of two pictures, 0 to 255.
+func _get_difference(first: PackedByteArray, second: PackedByteArray) -> int:
+	if first.size() != second.size():
+		return 255
+	var difference := 0
+	for i: int in first.size():
+		difference = maxi(difference, absi(first[i] - second[i]))
+	return difference
+
+
+## Compares the target texture with the picture of the player. Both may be empty, as after stop().
 func _expect_same_picture(player: VideoStreamPlayer, message: String) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	var picture: Image = player.get_video_texture().get_image()
-	picture.convert(Image.FORMAT_RGBA8)
-	var expected: PackedByteArray = picture.get_data()
-	var actual: PackedByteArray = player.target_texture.get_image().get_data()
-	if not expect_equal(actual.size(), expected.size(), message + ", bytes"):
-		return
-	var difference := 0
-	for i: int in expected.size():
-		difference = maxi(difference, absi(actual[i] - expected[i]))
+	var difference: int = _get_difference(_get_pixels(player.target_texture), _get_pixels(player.get_video_texture()))
 	expect(difference <= BYTE_TOLERANCE, "%s (largest difference %d of 255)" % [message, difference])
+
+
+## As _expect_same_picture, and the picture must not be empty.
+func _expect_film_picture(player: VideoStreamPlayer, message: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	expect(_is_film(player.target_texture), message + ": not empty")
+	_expect_same_picture(player, message)
