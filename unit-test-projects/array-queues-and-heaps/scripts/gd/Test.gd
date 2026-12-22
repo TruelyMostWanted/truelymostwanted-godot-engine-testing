@@ -221,8 +221,8 @@ func _expect_refused(method: String) -> void:
 
 
 ## For a call that reports an error on purpose. FAIL lines are errors too, so they are on again right after it.
-func _quietly(call: Callable) -> Variant:
+func _quietly(action: Callable) -> Variant:
 	Engine.print_error_messages = false
-	var result: Variant = call.call()
+	var result: Variant = action.call()
 	Engine.print_error_messages = true
 	return result
