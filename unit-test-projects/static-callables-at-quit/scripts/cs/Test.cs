@@ -7,16 +7,25 @@ namespace TruelyInteractive.StaticCallablesAtQuit;
 /// <summary>Quits with filled statics in C# and GDScript. A crash at quit turns the run red. Never empty the statics here.</summary>
 public partial class Test : FeatureTest
 {
-    protected override Task RunTests()
+    protected override async Task RunTests()
     {
         TestFillStatics();
-        return Task.CompletedTask;
+        // The quit comes long after the node was freed, and after the fill method disposed its scripts.
+        await ToSignal(GetTree().CreateTimer(2.0), SceneTreeTimer.SignalName.Timeout);
     }
 
     private void TestFillStatics()
     {
         // Disposed before the end: a C# reference would keep the script alive and hide the crash.
         using var fillerScript = GD.Load<GDScript>("res://scripts/gd/static_filler.gd");
+        // The freed node comes first: filled after the kept one, its functions hide the crash in release 0.3.0.
+        var freed = (Node)fillerScript.New();
+        freed.Name = "Freed";
+        AddChild(freed);
+        StaticHolder.FreedList = (Godot.Collections.Array)freed.Call("get_functions");
+        freed.Free();
+        Expect(!IsInstanceValid(freed) && StaticHolder.FreedList.Count == 7, "the freed filler node is gone, the C# static still holds its functions");
+
         var filler = (Node)fillerScript.New();
         filler.Name = "Kept";
         AddChild(filler);

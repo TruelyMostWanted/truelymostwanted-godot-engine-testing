@@ -6,6 +6,8 @@ const StaticHolder = preload("res://scripts/gd/static_holder.gd")
 
 func _run_tests() -> void:
 	_test_fill_statics()
+	# The quit comes long after the node was freed, and after the fill function let go of its locals.
+	await get_tree().create_timer(2.0).timeout
 
 
 func _test_fill_statics() -> void:
@@ -27,7 +29,8 @@ func _test_fill_statics() -> void:
 	expect_equal(StaticHolder.Inner.held.call(), "Kept", "static of an inner class")
 
 	freed.free()
-	expect(not is_instance_valid(freed), "one filler node is freed before quitting")
+	var orphan: Callable = StaticHolder.held_list[7]
+	expect(not is_instance_valid(freed) and not orphan.is_null() and not orphan.is_valid(), "the freed filler node is gone, the static still holds its function")
 
 
 # load() instead of a constant: only the nodes and their functions may keep the filler script.
