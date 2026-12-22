@@ -1,8 +1,8 @@
 extends FeatureTest
-## Test of Broadcast Events (EventServer and the project setting of the event names). Same tests as scripts/cs/Test.cs.
+## Test of Broadcast Events (EventServer and the project setting of the event names). Same tests as scripts/cs/Test.cs, then Enemy of the GDExtension in native/.
 ## Some checks print an ERROR or a WARNING by design. The last check fails if there was one that no check expects.
 
-const TEST_COUNT: int = 11
+const TEST_COUNT: int = 12
 const NAMES_SETTING: String = "application/events/declared_names"
 
 
@@ -65,6 +65,7 @@ func _run_tests() -> void:
 	_test_wrong_parameters()
 	_test_invalid_input()
 	await _test_thread()
+	_test_enemy()
 	_test_declared_names()
 	expect_equal(_finished, TEST_COUNT, "every test ran to its end")
 	expect_equal("\n".join(_log.take("*")), "", "no other error or warning")
@@ -346,6 +347,43 @@ func _test_thread() -> void:
 	enemy.free()
 	await get_tree().create_timer(0.0).timeout
 	expect_equal(_take_heard(), "a: null thread/hit 3, main thread true", "a sender freed in between arrives as null")
+	_end_test()
+
+
+## REQ-1, REQ-3 in C++. The class is named as text only: with the extension loaded, a script class of the same name would be a parse error.
+## Skipped only if the extension is not built: a built one that does not load fails.
+func _test_enemy() -> void:
+	# build.ps1 writes this file last, only after the library was built.
+	if not FileAccess.file_exists("res://native/broadcast_events.gdextension"):
+		print("  SKIP  Enemy (GDExtension not built, see native/README.md)")
+		_end_test()
+		return
+	if not expect(ClassDB.class_exists(&"Enemy"), "C++: the built GDExtension is loaded and registers the class"):
+		return
+	var a: Listener = _add_node("a")
+	var boss: Listener = _add_node("boss")
+	var enemies: Array[Node] = []
+	for enemy_name: String in ["goblin", "orc"]:
+		var enemy: Node = ClassDB.instantiate(&"Enemy")
+		enemy.name = enemy_name
+		add_child(enemy)
+		enemies.append(enemy)
+	var goblin: Node = enemies[0]
+	var orc: Node = enemies[1]
+	EventServer.add_listener(&"enemy/defeated", a.hear)
+	goblin.call(&"die")
+	expect_equal(_take_heard(), "a: goblin enemy/defeated 10", "C++: a script hears the event of C++")
+	goblin.call(&"listen")
+	EventServer.emit(boss, &"enemy/defeated", 5)
+	expect_equal(goblin.call(&"take_heard"), "boss enemy/defeated 5", "C++: C++ hears the event of a script")
+	orc.call(&"die")
+	expect_equal(goblin.call(&"take_heard"), "orc enemy/defeated 10", "C++: C++ hears the event of C++, whoever sends it")
+	EventServer.emit(boss, &"enemy/healed", 5)
+	expect_equal(goblin.call(&"take_heard"), "", "C++: another name is not heard")
+	_heard.clear()
+	goblin.free()
+	EventServer.emit(boss, &"enemy/defeated", 6)
+	expect_equal(_take_heard(), "a: boss enemy/defeated 6", "C++: after a listening enemy was freed the others still hear the event")
 	_end_test()
 
 
