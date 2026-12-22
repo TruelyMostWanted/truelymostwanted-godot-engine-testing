@@ -25,14 +25,11 @@ public partial class Test : FeatureTest
         TestSortedArrayIsHeap();
         TestEmpty();
         TestReadOnly();
-        // These calls report errors on purpose.
-        Engine.PrintErrorMessages = false;
         TestWrongType();
         TestCannotCompare();
         TestNoHeap();
         TestWrongFunction();
         TestFunctionChangesArray();
-        Engine.PrintErrorMessages = true;
         return Task.CompletedTask;
     }
 
@@ -186,6 +183,7 @@ public partial class Test : FeatureTest
         empty.MakeReadOnly();
         ExpectReadOnly(() => empty.Dequeue(), "typed, read-only and empty: Dequeue throws");
         ExpectReadOnly(() => empty.HeapPop(), "typed, read-only and empty: HeapPop throws");
+        ExpectReadOnly(() => empty.HeapPopCustom(func: larger), "typed, read-only and empty: HeapPopCustom throws");
     }
 
     private void TestWrongType()
@@ -194,11 +192,11 @@ public partial class Test : FeatureTest
         var numbers = new Array<int> { 1, 2, 3 };
         // The same array without its type in C#, so that the check happens while the game runs.
         var wrong = (Array)numbers;
-        wrong.Enqueue(value: "Orc");
-        wrong.HeapPush(value: "Orc");
-        wrong.HeapPushCustom(value: "Orc", func: larger);
-        ExpectEqual(wrong.InsertSorted(value: "Orc"), -1, "wrong type: InsertSorted gives -1");
-        ExpectEqual(wrong.InsertSortedCustom(value: "Orc", func: larger), -1, "wrong type: InsertSortedCustom gives -1");
+        Quietly(() => wrong.Enqueue(value: "Orc"));
+        Quietly(() => wrong.HeapPush(value: "Orc"));
+        Quietly(() => wrong.HeapPushCustom(value: "Orc", func: larger));
+        ExpectEqual(Quietly(() => wrong.InsertSorted(value: "Orc")), -1, "wrong type: InsertSorted gives -1");
+        ExpectEqual(Quietly(() => wrong.InsertSortedCustom(value: "Orc", func: larger)), -1, "wrong type: InsertSortedCustom gives -1");
         Expect(numbers.RecursiveEqual(new Array<int> { 1, 2, 3 }), "wrong type: the array stays as it is");
     }
 
@@ -207,14 +205,14 @@ public partial class Test : FeatureTest
         var units = new Array<RefCounted>();
         units.HeapPush(value: new RefCounted());
         ExpectEqual(units.Count, 1, "the first unit is always added");
-        units.HeapPush(value: new RefCounted());
+        Quietly(() => units.HeapPush(value: new RefCounted()));
         ExpectEqual(units.Count, 1, "the second unit without a number is not added");
-        ExpectEqual(units.InsertSorted(value: new RefCounted()), -1, "InsertSorted of a unit gives -1");
+        ExpectEqual(Quietly(() => units.InsertSorted(value: new RefCounted())), -1, "InsertSorted of a unit gives -1");
         var others = new Array { new RefCounted(), new RefCounted(), new RefCounted() };
         int taken = 0;
         while (others.Count > 0 && taken < 4)
         {
-            others.HeapPop();
+            Quietly(() => others.HeapPop());
             taken++;
         }
         ExpectEqual(taken, 3, "a loop over units without a number ends");
@@ -223,7 +221,7 @@ public partial class Test : FeatureTest
     private void TestNoHeap()
     {
         var numbers = new Array { 5, 1, 3 };
-        ExpectEqual(numbers.HeapPop().AsInt32(), 5, "no heap: HeapPop gives the first element");
+        ExpectEqual(Quietly(() => numbers.HeapPop()).AsInt32(), 5, "no heap: HeapPop gives the first element");
         ExpectEqual(numbers.Count, 2, "no heap: HeapPop removes it");
     }
 
@@ -233,17 +231,17 @@ public partial class Test : FeatureTest
         foreach (Callable function in new[] { noBool, default(Callable) })
         {
             var array = new Array { 1, 2, 3 };
-            array.HeapPushCustom(value: 0, func: function);
-            ExpectEqual(array.InsertSortedCustom(value: 0, func: function), -1, "wrong function: InsertSortedCustom gives -1");
+            Quietly(() => array.HeapPushCustom(value: 0, func: function));
+            ExpectEqual(Quietly(() => array.InsertSortedCustom(value: 0, func: function)), -1, "wrong function: InsertSortedCustom gives -1");
             Expect(array.RecursiveEqual(new Array { 1, 2, 3 }), "wrong function: nothing is added");
-            ExpectEqual(array.HeapPopCustom(func: function).AsInt32(), 1, "wrong function: HeapPopCustom gives the first element");
+            ExpectEqual(Quietly(() => array.HeapPopCustom(func: function)).AsInt32(), 1, "wrong function: HeapPopCustom gives the first element");
             ExpectEqual(array.Count, 2, "wrong function: HeapPopCustom removes it");
 
             var typed = new Array<int> { 1, 2, 3 };
-            typed.HeapPushCustom(value: 0, func: function);
-            ExpectEqual(typed.InsertSortedCustom(value: 0, func: function), -1, "typed, wrong function: InsertSortedCustom gives -1");
+            Quietly(() => typed.HeapPushCustom(value: 0, func: function));
+            ExpectEqual(Quietly(() => typed.InsertSortedCustom(value: 0, func: function)), -1, "typed, wrong function: InsertSortedCustom gives -1");
             Expect(typed.RecursiveEqual(new Array<int> { 1, 2, 3 }), "typed, wrong function: nothing is added");
-            ExpectEqual(typed.HeapPopCustom(func: function), 1, "typed, wrong function: HeapPopCustom gives the first element");
+            ExpectEqual(Quietly(() => typed.HeapPopCustom(func: function)), 1, "typed, wrong function: HeapPopCustom gives the first element");
             ExpectEqual(typed.Count, 2, "typed, wrong function: HeapPopCustom removes it");
         }
     }
@@ -256,21 +254,32 @@ public partial class Test : FeatureTest
         _lockedTyped = new Array<int>();
         _refused = 0;
         _locked.HeapPushCustom(value: 2, func: smallerAndPush);
+        ExpectRefused("HeapPushCustom");
         Expect(_locked.RecursiveEqual(new Array { 1, 3, 2 }), "the function cannot add while HeapPushCustom compares");
+        _refused = 0;
         ExpectEqual(_locked.HeapPopCustom(func: smallerAndPush).AsInt32(), 1, "HeapPopCustom gives the smallest");
+        ExpectRefused("HeapPopCustom");
         Expect(_locked.RecursiveEqual(new Array { 2, 3 }), "the function cannot add while HeapPopCustom compares");
+        _refused = 0;
         ExpectEqual(_locked.InsertSortedCustom(value: 4, func: smallerAndPush), 2, "InsertSortedCustom gives the place");
+        ExpectRefused("InsertSortedCustom");
         Expect(_locked.RecursiveEqual(new Array { 2, 3, 4 }), "the function cannot add while InsertSortedCustom compares");
         Expect(!_locked.IsReadOnly, "the array can be changed again afterwards");
-        Expect(_refused > 0, "the function got the read-only exception");
 
         _locked = new Array();
         _lockedTyped = new Array<int> { 1, 3 };
+        _refused = 0;
         _lockedTyped.HeapPushCustom(value: 2, func: smallerAndPush);
+        ExpectRefused("typed: HeapPushCustom");
         Expect(_lockedTyped.RecursiveEqual(new Array<int> { 1, 3, 2 }), "typed: the function cannot add while HeapPushCustom compares");
+        _refused = 0;
         ExpectEqual(_lockedTyped.HeapPopCustom(func: smallerAndPush), 1, "typed: HeapPopCustom gives the smallest");
+        ExpectRefused("typed: HeapPopCustom");
+        Expect(_lockedTyped.RecursiveEqual(new Array<int> { 2, 3 }), "typed: the function cannot add while HeapPopCustom compares");
+        _refused = 0;
         ExpectEqual(_lockedTyped.InsertSortedCustom(value: 4, func: smallerAndPush), 2, "typed: InsertSortedCustom gives the place");
-        Expect(_lockedTyped.RecursiveEqual(new Array<int> { 2, 3, 4 }), "typed: the function cannot add while it compares");
+        ExpectRefused("typed: InsertSortedCustom");
+        Expect(_lockedTyped.RecursiveEqual(new Array<int> { 2, 3, 4 }), "typed: the function cannot add while InsertSortedCustom compares");
         Expect(!_lockedTyped.IsReadOnly, "typed: the array can be changed again afterwards");
     }
 
@@ -288,6 +297,29 @@ public partial class Test : FeatureTest
             _refused++;
         }
         return a < b;
+    }
+
+    private void ExpectRefused(string method)
+        => Expect(_refused > 0, $"{method}: the function got the read-only exception");
+
+    // For a call that reports an error on purpose. FAIL lines are errors too, so they are on again right after it.
+    private static void Quietly(System.Action call) => Quietly(() =>
+    {
+        call();
+        return true;
+    });
+
+    private static T Quietly<T>(System.Func<T> call)
+    {
+        Engine.PrintErrorMessages = false;
+        try
+        {
+            return call();
+        }
+        finally
+        {
+            Engine.PrintErrorMessages = true;
+        }
     }
 
     private void ExpectNull(Variant actual, string message)

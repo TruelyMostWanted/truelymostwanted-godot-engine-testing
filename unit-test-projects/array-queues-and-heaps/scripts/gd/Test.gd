@@ -3,6 +3,7 @@ extends FeatureTest
 ## The error cases check that the array stays as it is; the error texts are checked by the unit tests of the engine.
 
 var _locked: Array = []
+var _refused: int = 0
 
 
 func _run_tests() -> void:
@@ -13,15 +14,12 @@ func _run_tests() -> void:
 	_test_insert_sorted()
 	_test_sorted_array_is_heap()
 	_test_empty()
-	# These calls report errors on purpose.
-	Engine.print_error_messages = false
 	_test_read_only()
 	_test_wrong_type()
 	_test_cannot_compare()
 	_test_no_heap()
 	_test_wrong_function()
 	_test_function_changes_array()
-	Engine.print_error_messages = true
 
 
 func _test_queue() -> void:
@@ -119,14 +117,14 @@ func _test_read_only() -> void:
 	var larger: Callable = func(a: int, b: int) -> bool: return a > b
 	var array: Array = [1, 2, 3]
 	array.make_read_only()
-	array.enqueue(4)
-	array.heap_push(0)
-	array.heap_push_custom(9, larger)
-	expect_equal(array.dequeue(), null, "read-only: dequeue gives null")
-	expect_equal(array.heap_pop(), null, "read-only: heap_pop gives null")
-	expect_equal(array.heap_pop_custom(larger), null, "read-only: heap_pop_custom gives null")
-	expect_equal(array.insert_sorted(2), -1, "read-only: insert_sorted gives -1")
-	expect_equal(array.insert_sorted_custom(2, larger), -1, "read-only: insert_sorted_custom gives -1")
+	_quietly(func() -> void: array.enqueue(4))
+	_quietly(func() -> void: array.heap_push(0))
+	_quietly(func() -> void: array.heap_push_custom(9, larger))
+	expect_equal(_quietly(func() -> Variant: return array.dequeue()), null, "read-only: dequeue gives null")
+	expect_equal(_quietly(func() -> Variant: return array.heap_pop()), null, "read-only: heap_pop gives null")
+	expect_equal(_quietly(func() -> Variant: return array.heap_pop_custom(larger)), null, "read-only: heap_pop_custom gives null")
+	expect_equal(_quietly(func() -> int: return array.insert_sorted(2)), -1, "read-only: insert_sorted gives -1")
+	expect_equal(_quietly(func() -> int: return array.insert_sorted_custom(2, larger)), -1, "read-only: insert_sorted_custom gives -1")
 	expect_equal(array.heap_peek(), 1, "read-only: heap_peek works")
 	expect_equal(array, [1, 2, 3], "read-only: the array stays as it is")
 
@@ -136,11 +134,11 @@ func _test_wrong_type() -> void:
 	var numbers: Array[int] = [1, 2, 3]
 	# Without a static type, so that the check happens while the game runs.
 	var wrong: Variant = "Orc"
-	numbers.enqueue(wrong)
-	numbers.heap_push(wrong)
-	numbers.heap_push_custom(wrong, larger)
-	expect_equal(numbers.insert_sorted(wrong), -1, "wrong type: insert_sorted gives -1")
-	expect_equal(numbers.insert_sorted_custom(wrong, larger), -1, "wrong type: insert_sorted_custom gives -1")
+	_quietly(func() -> void: numbers.enqueue(wrong))
+	_quietly(func() -> void: numbers.heap_push(wrong))
+	_quietly(func() -> void: numbers.heap_push_custom(wrong, larger))
+	expect_equal(_quietly(func() -> int: return numbers.insert_sorted(wrong)), -1, "wrong type: insert_sorted gives -1")
+	expect_equal(_quietly(func() -> int: return numbers.insert_sorted_custom(wrong, larger)), -1, "wrong type: insert_sorted_custom gives -1")
 	expect_equal(numbers, [1, 2, 3], "wrong type: the array stays as it is")
 
 
@@ -148,20 +146,20 @@ func _test_cannot_compare() -> void:
 	var units: Array[RefCounted] = []
 	units.heap_push(RefCounted.new())
 	expect_equal(units.size(), 1, "the first unit is always added")
-	units.heap_push(RefCounted.new())
+	_quietly(func() -> void: units.heap_push(RefCounted.new()))
 	expect_equal(units.size(), 1, "the second unit without a number is not added")
-	expect_equal(units.insert_sorted(RefCounted.new()), -1, "insert_sorted of a unit gives -1")
+	expect_equal(_quietly(func() -> int: return units.insert_sorted(RefCounted.new())), -1, "insert_sorted of a unit gives -1")
 	var others: Array = [RefCounted.new(), RefCounted.new(), RefCounted.new()]
 	var taken: int = 0
 	while not others.is_empty():
-		others.heap_pop()
+		_quietly(func() -> Variant: return others.heap_pop())
 		taken += 1
 	expect_equal(taken, 3, "a loop over units without a number ends")
 
 
 func _test_no_heap() -> void:
 	var numbers: Array = [5, 1, 3]
-	expect_equal(numbers.heap_pop(), 5, "no heap: heap_pop gives the first element")
+	expect_equal(_quietly(func() -> Variant: return numbers.heap_pop()), 5, "no heap: heap_pop gives the first element")
 	expect_equal(numbers.size(), 2, "no heap: heap_pop removes it")
 
 
@@ -169,24 +167,62 @@ func _test_wrong_function() -> void:
 	var no_bool: Callable = func(_a: int, _b: int) -> int: return 1
 	for function: Callable in [no_bool, Callable()]:
 		var array: Array = [1, 2, 3]
-		array.heap_push_custom(0, function)
-		expect_equal(array.insert_sorted_custom(0, function), -1, "wrong function: insert_sorted_custom gives -1")
+		_quietly(func() -> void: array.heap_push_custom(0, function))
+		expect_equal(_quietly(func() -> int: return array.insert_sorted_custom(0, function)), -1, "wrong function: insert_sorted_custom gives -1")
 		expect_equal(array, [1, 2, 3], "wrong function: nothing is added")
-		expect_equal(array.heap_pop_custom(function), 1, "wrong function: heap_pop_custom gives the first element")
+		expect_equal(_quietly(func() -> Variant: return array.heap_pop_custom(function)), 1, "wrong function: heap_pop_custom gives the first element")
 		expect_equal(array.size(), 2, "wrong function: heap_pop_custom removes it")
 
 
 func _test_function_changes_array() -> void:
 	_locked = [1, 3]
+	_refused = 0
 	_locked.heap_push_custom(2, _smaller_and_push)
+	_expect_refused("heap_push_custom")
 	expect_equal(_locked, [1, 3, 2], "the function cannot add while heap_push_custom compares")
+	_refused = 0
 	expect_equal(_locked.heap_pop_custom(_smaller_and_push), 1, "heap_pop_custom gives the smallest")
+	_expect_refused("heap_pop_custom")
 	expect_equal(_locked, [2, 3], "the function cannot add while heap_pop_custom compares")
+	_refused = 0
 	expect_equal(_locked.insert_sorted_custom(4, _smaller_and_push), 2, "insert_sorted_custom gives the place")
+	_expect_refused("insert_sorted_custom")
 	expect_equal(_locked, [2, 3, 4], "the function cannot add while insert_sorted_custom compares")
 	expect(not _locked.is_read_only(), "the array can be changed again afterwards")
 
+	var typed: Array[int] = [1, 3]
+	_locked = typed
+	_refused = 0
+	_locked.heap_push_custom(2, _smaller_and_push)
+	_expect_refused("typed: heap_push_custom")
+	expect_equal(_locked, [1, 3, 2], "typed: the function cannot add while heap_push_custom compares")
+	_refused = 0
+	expect_equal(_locked.heap_pop_custom(_smaller_and_push), 1, "typed: heap_pop_custom gives the smallest")
+	_expect_refused("typed: heap_pop_custom")
+	expect_equal(_locked, [2, 3], "typed: the function cannot add while heap_pop_custom compares")
+	_refused = 0
+	expect_equal(_locked.insert_sorted_custom(4, _smaller_and_push), 2, "typed: insert_sorted_custom gives the place")
+	_expect_refused("typed: insert_sorted_custom")
+	expect_equal(_locked, [2, 3, 4], "typed: the function cannot add while insert_sorted_custom compares")
+	expect(not _locked.is_read_only(), "typed: the array can be changed again afterwards")
 
+
+## Tries to add to the array that is compared, which is read-only meanwhile: a refused add leaves the size.
 func _smaller_and_push(a: int, b: int) -> bool:
-	_locked.push_back(100)
+	var size: int = _locked.size()
+	_quietly(func() -> void: _locked.push_back(100))
+	if _locked.size() == size:
+		_refused += 1
 	return a < b
+
+
+func _expect_refused(method: String) -> void:
+	expect(_refused > 0, "%s: the function could not add" % method)
+
+
+## For a call that reports an error on purpose. FAIL lines are errors too, so they are on again right after it.
+func _quietly(call: Callable) -> Variant:
+	Engine.print_error_messages = false
+	var result: Variant = call.call()
+	Engine.print_error_messages = true
+	return result
