@@ -113,6 +113,7 @@ func _test_lists() -> void:
 	remove_child(second)
 	expect_equal(_names(get_tree().get_nodes_with_any_tag(6)), "First", "a removed node is missing")
 	add_child(second)
+	expect_equal(_names(get_tree().get_nodes_with_any_tag(14)), "First,Inner,Second", "an added node is listed at the end")
 	move_child(second, first.get_index())
 	expect_equal(_names(get_tree().get_nodes_with_any_tag(14)), "Second,First,Inner", "a moved node is listed at its new place")
 
@@ -122,7 +123,7 @@ func _test_lists() -> void:
 	for node: Node in listed:
 		node.set_node_tag("flying", false)
 		node.free()
-	expect(get_tree().get_nodes_with_any_tag(6).is_empty(), "tags change and nodes are freed while walking the list")
+	expect(get_tree().get_nodes_with_any_tag(14).is_empty(), "tags change and nodes are freed while walking the list")
 	outside.free()
 
 

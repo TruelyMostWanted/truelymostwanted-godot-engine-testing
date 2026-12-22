@@ -122,6 +122,7 @@ public partial class Test : FeatureTest
         RemoveChild(second);
         ExpectEqual(Names(GetTree().GetNodesWithAnyTag(mask: 6UL)), "First", "a removed node is missing");
         AddChild(second);
+        ExpectEqual(Names(GetTree().GetNodesWithAnyTag(mask: 14UL)), "First,Inner,Second", "an added node is listed at the end");
         MoveChild(second, first.GetIndex());
         ExpectEqual(Names(GetTree().GetNodesWithAnyTag(mask: 14UL)), "Second,First,Inner", "a moved node is listed at its new place");
 
