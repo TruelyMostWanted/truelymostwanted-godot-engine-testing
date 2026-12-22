@@ -30,6 +30,7 @@ public partial class Test : FeatureTest
         TestNoHeap();
         TestWrongFunction();
         TestFunctionChangesArray();
+        TestFunctionLocksArray();
         return Task.CompletedTask;
     }
 
@@ -244,6 +245,19 @@ public partial class Test : FeatureTest
             ExpectEqual(Quietly(() => typed.HeapPopCustom(func: function)), 1, "typed, wrong function: HeapPopCustom gives the first element");
             ExpectEqual(typed.Count, 2, "typed, wrong function: HeapPopCustom removes it");
         }
+
+        // With nothing to compare: a function that cannot be called is an error all the same.
+        foreach (Callable function in new[] { default(Callable), new Callable(this, "MissingMethod") })
+        {
+            var empty = new Array();
+            Quietly(() => empty.HeapPushCustom(value: 7, func: function));
+            ExpectEqual(empty.Count, 0, "no function, empty array: HeapPushCustom adds nothing");
+            ExpectEqual(Quietly(() => empty.InsertSortedCustom(value: 7, func: function)), -1, "no function, empty array: InsertSortedCustom gives -1");
+            ExpectEqual(empty.Count, 0, "no function, empty array: InsertSortedCustom adds nothing");
+            var single = new Array<int> { 7 };
+            ExpectEqual(Quietly(() => single.HeapPopCustom(func: function)), 7, "no function, one element: HeapPopCustom gives it");
+            ExpectEqual(single.Count, 0, "no function, one element: HeapPopCustom removes it");
+        }
     }
 
     private void TestFunctionChangesArray()
@@ -281,6 +295,21 @@ public partial class Test : FeatureTest
         ExpectRefused("typed: InsertSortedCustom");
         Expect(_lockedTyped.RecursiveEqual(new Array<int> { 2, 3, 4 }), "typed: the function cannot add while InsertSortedCustom compares");
         Expect(!_lockedTyped.IsReadOnly, "typed: the array can be changed again afterwards");
+    }
+
+    private void TestFunctionLocksArray()
+    {
+        var array = new Array { 1, 3 };
+        var smallerAndLock = Callable.From(func: (int a, int b) =>
+        {
+            Quietly(() => array.MakeReadOnly());
+            return a < b;
+        });
+        array.HeapPushCustom(value: 2, func: smallerAndLock);
+        Expect(array.RecursiveEqual(new Array { 1, 3, 2 }), "the function cannot lock while HeapPushCustom compares");
+        ExpectEqual(array.HeapPopCustom(func: smallerAndLock).AsInt32(), 1, "HeapPopCustom gives the smallest although the function tries to lock");
+        ExpectEqual(array.InsertSortedCustom(value: 4, func: smallerAndLock), 2, "InsertSortedCustom gives the place although the function tries to lock");
+        Expect(!array.IsReadOnly, "the array is not locked afterwards");
     }
 
     /// <summary>Tries to add to the array that is compared. Only that array is read-only meanwhile.</summary>

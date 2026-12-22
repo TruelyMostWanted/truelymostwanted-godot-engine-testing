@@ -21,6 +21,7 @@ func _run_tests() -> void:
 	_test_no_heap()
 	_test_wrong_function()
 	_test_function_changes_array()
+	_test_function_locks_array()
 	_test_battle_queue()
 
 
@@ -175,6 +176,17 @@ func _test_wrong_function() -> void:
 		expect_equal(_quietly(func() -> Variant: return array.heap_pop_custom(function)), 1, "wrong function: heap_pop_custom gives the first element")
 		expect_equal(array.size(), 2, "wrong function: heap_pop_custom removes it")
 
+	# With nothing to compare: a function that cannot be called is an error all the same.
+	for function: Callable in [Callable(), Callable(self, &"_missing_method")]:
+		var empty: Array = []
+		_quietly(func() -> void: empty.heap_push_custom(7, function))
+		expect_equal(empty, [], "no function, empty array: heap_push_custom adds nothing")
+		expect_equal(_quietly(func() -> int: return empty.insert_sorted_custom(7, function)), -1, "no function, empty array: insert_sorted_custom gives -1")
+		expect_equal(empty, [], "no function, empty array: insert_sorted_custom adds nothing")
+		var single: Array = [7]
+		expect_equal(_quietly(func() -> Variant: return single.heap_pop_custom(function)), 7, "no function, one element: heap_pop_custom gives it")
+		expect_equal(single, [], "no function, one element: heap_pop_custom removes it")
+
 
 func _test_function_changes_array() -> void:
 	_locked = [1, 3]
@@ -207,6 +219,15 @@ func _test_function_changes_array() -> void:
 	_expect_refused("typed: insert_sorted_custom")
 	expect_equal(_locked, [2, 3, 4], "typed: the function cannot add while insert_sorted_custom compares")
 	expect(not _locked.is_read_only(), "typed: the array can be changed again afterwards")
+
+
+func _test_function_locks_array() -> void:
+	_locked = [1, 3]
+	_locked.heap_push_custom(2, _smaller_and_lock)
+	expect_equal(_locked, [1, 3, 2], "the function cannot lock while heap_push_custom compares")
+	expect_equal(_locked.heap_pop_custom(_smaller_and_lock), 1, "heap_pop_custom gives the smallest although the function tries to lock")
+	expect_equal(_locked.insert_sorted_custom(4, _smaller_and_lock), 2, "insert_sorted_custom gives the place although the function tries to lock")
+	expect(not _locked.is_read_only(), "the array is not locked afterwards")
 
 
 ## The class is named as text only, so that this file parses without the extension.
@@ -245,6 +266,12 @@ func _smaller_and_push(a: int, b: int) -> bool:
 	_quietly(func() -> void: _locked.push_back(100))
 	if _locked.size() == size:
 		_refused += 1
+	return a < b
+
+
+## Tries to lock the array that is compared.
+func _smaller_and_lock(a: int, b: int) -> bool:
+	_quietly(func() -> void: _locked.make_read_only())
 	return a < b
 
 
