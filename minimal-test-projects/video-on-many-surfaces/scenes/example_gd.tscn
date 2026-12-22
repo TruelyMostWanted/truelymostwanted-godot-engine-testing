@@ -132,6 +132,31 @@ corner_radius_bottom_left = 6
 [sub_resource type="FontVariation" id="bold"]
 variation_embolden = 0.8
 
+[sub_resource type="Gradient" id="glow_gradient"]
+colors = PackedColorArray(0.85, 0.27, 0.48, 0.35, 0.85, 0.27, 0.48, 0)
+
+[sub_resource type="GradientTexture2D" id="glow_texture"]
+gradient = SubResource("glow_gradient")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="glow"]
+transparency = 1
+shading_mode = 0
+albedo_texture = SubResource("glow_texture")
+
+[sub_resource type="QuadMesh" id="glow_quad"]
+size = Vector2(11, 5)
+
+[sub_resource type="StandardMaterial3D" id="turntable"]
+shading_mode = 0
+albedo_color = Color(0.14, 0.13, 0.18, 1)
+
+[sub_resource type="SphereMesh" id="turntable_mesh"]
+radius = 0.302
+height = 0.605
+
 [node name="Club" type="Node3D"]
 script = ExtResource("script")
 
@@ -265,6 +290,21 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2.5009, -1.6019, -6)
 mesh = SubResource("Guest5_head")
 material_override = SubResource("c_0e0b16")
 
+[node name="Glow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, -2.5083, -7.5)
+mesh = SubResource("glow_quad")
+material_override = SubResource("glow")
+
+[node name="Turntable1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7056, -1.0016, -7.98)
+mesh = SubResource("turntable_mesh")
+material_override = SubResource("turntable")
+
+[node name="Turntable2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7056, -1.0016, -7.98)
+mesh = SubResource("turntable_mesh")
+material_override = SubResource("turntable")
+
 [node name="Billboard" type="Sprite2D" parent="."]
 position = Vector2(130, 500)
 scale = Vector2(0.25, 0.25)
@@ -278,6 +318,7 @@ target_texture = SubResource("screen")
 
 [node name="News" type="VideoStreamPlayer" parent="."]
 stream = ExtResource("music")
+target_texture = SubResource("screen")
 
 [node name="Menu" type="CanvasLayer" parent="."]
 
