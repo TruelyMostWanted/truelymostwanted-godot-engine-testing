@@ -56,22 +56,31 @@ albedo_color = Color(0.0471, 0.0431, 0.0941, 1)
 [sub_resource type="QuadMesh" id="mesh_Ceiling"]
 size = Vector2(14.6608, 11.3416)
 
-[sub_resource type="Gradient" id="glow_gradient"]
-colors = PackedColorArray(0.85, 0.27, 0.48, 0.55, 0.85, 0.27, 0.48, 0)
+[sub_resource type="Shader" id="glow_shader"]
+code = "shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never;
 
-[sub_resource type="GradientTexture2D" id="glow_texture"]
-gradient = SubResource("glow_gradient")
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(1, 0.5)
+// an ellipse on the screen as in the MOCKUP, the same on the floor and on the back wall
+uniform vec4 color : source_color;
 
-[sub_resource type="StandardMaterial3D" id="glow"]
-transparency = 1
-shading_mode = 0
-albedo_texture = SubResource("glow_texture")
+void fragment() {
+	// pixels of the 1152 x 648 window, from the point the camera looks at
+	vec2 p = VERTEX.xy / -VERTEX.z * 816.12;
+	float r = length(vec2(p.x / 345.0, (p.y + 252.4) / 88.0));
+	ALBEDO = color.rgb;
+	ALPHA = color.a * pow(clamp(1.0 - r, 0.0, 1.0), 1.55);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="glow"]
+shader = SubResource("glow_shader")
+shader_parameter/color = Color(0.85, 0.27, 0.48, 0.35)
 
 [sub_resource type="QuadMesh" id="mesh_Glow"]
-size = Vector2(10.6029, 7.6009)
+size = Vector2(14.6608, 8.541)
+
+[sub_resource type="QuadMesh" id="mesh_GlowWall"]
+size = Vector2(14.6608, 0.7927)
 
 [sub_resource type="StandardMaterial3D" id="tv"]
 shading_mode = 0
@@ -178,8 +187,13 @@ mesh = SubResource("mesh_Ceiling")
 material_override = SubResource("c_0c0b18")
 
 [node name="Glow" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, -0.0155, 0.9999, 0, -0.9999, -0.0155, 0, -4.6209, -15.023)
+transform = Transform3D(1, 0, 0, 0, -0.0155, 0.9999, 0, -0.9999, -0.0155, 0, -4.6215, -15.07)
 mesh = SubResource("mesh_Glow")
+material_override = SubResource("glow")
+
+[node name="GlowWall" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4.2913, -19.335)
+mesh = SubResource("mesh_GlowWall")
 material_override = SubResource("glow")
 
 [node name="Outline1" type="MeshInstance3D" parent="."]
