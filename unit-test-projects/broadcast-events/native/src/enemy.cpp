@@ -20,7 +20,7 @@ void Enemy::listen() {
 void Enemy::_on_enemy_defeated(Object *p_sender, const StringName &p_event, int p_payload) {
 	Node *sender = Object::cast_to<Node>(p_sender);
 	const String sender_name = sender == nullptr ? String("null") : String(sender->get_name());
-	heard = sender_name + " " + String(p_event) + " " + String::num_int64(p_payload);
+	heard = String("{0} {1} {2}").format(Array::make(sender_name, p_event, p_payload));
 }
 
 // Returns what was heard last and forgets it.
