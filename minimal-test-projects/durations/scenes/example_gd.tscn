@@ -1,0 +1,12 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://durations/scripts/gd/Example.gd" id="1"]
+
+[node name="ExampleGd" type="VBoxContainer"]
+script = ExtResource("1")
+
+[node name="TimeSpanPicker" type="TimeSpanPicker" parent="."]
+
+[node name="TimeSpanPickerButton" type="TimeSpanPickerButton" parent="."]
+
+[node name="TimeSpanDialog" type="TimeSpanDialog" parent="."]
