@@ -187,12 +187,12 @@ func _measure_record() -> void:
 			match message[0]:
 				"bench:ready":
 					recording = int(data[0])
-					peer.put_var(["events:record", message[1], [data[0]]])
+					peer.put_var(["event_server:record", message[1], [data[0]]])
 					peer.put_var(["bench:go", message[1], []])
 				"bench:result":
 					emit_usec[int(data[0])].append(data[1])
 					empty_usec[int(data[0])].append(data[2])
-				"events:batch":
+				"event_server:batch":
 					batches[recording] += 1
 					records += data[0].size()
 					left_out += data[1]
