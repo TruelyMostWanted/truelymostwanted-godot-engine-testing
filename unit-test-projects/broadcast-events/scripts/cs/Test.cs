@@ -301,7 +301,7 @@ public partial class Test : FeatureTest
         ExpectEqual(TakeHeard(), "a: int 5, b: null wrong/type 5", "a listener with a typed payload hears a value that fits");
         EventServer.Emit(sender: null, @event: "wrong/type", payload: "text");
         // C# converts a value of the wrong type silently, so the server sees no error and the listener is called.
-        // This gap is not a wanted behavior: neither the converted value nor the missing error is checked here.
+        // This is written in REQ-14 and on the class page. The converted value is not checked.
         Expect(TakeHeard().EndsWith("b: null wrong/type text"), "wrong type: the others still hear the event");
         _log.Take("ERROR: *\"wrong/type\"*");
         // By name: with Callable.From the error of a wrong number of parameters does not contain the event name.
