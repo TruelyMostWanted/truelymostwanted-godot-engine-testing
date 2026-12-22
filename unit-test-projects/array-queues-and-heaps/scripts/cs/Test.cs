@@ -29,7 +29,9 @@ public partial class Test : FeatureTest
         TestCannotCompare();
         TestNoHeap();
         TestWrongFunction();
+        TestStaticFunctionOfScript();
         TestFunctionChangesArray();
+        TestFunctionLocksArray();
         return Task.CompletedTask;
     }
 
@@ -244,7 +246,40 @@ public partial class Test : FeatureTest
             ExpectEqual(Quietly(() => typed.HeapPopCustom(func: function)), 1, "typed, wrong function: HeapPopCustom gives the first element");
             ExpectEqual(typed.Count, 2, "typed, wrong function: HeapPopCustom removes it");
         }
+
+        // With nothing to compare: a function that cannot be called is an error all the same.
+        foreach (Callable function in new[] { default(Callable), new Callable(this, "MissingMethod") })
+        {
+            var empty = new Array();
+            Quietly(() => empty.HeapPushCustom(value: 7, func: function));
+            ExpectEqual(empty.Count, 0, "no function, empty array: HeapPushCustom adds nothing");
+            ExpectEqual(Quietly(() => empty.InsertSortedCustom(value: 7, func: function)), -1, "no function, empty array: InsertSortedCustom gives -1");
+            ExpectEqual(empty.Count, 0, "no function, empty array: InsertSortedCustom adds nothing");
+            var single = new Array<int> { 7 };
+            ExpectEqual(Quietly(() => single.HeapPopCustom(func: function)), 7, "no function, one element: HeapPopCustom gives it");
+            ExpectEqual(single.Count, 0, "no function, one element: HeapPopCustom removes it");
+            ExpectEqual(Quietly(() => single.HeapPopCustom(func: function)), 0, "no function, typed empty array: HeapPopCustom gives the default");
+            ExpectEqual(single.Count, 0, "no function, typed empty array: HeapPopCustom leaves it empty");
+        }
     }
+
+    // Callable.is_valid() is false for a static method of a script object, but it can be called.
+    // Not quiet: an error in the console is a failure here.
+    private void TestStaticFunctionOfScript()
+    {
+        var smaller = new Callable(GetScript().As<Script>(), nameof(Smaller));
+        var array = new Array();
+        array.HeapPushCustom(value: 3, func: smaller);
+        ExpectEqual(array.Count, 1, "static function of a script, empty array: HeapPushCustom adds the value");
+        array.HeapPushCustom(value: 1, func: smaller);
+        array.HeapPushCustom(value: 2, func: smaller);
+        Expect(array.RecursiveEqual(new Array { 1, 3, 2 }), "static function of a script: HeapPushCustom keeps the smallest in front");
+        ExpectEqual(array.HeapPopCustom(func: smaller).AsInt32(), 1, "static function of a script: HeapPopCustom gives the smallest");
+        ExpectEqual(array.InsertSortedCustom(value: 4, func: smaller), 2, "static function of a script: InsertSortedCustom gives the place");
+        Expect(array.RecursiveEqual(new Array { 2, 3, 4 }), "static function of a script: InsertSortedCustom adds the value");
+    }
+
+    private static bool Smaller(int a, int b) => a < b;
 
     private void TestFunctionChangesArray()
     {
@@ -281,6 +316,21 @@ public partial class Test : FeatureTest
         ExpectRefused("typed: InsertSortedCustom");
         Expect(_lockedTyped.RecursiveEqual(new Array<int> { 2, 3, 4 }), "typed: the function cannot add while InsertSortedCustom compares");
         Expect(!_lockedTyped.IsReadOnly, "typed: the array can be changed again afterwards");
+    }
+
+    private void TestFunctionLocksArray()
+    {
+        var array = new Array { 1, 3 };
+        var smallerAndLock = Callable.From(func: (int a, int b) =>
+        {
+            Quietly(() => array.MakeReadOnly());
+            return a < b;
+        });
+        array.HeapPushCustom(value: 2, func: smallerAndLock);
+        Expect(array.RecursiveEqual(new Array { 1, 3, 2 }), "the function cannot lock while HeapPushCustom compares");
+        ExpectEqual(array.HeapPopCustom(func: smallerAndLock).AsInt32(), 1, "HeapPopCustom gives the smallest although the function tries to lock");
+        ExpectEqual(array.InsertSortedCustom(value: 4, func: smallerAndLock), 2, "InsertSortedCustom gives the place although the function tries to lock");
+        Expect(!array.IsReadOnly, "the array is not locked afterwards");
     }
 
     /// <summary>Tries to add to the array that is compared. Only that array is read-only meanwhile.</summary>
