@@ -1,0 +1,365 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://bafwe1t7xiaah" path="res://video-on-many-surfaces/scripts/cs/Example.cs" id="script"]
+[ext_resource type="VideoStream" uid="uid://b3qpgdn05uvds" path="res://video-on-many-surfaces/resources/music.webm" id="music"]
+
+[sub_resource type="DrawableTexture2D" id="screen"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.055, 0.051, 0.106, 1)
+
+[sub_resource type="StandardMaterial3D" id="c_1b1832"]
+shading_mode = 0
+albedo_color = Color(0.106, 0.094, 0.196, 1)
+
+[sub_resource type="QuadMesh" id="quad_0"]
+size = Vector2(14.652, 7.073)
+
+[sub_resource type="StandardMaterial3D" id="c_12101f"]
+shading_mode = 0
+albedo_color = Color(0.071, 0.063, 0.122, 1)
+
+[sub_resource type="QuadMesh" id="quad_1"]
+size = Vector2(8, 7.073)
+
+[sub_resource type="StandardMaterial3D" id="c_33213f"]
+shading_mode = 0
+albedo_color = Color(0.2, 0.129, 0.247, 1)
+
+[sub_resource type="QuadMesh" id="quad_2"]
+size = Vector2(14.652, 8)
+
+[sub_resource type="StandardMaterial3D" id="c_0e0d1b"]
+shading_mode = 0
+albedo_color = Color(0.055, 0.051, 0.106, 1)
+
+[sub_resource type="StandardMaterial3D" id="tv"]
+shading_mode = 0
+albedo_texture = SubResource("screen")
+
+[sub_resource type="StandardMaterial3D" id="c_0a0a10"]
+shading_mode = 0
+albedo_color = Color(0.039, 0.039, 0.063, 1)
+
+[sub_resource type="QuadMesh" id="quad_3"]
+size = Vector2(2.69, 2.69)
+
+[sub_resource type="QuadMesh" id="quad_4"]
+size = Vector2(2.468, 2.468)
+
+[sub_resource type="QuadMesh" id="quad_5"]
+size = Vector2(7.357, 4.293)
+
+[sub_resource type="QuadMesh" id="quad_6"]
+size = Vector2(7.003, 3.939)
+
+[sub_resource type="StandardMaterial3D" id="c_0e0b16"]
+shading_mode = 0
+albedo_color = Color(0.055, 0.043, 0.086, 1)
+
+[sub_resource type="CapsuleMesh" id="DJ_body"]
+radius = 0.419
+height = 0.839
+
+[sub_resource type="SphereMesh" id="DJ_head"]
+radius = 0.231
+height = 0.461
+
+[sub_resource type="StandardMaterial3D" id="c_d9467a"]
+shading_mode = 0
+albedo_color = Color(0.851, 0.275, 0.478, 1)
+
+[sub_resource type="QuadMesh" id="quad_7"]
+size = Vector2(2.87, 1.293)
+
+[sub_resource type="StandardMaterial3D" id="c_1d1a30"]
+shading_mode = 0
+albedo_color = Color(0.114, 0.102, 0.188, 1)
+
+[sub_resource type="QuadMesh" id="quad_8"]
+size = Vector2(2.765, 1.191)
+
+[sub_resource type="CapsuleMesh" id="Guest1_body"]
+radius = 0.258
+height = 1.197
+
+[sub_resource type="SphereMesh" id="Guest1_head"]
+radius = 0.167
+height = 0.333
+
+[sub_resource type="CapsuleMesh" id="Guest2_body"]
+radius = 0.296
+height = 1.41
+
+[sub_resource type="SphereMesh" id="Guest2_head"]
+radius = 0.167
+height = 0.333
+
+[sub_resource type="CapsuleMesh" id="Guest3_body"]
+radius = 0.258
+height = 1.273
+
+[sub_resource type="SphereMesh" id="Guest3_head"]
+radius = 0.167
+height = 0.333
+
+[sub_resource type="CapsuleMesh" id="Guest4_body"]
+radius = 0.296
+height = 1.334
+
+[sub_resource type="SphereMesh" id="Guest4_head"]
+radius = 0.167
+height = 0.333
+
+[sub_resource type="CapsuleMesh" id="Guest5_body"]
+radius = 0.258
+height = 1.197
+
+[sub_resource type="SphereMesh" id="Guest5_head"]
+radius = 0.167
+height = 0.333
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+bg_color = Color(0.11, 0.106, 0.129, 0.92)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxEmpty" id="nothing"]
+
+[sub_resource type="FontVariation" id="bold"]
+variation_embolden = 0.8
+
+[node name="Club" type="Node3D"]
+script = ExtResource("script")
+
+[node name="Camera" type="Camera3D" parent="."]
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="BackWall" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 1.0184, -10)
+mesh = SubResource("quad_0")
+material_override = SubResource("c_1b1832")
+
+[node name="LeftWall" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -7.3259, 1.0184, -6)
+mesh = SubResource("quad_1")
+material_override = SubResource("c_12101f")
+
+[node name="RightWall" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 7.3259, 1.0184, -6)
+mesh = SubResource("quad_1")
+material_override = SubResource("c_12101f")
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, -2.5183, -6)
+mesh = SubResource("quad_2")
+material_override = SubResource("c_33213f")
+
+[node name="Ceiling" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 4.555, -6)
+mesh = SubResource("quad_2")
+material_override = SubResource("c_0e0d1b")
+
+[node name="Frame1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.111, 0, 0.9938, 0, 1, 0, -0.9938, 0, 0.111, -6.8929, 1.1638, -7.0006)
+mesh = SubResource("quad_3")
+material_override = SubResource("c_0a0a10")
+
+[node name="TV1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.111, 0, 0.9938, 0, 1, 0, -0.9938, 0, 0.111, -6.8631, 1.1638, -6.9973)
+mesh = SubResource("quad_4")
+material_override = SubResource("tv")
+
+[node name="Frame2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 1.896, -9.93)
+mesh = SubResource("quad_5")
+material_override = SubResource("c_0a0a10")
+
+[node name="TV2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 1.896, -9.9)
+mesh = SubResource("quad_6")
+material_override = SubResource("tv")
+
+[node name="Frame3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.111, 0, -0.9938, 0, 1, 0, 0.9938, 0, 0.111, 6.8929, 1.1638, -7.0006)
+mesh = SubResource("quad_3")
+material_override = SubResource("c_0a0a10")
+
+[node name="TV3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.111, 0, -0.9938, 0, 1, 0, 0.9938, 0, 0.111, 6.8631, 1.1638, -6.9973)
+mesh = SubResource("quad_4")
+material_override = SubResource("tv")
+
+[node name="DJ" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.9684, -8.3)
+mesh = SubResource("DJ_body")
+material_override = SubResource("c_0e0b16")
+
+[node name="DJHead" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.2241, -8.3)
+mesh = SubResource("DJ_head")
+material_override = SubResource("c_0e0b16")
+
+[node name="DeskEdge" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -1.6306, -8)
+mesh = SubResource("quad_7")
+material_override = SubResource("c_d9467a")
+
+[node name="Desk" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -1.6286, -7.99)
+mesh = SubResource("quad_8")
+material_override = SubResource("c_1d1a30")
+
+[node name="Guest1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -3.183, -2.4734, -6)
+mesh = SubResource("Guest1_body")
+material_override = SubResource("c_0e0b16")
+
+[node name="Guest1Head" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -3.183, -1.6322, -6)
+mesh = SubResource("Guest1_head")
+material_override = SubResource("c_0e0b16")
+
+[node name="Guest2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -2.1978, -2.7917, -6)
+mesh = SubResource("Guest2_body")
+material_override = SubResource("c_0e0b16")
+
+[node name="Guest2Head" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -2.1978, -1.8444, -6)
+mesh = SubResource("Guest2_head")
+material_override = SubResource("c_0e0b16")
+
+[node name="Guest3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -1.061, -2.572, -6)
+mesh = SubResource("Guest3_body")
+material_override = SubResource("c_0e0b16")
+
+[node name="Guest3Head" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -1.061, -1.6929, -6)
+mesh = SubResource("Guest3_head")
+material_override = SubResource("c_0e0b16")
+
+[node name="Guest4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.5157, -2.6629, -6)
+mesh = SubResource("Guest4_body")
+material_override = SubResource("c_0e0b16")
+
+[node name="Guest4Head" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.5157, -1.7535, -6)
+mesh = SubResource("Guest4_head")
+material_override = SubResource("c_0e0b16")
+
+[node name="Guest5" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2.5009, -2.4431, -6)
+mesh = SubResource("Guest5_body")
+material_override = SubResource("c_0e0b16")
+
+[node name="Guest5Head" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2.5009, -1.6019, -6)
+mesh = SubResource("Guest5_head")
+material_override = SubResource("c_0e0b16")
+
+[node name="Billboard" type="Sprite2D" parent="."]
+position = Vector2(130, 500)
+scale = Vector2(0.25, 0.25)
+texture = SubResource("screen")
+
+[node name="Player" type="VideoStreamPlayer" parent="."]
+stream = ExtResource("music")
+autoplay = true
+loop = true
+target_texture = SubResource("screen")
+
+[node name="News" type="VideoStreamPlayer" parent="."]
+stream = ExtResource("music")
+
+[node name="Menu" type="CanvasLayer" parent="."]
+
+[node name="Panel" type="Panel" parent="Menu"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -350.0
+offset_top = -192.0
+offset_right = -17.0
+offset_bottom = -75.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("panel")
+
+[node name="NowPlaying" type="TextureRect" parent="Menu"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -339.0
+offset_top = -181.0
+offset_right = -169.0
+offset_bottom = -85.0
+grow_horizontal = 0
+grow_vertical = 0
+texture = SubResource("screen")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Caption" type="Label" parent="Menu"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -156.0
+offset_top = -177.0
+offset_right = -27.0
+offset_bottom = -155.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "Now playing"
+theme_override_colors/font_color = Color(0.604, 0.604, 0.635, 1)
+theme_override_font_sizes/font_size = 14
+
+[node name="Title" type="Label" parent="Menu"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -156.0
+offset_top = -154.0
+offset_right = -27.0
+offset_bottom = -126.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "Night Drive"
+theme_override_colors/font_color = Color(0.949, 0.949, 0.949, 1)
+theme_override_fonts/font = SubResource("bold")
+theme_override_font_sizes/font_size = 18
+
+[node name="NextSong" type="Button" parent="Menu"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -134.0
+offset_top = -117.0
+offset_right = -27.0
+offset_bottom = -87.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "Next song"
+alignment = 0
+theme_override_colors/font_color = Color(0.878, 0.878, 0.894, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("nothing")
+theme_override_styles/hover = SubResource("nothing")
+theme_override_styles/pressed = SubResource("nothing")
