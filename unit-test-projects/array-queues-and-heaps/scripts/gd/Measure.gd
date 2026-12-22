@@ -1,5 +1,6 @@
 extends Node
-## Measures the front calls, reading, push_back() and the memory of Array. Run it with the old and the new engine.
+## Measures the front calls, the heap, reading, push_back() and the memory of Array. Run it with the old and the new engine:
+## the old one has no heap methods and skips them.
 ## Expected and measured values: the Measurements section of the wiki guide and issue #797.
 
 const SMALL: int = 100
@@ -15,6 +16,10 @@ func _ready() -> void:
 		print("push_front, from ", size, " to ", size * 2, " elements: ", _best(_push_front.bind(size)), " ns per call")
 	print("read by index, ", LARGE, " elements: ", _best(_read), " ns per call")
 	print("push_back, ", LARGE, " elements: ", _best(_push_back), " ns per call")
+	if Callable.create([], &"heap_push").is_valid():
+		for size: int in [SMALL, LARGE]:
+			print("heap_push + heap_pop, ", size, " elements: ", _best(_heap.bind(size)), " ns per step")
+		_count_comparisons()
 	_measure_memory()
 	get_tree().quit()
 
@@ -61,6 +66,34 @@ func _push_front(size: int) -> float:
 		usec += Time.get_ticks_usec() - start
 		steps += calls
 	return usec * 1000.0 / steps
+
+
+## A turn order: the first one acts and comes back with a later time. Without a static type, so that the old engine loads the script.
+func _heap(size: int) -> float:
+	var heap: Variant = range(size)
+	var start: int = Time.get_ticks_usec()
+	for i: int in LARGE:
+		heap.heap_push(heap.heap_pop() + (i * 7919) % size + 1)
+	return (Time.get_ticks_usec() - start) * 1000.0 / LARGE
+
+
+## The most comparisons of one call with 100,000 elements. Expected: at most 17 to push and 34 to pop.
+func _count_comparisons() -> void:
+	var count: Array[int] = [0]
+	var smaller: Callable = func(a: int, b: int) -> bool:
+		count[0] += 1
+		return a < b
+	var heap: Variant = range(LARGE)
+	var push: int = 0
+	var pop: int = 0
+	for i: int in 1000:
+		count[0] = 0
+		heap.heap_pop_custom(smaller)
+		pop = maxi(pop, count[0])
+		count[0] = 0
+		heap.heap_push_custom(-i, smaller)
+		push = maxi(push, count[0])
+	print("comparisons, ", LARGE, " elements: push at most ", push, ", pop at most ", pop)
 
 
 func _read() -> float:
