@@ -155,7 +155,7 @@ public partial class Test : FeatureTest
         Same(found, "arguments", sent.Skip(2).ToArray(), "REQ-12, 20: the started game gets exactly the same parameters");
         Same(found, "editor", new Array { true, false, true, false }, "REQ-14: the editor connection is left out unless asked for");
         Same(found, "read_only", true, "REQ-15: a script changes, adds and removes nothing");
-        Same(found, "printed", "<ApplicationParameter --token>", "REQ-16: ToString() shows no value");
+        Same(found, "printed", "<ApplicationParameter#ID>", "REQ-16: ToString() shows the class and its ID, not the value");
         Same(found, "hidden", new Array { true, false, true, false }, "REQ-16: values can be hidden, the password always is");
         Same(found, "early", 2, "REQ-17: ready in the constructor of the first script, without a window");
         Same(found, "by_name", 2, "REQ-23: the call by name, as from C++");
@@ -310,7 +310,7 @@ public partial class Test : FeatureTest
                 ApplicationParameterServer.ToCommandLine(Kind.All).Contains("--editor-pid"),
                 line.Contains("--editor-pid"),
             },
-            ["printed"] = ApplicationParameterServer.GetParameter("token").ToString(),
+            ["printed"] = Printed(ApplicationParameterServer.GetParameter("token")),
             ["hidden"] = new Array { hidden.Contains("***"), hidden.Contains("Red Fox"), line.Contains("--remote-fs-password ***"), line.Contains("s3cret") },
             ["read_only"] = IsReadOnly(),
             ["by_name"] = Engine.GetSingleton("ApplicationParameterServer").Call("get_value", "level", 1),
@@ -326,6 +326,10 @@ public partial class Test : FeatureTest
 
     private static string[] Names(Godot.Collections.Array<ApplicationParameter> parameters)
         => parameters.Select(parameter => parameter.Name).ToArray();
+
+    // ToString() of C# always gives class and ID. The ID is different in every start, everything else stays in the text.
+    private static string Printed(ApplicationParameter parameter)
+        => parameter.ToString().Replace($"#{(long)parameter.GetInstanceId()}>", "#ID>");
 
     private static Array Entries()
     {
