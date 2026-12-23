@@ -15,6 +15,15 @@ func _ready() -> void:
 	# Expected: at most 2.4 ms.
 	_print_case("Send 2048 x 2048 px, after a large fill", func(run: int) -> void: layer.fill_rectangle(Rect2i(0, 0, 2048, 2048), _color(run)), false)
 
+	# The parts of the large send: the picture without the texture, and the same upload without paint code. Both only for comparison.
+	_print_part("Part of it: the image of 1 layer of 2048 x 2048 px", func(_run: int) -> void: texture.picture.get_image())
+	var images: Array[Image] = []
+	for run: int in 2:
+		images.append(Image.create_empty(2048, 2048, false, Image.FORMAT_RGBA8))
+		images[run].fill(_color(run))
+	var plain_texture: ImageTexture = ImageTexture.create_from_image(images[0])
+	_print_part("For comparison: ImageTexture.update() with 2048 x 2048 px", func(run: int) -> void: plain_texture.update(images[run % 2]))
+
 	# Expected: baseline first.
 	for _i: int in 3:
 		layer = texture.picture.add_layer()
@@ -45,3 +54,15 @@ func _print_case(name_of_case: String, paint: Callable, with_paint: bool) -> voi
 	times.sort()
 	@warning_ignore("integer_division")
 	print("%s: %.3f ms" % [name_of_case, times[RUNS / 2] / 1000.0])
+
+
+func _print_part(name_of_part: String, work: Callable) -> void:
+	var times: Array[int] = []
+	for run: int in RUNS:
+		var start: int = Time.get_ticks_usec()
+		work.call(run)
+		times.append(Time.get_ticks_usec() - start)
+		RenderingServer.force_draw(false)
+	times.sort()
+	@warning_ignore("integer_division")
+	print("%s: %.3f ms" % [name_of_part, times[RUNS / 2] / 1000.0])
