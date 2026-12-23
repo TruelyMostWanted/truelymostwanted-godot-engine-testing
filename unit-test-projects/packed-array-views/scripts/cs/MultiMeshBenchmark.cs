@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Runtime;
 using System.Threading;
 using Godot;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace TruelyInteractive.PackedArrayViews;
 

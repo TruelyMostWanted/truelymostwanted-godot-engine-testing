@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Godot;
 using TruelyInteractive.Checks;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace TruelyInteractive.FontFiles;
 
