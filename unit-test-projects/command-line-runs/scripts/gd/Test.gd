@@ -1,4 +1,4 @@
-extends FeatureTest
+extends "res://scripts/gd/TestNative.gd"
 ## Global classes in runs without the editor: one check per requirement of the engine issue #1472 with the proof "project".
 ## Each case writes a small project to user://, starts the engine a second time on it and compares exit code and text.
 ## Errors of the second runs are expected. They stay in the captured text, which is shown only when a check fails.
@@ -66,6 +66,7 @@ var _case_count: int = 0
 
 func _run_tests() -> void:
 	_test_own_list()
+	_run_native_tests()
 	if not OS.has_feature("pc"):
 		print("  SKIP  second runs (they need a desktop platform to start a second process)")
 		return
