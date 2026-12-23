@@ -2,6 +2,8 @@ extends FeatureTest
 ## Changes between streams (#952): AudioStreamTransition, AudioStreamTransitionRule, AudioStreamTransitions, transition_to()
 ## and transitions of the three players, playlists and the project setting. Same tests as scripts/cs/Test.cs.
 ## The songs are silent: the tests check state, gains, signals and times, not sound.
+## Each "ERROR" in the console belongs to a line "expected error"; the last check finds any other one.
+## Engine.print_error_messages stays on: without it the logger gets no errors.
 
 const LIST_SETTING := "audio/transitions/default_list"
 const GAME := "user://stream_transitions_game_gd"
@@ -437,6 +439,11 @@ func _test_players_at_a_place() -> void:
 		player.queue_free()
 
 
+func _announce_errors(count: int, reason: String) -> void:
+	for number: int in count:
+		print("  expected error: %s (%d of %d)" % [reason, number + 1, count])
+
+
 # REQ-20
 func _test_wrong_values() -> void:
 	var transition := AudioStreamTransition.new()
@@ -445,7 +452,7 @@ func _test_wrong_values() -> void:
 	var player: AudioStreamPlayer = _add_player(calm)
 	var playback: AudioStreamPlayback = player.get_stream_playback()
 	expect_equal(_log.take(), "", "no error until here")
-	Engine.print_error_messages = false
+	_announce_errors(8, "wrong values")
 	transition.fade_out_duration = -1.0
 	var fade_out_error: String = _log.take()
 	transition.fade_in_duration = -1.0
@@ -462,7 +469,6 @@ func _test_wrong_values() -> void:
 	var index_error: String = _log.take()
 	player.transition_to(null)
 	var stream_error: String = _log.take()
-	Engine.print_error_messages = true
 	expect_equal(fade_out_error, "The fade out cannot take a negative time: -1 s. Nothing changed.", "REQ-20: a negative fade out is an error")
 	expect_equal(fade_in_error, "The fade in cannot take a negative time: -1 s. Nothing changed.", "REQ-20: a negative fade in is an error")
 	expect(not nan_error.is_empty(), "REQ-20: a time that is no number is an error")
@@ -526,10 +532,9 @@ func _test_broken_project_list() -> void:
 	var other: AudioStreamPlayer = _add_player(calm)
 	ProjectSettings.set_setting(LIST_SETTING, "res://music/missing.tres")
 	expect_equal(_log.take(), "", "no error until here")
-	Engine.print_error_messages = false
+	_announce_errors(1, "a missing list")
 	player.transition_to(fight)
 	other.transition_to(fight)
-	Engine.print_error_messages = true
 	expect_equal(_log.take(), "Cannot load the audio stream transitions \"res://music/missing.tres\" (project setting \"audio/transitions/default_list\").", "REQ-40: a missing list gives one error")
 	expect(player.stream == fight and player.is_fading() and other.stream == fight, "REQ-40: the change works as without a list")
 	var own := AudioStreamTransitions.new()
