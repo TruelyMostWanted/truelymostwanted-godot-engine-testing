@@ -13,6 +13,7 @@ Every wiki guide of the engine has a folder here with two parts, each in **GDScr
 | **.NET** | `net11.0` |
 | **Feature docs** | [Wiki of the engine](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki) |
 | **Workflow** | [`truely/FEATURE-WORKFLOW.md`](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/blob/truely-godot-engine/truely/FEATURE-WORKFLOW.md) in the engine repository |
+| **License** | [MIT](LICENSE), except the `JetBrainsMono_*` font files ([SIL OFL 1.1](unit-test-projects/font-files/resources/LICENSE.JetBrainsMono.txt)) and the Godot logo in `icon.svg` and the sample packs (Andrea Calabró, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) |
 
 ## Layout
 
