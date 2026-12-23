@@ -25,11 +25,15 @@ class Bar extends Interval:
 	var draws: int = 0
 	var drawn_from: float = 0.0
 	var drawn_to: float = 0.0
+	var changes: Array[Array] = []
 
 	func _draw() -> void:
 		draws += 1
 		drawn_from = ratio_from_value(lower_value)
 		drawn_to = ratio_from_value(upper_value)
+
+	func _values_changed(lower: float, upper: float) -> void:
+		changes.append([lower, upper])
 
 
 func _run_tests() -> void:
@@ -251,6 +255,8 @@ func _test_api() -> void:
 func _test_own_control() -> void:
 	var bar := Bar.new()
 	bar.max_value = 20
+	bar.set_values(4, 10)
+	expect_equal(bar.changes, [], "REQ-30: no _values_changed before the scene tree")
 	bar.size = Vector2(200, 8)
 	add_child(bar)
 	await get_tree().process_frame
@@ -258,8 +264,11 @@ func _test_own_control() -> void:
 	var draws: int = bar.draws
 	expect(draws > 0, "REQ-30: the own control draws")
 	bar.set_values(5, 12)
+	expect_equal(bar.changes, [[5.0, 12.0]], "REQ-30: one _values_changed for set_values")
 	await get_tree().process_frame
 	await get_tree().process_frame
 	expect_equal(bar.draws, draws + 1, "REQ-30: it draws again after set_values")
 	expect_equal([bar.drawn_from, bar.drawn_to], [0.25, 0.6], "REQ-30: at the places of the two values")
+	bar.set_values_no_signal(6, 13)
+	expect_equal(bar.changes, [[5.0, 12.0], [6.0, 13.0]], "REQ-30: one more for set_values_no_signal")
 	bar.free()

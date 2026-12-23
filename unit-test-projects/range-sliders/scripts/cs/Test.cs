@@ -36,12 +36,18 @@ public partial class Test : FeatureTest
         public int Draws;
         public double DrawnFrom;
         public double DrawnTo;
+        public readonly List<(double, double)> Changes = new List<(double, double)>();
 
         public override void _Draw()
         {
             Draws++;
             DrawnFrom = RatioFromValue(value: LowerValue);
             DrawnTo = RatioFromValue(value: UpperValue);
+        }
+
+        public override void _ValuesChanged(double lower, double upper)
+        {
+            Changes.Add((lower, upper));
         }
     }
 
@@ -287,6 +293,8 @@ public partial class Test : FeatureTest
     {
         var bar = new Bar();
         bar.MaxValue = 20;
+        bar.SetValues(lower: 4, upper: 10);
+        ExpectEqual(bar.Changes.Count, 0, "REQ-30: no _ValuesChanged before the scene tree");
         bar.Size = new Vector2(x: 200, y: 8);
         AddChild(node: bar);
         await ToSignal(source: GetTree(), signal: SceneTree.SignalName.ProcessFrame);
@@ -294,10 +302,13 @@ public partial class Test : FeatureTest
         int draws = bar.Draws;
         Expect(draws > 0, "REQ-30: the own control draws");
         bar.SetValues(lower: 5, upper: 12);
+        Expect(bar.Changes.Count == 1 && bar.Changes[0] == (5, 12), "REQ-30: one _ValuesChanged for SetValues");
         await ToSignal(source: GetTree(), signal: SceneTree.SignalName.ProcessFrame);
         await ToSignal(source: GetTree(), signal: SceneTree.SignalName.ProcessFrame);
         ExpectEqual(bar.Draws, draws + 1, "REQ-30: it draws again after SetValues");
         ExpectEqual((bar.DrawnFrom, bar.DrawnTo), (0.25, 0.6), "REQ-30: at the places of the two values");
+        bar.SetValuesNoSignal(lower: 6, upper: 13);
+        Expect(bar.Changes.Count == 2 && bar.Changes[1] == (6, 13), "REQ-30: one more for SetValuesNoSignal");
         bar.Free();
     }
 }
