@@ -8,6 +8,11 @@ const WAVE := "res://resources/wave.apng" # 8 frames of 100 ms, forever.
 const EMOTE := "res://resources/emote.png" # 4 frames of 100 ms, plays twice.
 const STILL := "res://resources/still.png"
 
+# Play times are measured on the clock "game", because the animation follows it and it leaves out most of a long frame.
+# One game frame moves it by 0.15 s at most and shows one new picture at most: 4 pictures of 0.1 s end after 0.4 to 0.6 s.
+const ONE_PLAY_MIN := 0.399
+const ONE_PLAY_MAX := 0.65
+
 
 func _wait_until(condition: Callable, timeout_msec: int = 8000) -> bool:
 	var start := Time.get_ticks_msec()
@@ -20,6 +25,31 @@ func _wait_until(condition: Callable, timeout_msec: int = 8000) -> bool:
 
 func _wait_msec(msec: int) -> void:
 	await get_tree().create_timer(msec / 1000.0, true, false, true).timeout
+
+
+func _game_time() -> float:
+	return TimeServer.clock_get_time(&"game")
+
+
+func _is_one_play(seconds: float) -> bool:
+	return seconds >= ONE_PLAY_MIN and seconds < ONE_PLAY_MAX
+
+
+## Plays the emote once and returns the seconds on the clock "game", or -1 if it does not end.
+func _play_once(speed_scale: float, long_frame_msec: int = 0) -> float:
+	var emote: AnimatedImageTexture = load(EMOTE).duplicate()
+	emote.loop_mode = AnimatedImageTexture.LOOP_ONCE
+	emote.speed_scale = speed_scale
+	var end := [-1.0]
+	emote.finished.connect(func() -> void: end[0] = _game_time())
+	var start := _game_time()
+	emote.get_rid()
+	if long_frame_msec > 0:
+		await _wait_until(func() -> bool: return emote.current_frame == 1)
+		OS.delay_msec(long_frame_msec)
+	if not await _wait_until(func() -> bool: return end[0] >= 0.0):
+		return -1.0
+	return end[0] - start
 
 
 ## An own player of the fire.
@@ -35,6 +65,7 @@ func _run_tests() -> void:
 	_test_jump()
 	await _test_speed()
 	await _test_loop_and_end()
+	await _test_play_time()
 	await _test_clock()
 	await _test_copy()
 	_test_mipmaps()
@@ -103,38 +134,55 @@ func _test_speed() -> void:
 	fire.get_rid()
 	await _wait_msec(200)
 	expect_equal(fire.current_frame, 0, "speed 0 stands still")
+	await get_tree().process_frame # The animation has just looked at the clock, so both count from the same time.
 	fire.speed_scale = 4.0
-	var start := Time.get_ticks_msec()
+	var start := _game_time()
 	await _wait_until(func() -> bool: return fire.current_frame == 16)
-	var msec := Time.get_ticks_msec() - start
-	expect(msec >= 350 and msec < 1200, "16 frames of 100 ms at speed 4 in about 400 ms: %d" % msec)
+	var seconds := _game_time() - start
+	expect(seconds >= 0.399 and seconds < 1.2, "16 frames of 100 ms at speed 4 in about 0.4 s: %.3f" % seconds)
 
 
 func _test_loop_and_end() -> void:
 	var ends := [0]
+	var end_time := [0.0]
 	var emote: AnimatedImageTexture = load(EMOTE).duplicate()
 	expect_equal(emote.loop_mode, AnimatedImageTexture.LOOP_FROM_FILE, "the loop mode is LOOP_FROM_FILE")
-	emote.finished.connect(func() -> void: ends[0] += 1)
-	var start := Time.get_ticks_msec()
+	emote.finished.connect(func() -> void:
+		ends[0] += 1
+		end_time[0] = _game_time())
+	var start := _game_time()
 	emote.get_rid()
 	expect(await _wait_until(func() -> bool: return ends[0] == 1), "finished comes")
-	var msec := Time.get_ticks_msec() - start
-	expect(msec >= 700, "after two plays of 400 ms: %d" % msec)
+	var seconds: float = end_time[0] - start
+	expect(seconds >= 2.0 * ONE_PLAY_MIN and seconds < 2.0 * ONE_PLAY_MAX, "after two plays of 0.4 s: %.3f" % seconds)
 	expect_equal(emote.current_frame, 3, "the last frame stays")
 	expect(not emote.is_playing(), "it does not play after the end")
 
 	emote.loop_mode = AnimatedImageTexture.LOOP_ONCE
 	emote.restart()
-	start = Time.get_ticks_msec()
+	start = _game_time()
 	expect(await _wait_until(func() -> bool: return ends[0] == 2), "finished comes after one play")
-	msec = Time.get_ticks_msec() - start
-	expect(msec < 750, "one play of 400 ms: %d" % msec)
+	seconds = end_time[0] - start
+	expect(_is_one_play(seconds), "one play of 0.4 s: %.3f" % seconds)
 
 	emote.loop_mode = AnimatedImageTexture.LOOP_FOREVER
 	emote.restart()
 	await _wait_msec(1000)
 	expect(emote.is_playing(), "LOOP_FOREVER does not end")
 	expect_equal(ends[0], 2, "finished does not come")
+
+
+func _test_play_time() -> void:
+	var start := Time.get_ticks_msec()
+	var seconds := await _play_once(1.0, 600)
+	var msec := Time.get_ticks_msec() - start
+	expect(msec >= 600, "a play with a long frame of 600 ms, real time: %d" % msec)
+	expect(_is_one_play(seconds), "it is still one play of 0.4 s: %.3f" % seconds)
+	# The check itself: it has to see a wrong play time.
+	seconds = await _play_once(4.0)
+	expect(seconds >= 0.0 and not _is_one_play(seconds), "a play that is too short is seen: %.3f" % seconds)
+	seconds = await _play_once(0.5)
+	expect(seconds >= 0.0 and not _is_one_play(seconds), "a play that is too long is seen: %.3f" % seconds)
 
 
 func _test_clock() -> void:

@@ -16,6 +16,11 @@ public partial class Test : FeatureTest
     private const string Emote = "res://resources/emote.png"; // 4 frames of 100 ms, plays twice.
     private const string Still = "res://resources/still.png";
 
+    // Play times are measured on the clock "game", because the animation follows it and it leaves out most of a long frame.
+    // One game frame moves it by 0.15 s at most and shows one new picture at most: 4 pictures of 0.1 s end after 0.4 to 0.6 s.
+    private const double OnePlayMin = 0.399;
+    private const double OnePlayMax = 0.65;
+
     protected override async Task RunTests()
     {
         TestImport();
@@ -25,6 +30,7 @@ public partial class Test : FeatureTest
         TestJump();
         await TestSpeed();
         await TestLoopAndEnd();
+        await TestPlayTime();
         await TestClock();
         await TestCopy();
         TestMipmaps();
@@ -61,6 +67,29 @@ public partial class Test : FeatureTest
 
     /// <summary>An own player of a file.</summary>
     private static AnimatedImageTexture NewPlayer(string path) => (AnimatedImageTexture)GD.Load<AnimatedImageTexture>(path: path).Duplicate();
+
+    private static double GameTime() => TimeServer.ClockGetTime(name: "game");
+
+    private static bool IsOnePlay(double seconds) => seconds >= OnePlayMin && seconds < OnePlayMax;
+
+    /// <summary>Plays the emote once and returns the seconds on the clock "game", or -1 if it does not end.</summary>
+    private async Task<double> PlayOnce(float speedScale, int longFrameMsec = 0)
+    {
+        AnimatedImageTexture emote = NewPlayer(path: Emote);
+        emote.LoopMode = AnimatedImageTexture.LoopModeEnum.Once;
+        emote.SpeedScale = speedScale;
+        double end = -1.0;
+        emote.Finished += () => end = GameTime();
+        double start = GameTime();
+        emote.GetRid();
+        if (longFrameMsec > 0)
+        {
+            await WaitUntil(() => emote.CurrentFrame == 1);
+            OS.DelayMsec(msec: longFrameMsec);
+        }
+
+        return await WaitUntil(() => end >= 0.0) ? end - start : -1.0;
+    }
 
     private void TestImport()
     {
@@ -131,39 +160,60 @@ public partial class Test : FeatureTest
         fire.GetRid();
         await WaitMsec(200);
         ExpectEqual(fire.CurrentFrame, 0, "speed 0 stands still");
+        await NextFrame(); // The animation has just looked at the clock, so both count from the same time.
         fire.SpeedScale = 4.0f;
-        ulong start = Time.GetTicksMsec();
+        double start = GameTime();
         await WaitUntil(() => fire.CurrentFrame == 16);
-        ulong msec = Time.GetTicksMsec() - start;
-        Expect(msec >= 350 && msec < 1200, $"16 frames of 100 ms at speed 4 in about 400 ms: {msec}");
+        double seconds = GameTime() - start;
+        Expect(seconds >= 0.399 && seconds < 1.2, $"16 frames of 100 ms at speed 4 in about 0.4 s: {seconds:F3}");
     }
 
     private async Task TestLoopAndEnd()
     {
         int ends = 0;
+        double endTime = 0.0;
         AnimatedImageTexture emote = NewPlayer(path: Emote);
         ExpectEqual(emote.LoopMode, AnimatedImageTexture.LoopModeEnum.FromFile, "the loop mode is LOOP_FROM_FILE");
-        emote.Finished += () => ends++;
-        ulong start = Time.GetTicksMsec();
+        emote.Finished += () =>
+        {
+            ends++;
+            endTime = GameTime();
+        };
+        double start = GameTime();
         emote.GetRid();
         Expect(await WaitUntil(() => ends == 1), "finished comes");
-        ulong msec = Time.GetTicksMsec() - start;
-        Expect(msec >= 700, $"after two plays of 400 ms: {msec}");
+        double seconds = endTime - start;
+        Expect(seconds >= 2.0 * OnePlayMin && seconds < 2.0 * OnePlayMax, $"after two plays of 0.4 s: {seconds:F3}");
         ExpectEqual(emote.CurrentFrame, 3, "the last frame stays");
         Expect(!emote.IsPlaying(), "it does not play after the end");
 
         emote.LoopMode = AnimatedImageTexture.LoopModeEnum.Once;
         emote.Restart();
-        start = Time.GetTicksMsec();
+        start = GameTime();
         Expect(await WaitUntil(() => ends == 2), "finished comes after one play");
-        msec = Time.GetTicksMsec() - start;
-        Expect(msec < 750, $"one play of 400 ms: {msec}");
+        seconds = endTime - start;
+        Expect(IsOnePlay(seconds: seconds), $"one play of 0.4 s: {seconds:F3}");
 
         emote.LoopMode = AnimatedImageTexture.LoopModeEnum.Forever;
         emote.Restart();
         await WaitMsec(1000);
         Expect(emote.IsPlaying(), "LOOP_FOREVER does not end");
         ExpectEqual(ends, 2, "finished does not come");
+    }
+
+    private async Task TestPlayTime()
+    {
+        ulong start = Time.GetTicksMsec();
+        double seconds = await PlayOnce(speedScale: 1.0f, longFrameMsec: 600);
+        ulong msec = Time.GetTicksMsec() - start;
+        Expect(msec >= 600, $"a play with a long frame of 600 ms, real time: {msec}");
+        Expect(IsOnePlay(seconds: seconds), $"it is still one play of 0.4 s: {seconds:F3}");
+
+        // The check itself: it has to see a wrong play time.
+        seconds = await PlayOnce(speedScale: 4.0f);
+        Expect(seconds >= 0.0 && !IsOnePlay(seconds: seconds), $"a play that is too short is seen: {seconds:F3}");
+        seconds = await PlayOnce(speedScale: 0.5f);
+        Expect(seconds >= 0.0 && !IsOnePlay(seconds: seconds), $"a play that is too long is seen: {seconds:F3}");
     }
 
     private async Task TestClock()
