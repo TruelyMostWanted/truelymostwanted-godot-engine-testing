@@ -8,7 +8,7 @@ const FLOOR := Vector2i(0, 0)
 const WALL := Vector2i(1, 0)
 const EXITS: Dictionary = { Vector2i(1, 0): 11 }
 ## The cells of walls.tres: a wall at (0, 0) and at (1, 0).
-const WALL_DATA := "PackedByteArray(\"AAAAAAAAAAABAAAAAAABAAAAAAABAAAAAAA=\")"
+const WALL_DATA := "PackedByteArray(\"AAAAAAAAAAABAAAAAAABAAAAAAABAAAAAAACAAAAAAABAAAAAAADAAAAAAABAAAAAAAEAAAAAAABAAAAAAAFAAAAAAABAAAAAAA=\")"
 
 
 ## Collects the messages of the errors and warnings, from any thread.
@@ -154,7 +154,7 @@ func _test_old_scene() -> void:
 	var level: Node = _load(path).instantiate()
 	var walls: TileMapLayer = level.get_node("Walls")
 	expect_equal(walls.shared_cells, null, "REQ-5: an old layer does not share")
-	expect_equal(walls.get_used_cells().size(), 2, "REQ-5: it has its cells")
+	expect_equal(walls.get_used_cells().size(), 6, "REQ-5: it has its cells")
 	var text: String = _save(level, path)
 	expect(text.contains("\ntile_map_data = %s\n" % WALL_DATA), "REQ-5: saved again, the cells look the same")
 	expect(not text.contains("shared_cells"), "REQ-5: and nothing new is in the file")

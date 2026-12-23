@@ -14,7 +14,7 @@ public partial class Test : FeatureTest
 {
     private const string WallsPath = "res://resources/walls.tres";
     // The cells of walls.tres: a wall at (0, 0) and at (1, 0).
-    private const string WallData = "PackedByteArray(\"AAAAAAAAAAABAAAAAAABAAAAAAABAAAAAAA=\")";
+    private const string WallData = "PackedByteArray(\"AAAAAAAAAAABAAAAAAABAAAAAAABAAAAAAACAAAAAAABAAAAAAADAAAAAAABAAAAAAAEAAAAAAABAAAAAAAFAAAAAAABAAAAAAA=\")";
     private static readonly Vector2I Floor = new(0, 0);
     private static readonly Vector2I Wall = new(1, 0);
 
@@ -175,7 +175,7 @@ public partial class Test : FeatureTest
         Node level = LoadFresh<PackedScene>(path).Instantiate();
         var walls = level.GetNode<TileMapLayer>("Walls");
         Expect(walls.SharedCells == null, "REQ-5: an old layer does not share");
-        ExpectEqual(walls.GetUsedCells().Count, 2, "REQ-5: it has its cells");
+        ExpectEqual(walls.GetUsedCells().Count, 6, "REQ-5: it has its cells");
         string text = Save(level, path);
         Expect(text.Contains($"\ntile_map_data = {WallData}\n"), "REQ-5: saved again, the cells look the same");
         Expect(!text.Contains("shared_cells"), "REQ-5: and nothing new is in the file");
