@@ -21,6 +21,7 @@ public partial class Test : FeatureTest
     private const string NoBatchInServer = "ERROR: There is no open batch. Call canvas_item_batch_start() first.";
     private const string OutsideOfDraw = "ERROR: Drawing is only allowed inside this node's `_draw()`*";
     private const string NoCanvasItem = "ERROR: Parameter \"canvas_item\" is null.";
+    private const string InvalidPolygon = "ERROR: Invalid polygon data, triangulation failed.";
     /// <summary>The largest row of the engine in points (BATCH_MAX_POINTS), here in rectangles with 4 points each.</summary>
     private const int RectsInLargestRow = 1048576 / 4;
     /// <summary>The GPU may round a color that lies between two steps of 255 the other way. Nobody sees one step.</summary>
@@ -385,6 +386,29 @@ public partial class Test : FeatureTest
         Drawing plain = await DrawShapes(item => Paint(item, false));
         Drawing batched = await DrawShapes(item => Paint(item, true));
         ExpectSame(batched, plain, "REQ-4: a transform from before the batch, and one that stays after it");
+
+        // The first slice is hidden. The batch begins with the transform from before it.
+        void PaintAfterSlice(CanvasItem item, bool useBatch)
+        {
+            item.DrawSetTransform(new Vector2(60, 40));
+            item.DrawAnimationSlice(100000, 99999, 100000);
+            item.DrawSetTransform(new Vector2(120, 100));
+            item.DrawCircle(Vector2.Zero, 30.0f, Colors.Green);
+            item.DrawAnimationSlice(100000, 0, 99999);
+            if (useBatch)
+            {
+                item.DrawBatchStart();
+            }
+            item.DrawCircle(Vector2.Zero, 30.0f, Colors.Red);
+            if (useBatch)
+            {
+                item.DrawBatchEnd();
+            }
+            item.DrawRect(new Rect2(0, 0, 60, 30), Colors.Blue);
+        }
+        plain = await DrawShapes(item => PaintAfterSlice(item, false));
+        batched = await DrawShapes(item => PaintAfterSlice(item, true));
+        ExpectSame(batched, plain, "REQ-3: a batch after a hidden animation slice with its own transform");
     }
 
     private async Task TestEffectsOfTheNode()
@@ -516,6 +540,21 @@ public partial class Test : FeatureTest
         ExpectErrors(NoBatchInServer, 1, "REQ-19: CanvasItemClear() throws the open batch away");
         RenderingServer.CanvasItemBatchStart(item);
         RenderingServer.FreeRid(item);
+
+        await DrawShapes(painter =>
+        {
+            painter.DrawBatchStart();
+            RenderingServer.CanvasItemClear(painter.GetCanvasItem());
+            painter.DrawCircle(new Vector2(60, 60), 30.0f, Colors.Red);
+        });
+        ExpectErrors("*", 0, "REQ-9: a forgotten end after CanvasItemClear() prints nothing");
+
+        static void WrongPolygon(CanvasItem painter)
+            => painter.DrawColoredPolygon([new Vector2(0, 0), new Vector2(80, 0), new Vector2(0, 80), new Vector2(float.NaN, 0)], Colors.White);
+        await DrawShapes(WrongPolygon);
+        ExpectErrors(InvalidPolygon, 1, "REQ-13: a polygon with NAN prints an error without a batch");
+        await DrawShapes(InBatch(WrongPolygon));
+        ExpectErrors(InvalidPolygon, 1, "REQ-13: a polygon with NAN prints the same error in a batch");
     }
 
     /// <summary>The shapes lie in canvas items of the server, the node only holds them.</summary>

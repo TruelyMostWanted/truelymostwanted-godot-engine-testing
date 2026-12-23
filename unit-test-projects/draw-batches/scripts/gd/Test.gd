@@ -9,6 +9,7 @@ const SIZE := Vector2i(200, 200)
 const NO_BATCH_IN_NODE := "ERROR: There is no open batch. Call draw_batch_start() first."
 const NO_BATCH_IN_SERVER := "ERROR: There is no open batch. Call canvas_item_batch_start() first."
 const OUTSIDE_OF_DRAW := "ERROR: Drawing is only allowed inside this node's `_draw()`*"
+const INVALID_POLYGON := "ERROR: Invalid polygon data, triangulation failed."
 const NO_CANVAS_ITEM := "ERROR: Parameter \"canvas_item\" is null."
 ## The largest row of the engine in points (BATCH_MAX_POINTS), here in rectangles with 4 points each.
 const RECTS_IN_LARGEST_ROW := 1048576 / 4
@@ -325,6 +326,23 @@ func _test_transform_around_the_batch() -> void:
 	var batched: Drawing = await _draw_shapes(paint.bind(true))
 	_expect_same(batched, plain, "REQ-4: a transform from before the batch, and one that stays after it")
 
+	# The first slice is hidden. The batch begins with the transform from before it.
+	var paint_after_slice: Callable = func(item: CanvasItem, use_batch: bool) -> void:
+		item.draw_set_transform(Vector2(60, 40))
+		item.draw_animation_slice(100000, 99999, 100000)
+		item.draw_set_transform(Vector2(120, 100))
+		item.draw_circle(Vector2.ZERO, 30.0, Color.GREEN)
+		item.draw_animation_slice(100000, 0, 99999)
+		if use_batch:
+			item.draw_batch_start()
+		item.draw_circle(Vector2.ZERO, 30.0, Color.RED)
+		if use_batch:
+			item.draw_batch_end()
+		item.draw_rect(Rect2(0, 0, 60, 30), Color.BLUE)
+	plain = await _draw_shapes(paint_after_slice.bind(false))
+	batched = await _draw_shapes(paint_after_slice.bind(true))
+	_expect_same(batched, plain, "REQ-3: a batch after a hidden animation slice with its own transform")
+
 
 func _test_effects_of_the_node() -> void:
 	await _expect_batch(_paint_mixed, 1, "REQ-18: color of the node", _tint)
@@ -440,6 +458,19 @@ func _test_wrong_calls() -> void:
 	_expect_errors(NO_BATCH_IN_SERVER, 1, "REQ-19: canvas_item_clear() throws the open batch away")
 	RenderingServer.canvas_item_batch_start(item)
 	RenderingServer.free_rid(item)
+
+	await _draw_shapes(func(painter: CanvasItem) -> void:
+		painter.draw_batch_start()
+		RenderingServer.canvas_item_clear(painter.get_canvas_item())
+		painter.draw_circle(Vector2(60, 60), 30.0, Color.RED))
+	_expect_errors("*", 0, "REQ-9: a forgotten end after canvas_item_clear() prints nothing")
+
+	var wrong_polygon: Callable = func(painter: CanvasItem) -> void:
+		painter.draw_colored_polygon([Vector2(0, 0), Vector2(80, 0), Vector2(0, 80), Vector2(NAN, 0)], Color.WHITE)
+	await _draw_shapes(wrong_polygon)
+	_expect_errors(INVALID_POLYGON, 1, "REQ-13: a polygon with NAN prints an error without a batch")
+	await _draw_shapes(_paint_in_batch.bind(wrong_polygon))
+	_expect_errors(INVALID_POLYGON, 1, "REQ-13: a polygon with NAN prints the same error in a batch")
 
 
 ## The shapes lie in canvas items of the server, the node only holds them.
