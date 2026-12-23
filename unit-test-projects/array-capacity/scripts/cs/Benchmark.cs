@@ -4,6 +4,7 @@ using System.Diagnostics;
 using Godot;
 using Godot.Collections;
 using Array = Godot.Collections.Array;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace TruelyInteractive.ArrayCapacity;
 

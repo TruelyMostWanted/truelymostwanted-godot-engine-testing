@@ -1,0 +1,240 @@
+[gd_scene load_steps=6 format=3]
+
+[sub_resource type="Gradient" id="brown"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(0.541, 0.353, 0.2, 1, 0.541, 0.353, 0.2, 1)
+
+[sub_resource type="GradientTexture2D" id="wing"]
+gradient = SubResource("brown")
+width = 60
+height = 170
+
+[sub_resource type="RectangleShape2D" id="door"]
+size = Vector2(120, 50)
+
+[sub_resource type="RectangleShape2D" id="stairs"]
+size = Vector2(90, 60)
+
+[sub_resource type="RectangleShape2D" id="feet"]
+size = Vector2(50, 24)
+
+[node name="House" type="Node2D"]
+
+[node name="RoomBelow" type="Node2D" parent="."]
+
+[node name="Wall" type="Polygon2D" parent="RoomBelow"]
+color = Color(0.420, 0.310, 0.227, 1)
+polygon = PackedVector2Array(0, 0, 1152, 0, 1152, 220, 0, 220)
+
+[node name="Floor" type="Polygon2D" parent="RoomBelow"]
+color = Color(0.710, 0.541, 0.373, 1)
+polygon = PackedVector2Array(0, 220, 1152, 220, 1152, 648, 0, 648)
+
+[node name="Plank0" type="Polygon2D" parent="RoomBelow"]
+color = Color(0.651, 0.486, 0.325, 1)
+polygon = PackedVector2Array(0, 270, 1152, 270, 1152, 273, 0, 273)
+
+[node name="Plank1" type="Polygon2D" parent="RoomBelow"]
+color = Color(0.651, 0.486, 0.325, 1)
+polygon = PackedVector2Array(0, 325, 1152, 325, 1152, 328, 0, 328)
+
+[node name="Plank2" type="Polygon2D" parent="RoomBelow"]
+color = Color(0.651, 0.486, 0.325, 1)
+polygon = PackedVector2Array(0, 380, 1152, 380, 1152, 383, 0, 383)
+
+[node name="Plank3" type="Polygon2D" parent="RoomBelow"]
+color = Color(0.651, 0.486, 0.325, 1)
+polygon = PackedVector2Array(0, 435, 1152, 435, 1152, 438, 0, 438)
+
+[node name="Plank4" type="Polygon2D" parent="RoomBelow"]
+color = Color(0.651, 0.486, 0.325, 1)
+polygon = PackedVector2Array(0, 490, 1152, 490, 1152, 493, 0, 493)
+
+[node name="Plank5" type="Polygon2D" parent="RoomBelow"]
+color = Color(0.651, 0.486, 0.325, 1)
+polygon = PackedVector2Array(0, 545, 1152, 545, 1152, 548, 0, 548)
+
+[node name="Plank6" type="Polygon2D" parent="RoomBelow"]
+color = Color(0.651, 0.486, 0.325, 1)
+polygon = PackedVector2Array(0, 600, 1152, 600, 1152, 603, 0, 603)
+
+[node name="WindowFrame" type="Polygon2D" parent="RoomBelow"]
+color = Color(0.541, 0.416, 0.282, 1)
+polygon = PackedVector2Array(115, 60, 295, 60, 295, 185, 115, 185)
+
+[node name="Glass" type="Polygon2D" parent="RoomBelow"]
+color = Color(0.435, 0.580, 0.722, 1)
+polygon = PackedVector2Array(123, 68, 202, 68, 202, 177, 123, 177)
+
+[node name="Glass2" type="Polygon2D" parent="RoomBelow"]
+color = Color(0.435, 0.580, 0.722, 1)
+polygon = PackedVector2Array(208, 68, 287, 68, 287, 177, 208, 177)
+
+[node name="DoorFrame" type="Polygon2D" parent="RoomBelow"]
+color = Color(0.231, 0.165, 0.110, 1)
+polygon = PackedVector2Array(838, 38, 994, 38, 994, 220, 838, 220)
+
+[node name="Outside" type="Polygon2D" parent="RoomBelow"]
+color = Color(0.494, 0.816, 0.424, 1)
+polygon = PackedVector2Array(850, 50, 982, 50, 982, 220, 850, 220)
+
+[node name="Table" type="Polygon2D" parent="RoomBelow"]
+color = Color(0.290, 0.184, 0.114, 1)
+polygon = PackedVector2Array(335, 365, 585, 365, 585, 500, 335, 500)
+
+[node name="Apple" type="Polygon2D" parent="RoomBelow"]
+color = Color(0.541, 0.227, 0.165, 1)
+polygon = PackedVector2Array(483, 420, 480.9, 430.7, 474.8, 439.8, 465.7, 445.9, 455, 448, 444.3, 445.9, 435.2, 439.8, 429.1, 430.7, 427, 420, 429.1, 409.3, 435.2, 400.2, 444.3, 394.1, 455, 392, 465.7, 394.1, 474.8, 400.2, 480.9, 409.3)
+
+[node name="Step1" type="Polygon2D" parent="RoomBelow"]
+color = Color(0.227, 0.165, 0.110, 1)
+polygon = PackedVector2Array(60, 480, 210, 480, 210, 516, 60, 516)
+
+[node name="Step2" type="Polygon2D" parent="RoomBelow"]
+color = Color(0.184, 0.129, 0.090, 1)
+polygon = PackedVector2Array(90, 518, 240, 518, 240, 554, 90, 554)
+
+[node name="Step3" type="Polygon2D" parent="RoomBelow"]
+color = Color(0.227, 0.165, 0.110, 1)
+polygon = PackedVector2Array(120, 556, 270, 556, 270, 592, 120, 592)
+
+[node name="RoomAbove" type="Node2D" parent="."]
+position = Vector2(1400, 0)
+
+[node name="Wall" type="Polygon2D" parent="RoomAbove"]
+color = Color(0.290, 0.345, 0.471, 1)
+polygon = PackedVector2Array(0, 0, 1152, 0, 1152, 220, 0, 220)
+
+[node name="Floor" type="Polygon2D" parent="RoomAbove"]
+color = Color(0.541, 0.443, 0.341, 1)
+polygon = PackedVector2Array(0, 220, 1152, 220, 1152, 648, 0, 648)
+
+[node name="Plank0" type="Polygon2D" parent="RoomAbove"]
+color = Color(0.490, 0.400, 0.306, 1)
+polygon = PackedVector2Array(0, 270, 1152, 270, 1152, 273, 0, 273)
+
+[node name="Plank1" type="Polygon2D" parent="RoomAbove"]
+color = Color(0.490, 0.400, 0.306, 1)
+polygon = PackedVector2Array(0, 325, 1152, 325, 1152, 328, 0, 328)
+
+[node name="Plank2" type="Polygon2D" parent="RoomAbove"]
+color = Color(0.490, 0.400, 0.306, 1)
+polygon = PackedVector2Array(0, 380, 1152, 380, 1152, 383, 0, 383)
+
+[node name="Plank3" type="Polygon2D" parent="RoomAbove"]
+color = Color(0.490, 0.400, 0.306, 1)
+polygon = PackedVector2Array(0, 435, 1152, 435, 1152, 438, 0, 438)
+
+[node name="Plank4" type="Polygon2D" parent="RoomAbove"]
+color = Color(0.490, 0.400, 0.306, 1)
+polygon = PackedVector2Array(0, 490, 1152, 490, 1152, 493, 0, 493)
+
+[node name="Plank5" type="Polygon2D" parent="RoomAbove"]
+color = Color(0.490, 0.400, 0.306, 1)
+polygon = PackedVector2Array(0, 545, 1152, 545, 1152, 548, 0, 548)
+
+[node name="Plank6" type="Polygon2D" parent="RoomAbove"]
+color = Color(0.490, 0.400, 0.306, 1)
+polygon = PackedVector2Array(0, 600, 1152, 600, 1152, 603, 0, 603)
+
+[node name="WindowFrame" type="Polygon2D" parent="RoomAbove"]
+color = Color(0.910, 0.847, 0.690, 1)
+polygon = PackedVector2Array(115, 60, 295, 60, 295, 185, 115, 185)
+
+[node name="Night" type="Polygon2D" parent="RoomAbove"]
+color = Color(0.090, 0.125, 0.235, 1)
+polygon = PackedVector2Array(127, 72, 283, 72, 283, 173, 127, 173)
+
+[node name="Moon" type="Polygon2D" parent="RoomAbove"]
+color = Color(0.961, 0.937, 0.784, 1)
+polygon = PackedVector2Array(265, 105, 263.5, 112.7, 259.1, 119.1, 252.7, 123.5, 245, 125, 237.3, 123.5, 230.9, 119.1, 226.5, 112.7, 225, 105, 226.5, 97.3, 230.9, 90.9, 237.3, 86.5, 245, 85, 252.7, 86.5, 259.1, 90.9, 263.5, 97.3)
+
+[node name="Bed" type="Polygon2D" parent="RoomAbove"]
+color = Color(0.486, 0.247, 0.282, 1)
+polygon = PackedVector2Array(760, 300, 1165, 300, 1165, 500, 760, 500)
+
+[node name="Pillow" type="Polygon2D" parent="RoomAbove"]
+color = Color(0.910, 0.878, 0.816, 1)
+polygon = PackedVector2Array(785, 330, 870, 330, 870, 470, 785, 470)
+
+[node name="Step1" type="Polygon2D" parent="RoomAbove"]
+color = Color(0.227, 0.165, 0.110, 1)
+polygon = PackedVector2Array(60, 480, 210, 480, 210, 516, 60, 516)
+
+[node name="Step2" type="Polygon2D" parent="RoomAbove"]
+color = Color(0.184, 0.129, 0.090, 1)
+polygon = PackedVector2Array(90, 518, 240, 518, 240, 554, 90, 554)
+
+[node name="Step3" type="Polygon2D" parent="RoomAbove"]
+color = Color(0.227, 0.165, 0.110, 1)
+polygon = PackedVector2Array(120, 556, 270, 556, 270, 592, 120, 592)
+
+[node name="Door" type="Area2D" parent="."]
+position = Vector2(916, 240)
+
+[node name="Wing" type="Sprite2D" parent="Door"]
+position = Vector2(-66, -20)
+texture = SubResource("wing")
+centered = false
+offset = Vector2(0, -170)
+
+[node name="Shape" type="CollisionShape2D" parent="Door"]
+position = Vector2(0, 0)
+shape = SubResource("door")
+
+[node name="Stairs" type="Area2D" parent="."]
+position = Vector2(165, 540)
+
+[node name="Shape" type="CollisionShape2D" parent="Stairs"]
+position = Vector2(0, 0)
+shape = SubResource("stairs")
+
+[node name="StairsDown" type="Area2D" parent="."]
+position = Vector2(1565, 540)
+
+[node name="Shape" type="CollisionShape2D" parent="StairsDown"]
+position = Vector2(0, 0)
+shape = SubResource("stairs")
+
+[node name="Upstairs" type="Marker2D" parent="."]
+position = Vector2(1864, 450)
+
+[node name="Downstairs" type="Marker2D" parent="."]
+position = Vector2(340, 590)
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(576, 324)
+position_smoothing_enabled = true
+
+[node name="Player" type="CharacterBody2D" parent="."]
+position = Vector2(660, 420)
+
+[node name="Shape" type="CollisionShape2D" parent="Player"]
+position = Vector2(0, -12)
+shape = SubResource("feet")
+
+[node name="Shadow" type="Polygon2D" parent="Player"]
+color = Color(0.420, 0.333, 0.231, 1)
+polygon = PackedVector2Array(-34, 0, -20, -10, 20, -10, 34, 0, 20, 10, -20, 10)
+
+[node name="Body" type="Polygon2D" parent="Player"]
+color = Color(0.290, 0.561, 0.753, 1)
+polygon = PackedVector2Array(-24, -76, 24, -76, 24, -4, -24, -4)
+
+[node name="Head" type="Polygon2D" parent="Player"]
+color = Color(0.941, 0.784, 0.627, 1)
+polygon = PackedVector2Array(28, -100, 25.9, -89.3, 19.8, -80.2, 10.7, -74.1, 0, -72, -10.7, -74.1, -19.8, -80.2, -25.9, -89.3, -28, -100, -25.9, -110.7, -19.8, -119.8, -10.7, -125.9, -0, -128, 10.7, -125.9, 19.8, -119.8, 25.9, -110.7)
+
+[node name="Hair" type="Polygon2D" parent="Player"]
+color = Color(0.353, 0.227, 0.133, 1)
+polygon = PackedVector2Array(-28, -102, -20, -122, 0, -130, 20, -122, 28, -102)
+
+[node name="Ui" type="CanvasLayer" parent="."]
+
+[node name="Switch" type="CheckButton" parent="Ui"]
+offset_left = 940.0
+offset_top = 600.0
+offset_right = 1140.0
+offset_bottom = 636.0
+focus_mode = 0
+text = "Reduced motion"

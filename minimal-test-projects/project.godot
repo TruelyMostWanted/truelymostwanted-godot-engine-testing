@@ -12,6 +12,7 @@ config_version=5
 
 config/name="Guides"
 config/description="Code samples of the wiki guides of the custom engine truelymostwanted-godot-engine, in GDScript and C#."
+run/specific_errors=true
 config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 
 [audio]
@@ -46,6 +47,13 @@ fire={
 [internationalization]
 
 locale/translations=PackedStringArray("res://language-settings/resources/hello_de.translation", "res://language-settings/resources/hello_fr.translation")
+
+[layer_names]
+
+node_tags/layer_1="enemy"
+node_tags/layer_2="flying"
+node_tags/layer_3="burning"
+node_tags/layer_4="boss"
 
 [filesystem]
 

@@ -1,0 +1,5 @@
+[gd_resource type="HTTPResponse" format=3]
+
+[resource]
+raw_headers = PackedStringArray("Content-Type: application/json", "Date: Fri, 18 Dec 2026 19:04:11 GMT", "Set-Cookie: session=example")
+text = "{\"players\": [{\"name\": \"Ada\", \"score\": 1200}, {\"name\": \"Linus\", \"score\": 1140}, {\"name\": \"Grace\", \"score\": 980}]}"

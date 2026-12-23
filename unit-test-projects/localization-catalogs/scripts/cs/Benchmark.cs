@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Godot;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace TruelyInteractive.LocalizationCatalogs;
 

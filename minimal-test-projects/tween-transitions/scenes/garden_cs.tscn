@@ -1,0 +1,14 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://tween-transitions/scenes/garden.tscn" id="1"]
+
+[ext_resource type="Script" path="res://tween-transitions/scripts/cs/Example.cs" id="2"]
+
+[ext_resource type="Script" path="res://tween-transitions/scripts/cs/Player.cs" id="5"]
+
+[node name="GardenCs" instance=ExtResource("1")]
+script = ExtResource("2")
+
+[node name="Player" parent="."]
+script = ExtResource("5")
+Top = 40.0
