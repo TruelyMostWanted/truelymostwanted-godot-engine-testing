@@ -1,6 +1,33 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=6 format=3]
 
-[ext_resource type="Script" path="res://tween-transitions/scripts/cs/Example.cs" id="1"]
+[ext_resource type="PackedScene" path="res://tween-transitions/scenes/house.tscn" id="1"]
 
-[node name="ExampleCs" type="Node"]
-script = ExtResource("1")
+[ext_resource type="Script" path="res://tween-transitions/scripts/cs/Example.cs" id="2"]
+
+[ext_resource type="Script" path="res://tween-transitions/scripts/cs/Door.cs" id="3"]
+
+[ext_resource type="Script" path="res://tween-transitions/scripts/cs/Stairs.cs" id="4"]
+
+[ext_resource type="Script" path="res://tween-transitions/scripts/cs/Player.cs" id="5"]
+
+[node name="ExampleCs" instance=ExtResource("1")]
+script = ExtResource("2")
+
+[node name="Door" parent="."]
+script = ExtResource("3")
+
+[node name="Stairs" parent="." node_paths=PackedStringArray("Player", "Upstairs", "Camera")]
+script = ExtResource("4")
+Player = NodePath("../Player")
+Upstairs = NodePath("../Upstairs")
+Camera = NodePath("../Camera")
+
+[node name="StairsDown" parent="." node_paths=PackedStringArray("Player", "Upstairs", "Camera")]
+script = ExtResource("4")
+Player = NodePath("../Player")
+Upstairs = NodePath("../Downstairs")
+Camera = NodePath("../Camera")
+
+[node name="Player" parent="." node_paths=PackedStringArray("Camera")]
+script = ExtResource("5")
+Camera = NodePath("../Camera")
