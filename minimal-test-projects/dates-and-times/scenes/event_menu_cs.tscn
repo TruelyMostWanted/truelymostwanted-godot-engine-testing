@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://dates-and-times/scripts/cs/EventMenu.cs" id="1"]
+[ext_resource type="Script" path="res://dates-and-times/scripts/cs/GuildEvent.cs" id="2"]
+
+[node name="EventMenuCs" type="VBoxContainer"]
+script = ExtResource("1")
+
+[node name="GuildEvent" type="Node" parent="."]
+script = ExtResource("2")
+
+[node name="Label" type="Label" parent="GuildEvent"]
+
+[node name="DateTimePicker" type="DateTimePicker" parent="."]
+
+[node name="DateTimePickerButton" type="DateTimePickerButton" parent="."]
+
+[node name="DateTimeDialog" type="DateTimeDialog" parent="."]
+
+[node name="Label" type="Label" parent="."]

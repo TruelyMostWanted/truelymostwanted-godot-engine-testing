@@ -1,0 +1,4 @@
+[gd_scene format=3]
+
+[node name="SavedEvent" type="DateTimePicker"]
+value = DateTime("2026-12-24T17:30:00Z")
