@@ -8,6 +8,20 @@ const ROOT: String = "user://command_line_runs"
 const CASE_NAME: String = "command-line-runs-case"
 const CACHE_FILE: String = ".godot/global_script_class_cache.cfg"
 const VERBOSE_LINE: String = "Global classes: "
+## The scripts of the wiki guide, in the other project of this repository.
+const GUIDE: String = "../../minimal-test-projects/command-line-runs"
+## The build of this project.
+const BUILD: String = "res://.godot/mono/temp/bin/Debug"
+const CSHARP_PROJECT: String = """config_version=5
+
+[application]
+
+config/name="command-line-runs-case"
+
+[dotnet]
+
+project/assembly_name="CommandLineRunsTests"
+"""
 
 const PROJECT: String = """config_version=5
 
@@ -36,6 +50,15 @@ func _init() -> void:
 const LIST_CLASSES: String = """extends SceneTree
 
 func _init() -> void:
+	for entry: Dictionary in ProjectSettings.get_global_class_list():
+		print("CLASS ", entry["class"], " ", entry["language"], " ", entry["path"])
+	quit()
+"""
+## Mounts a pack during the run, then lists the classes.
+const MOUNT_AND_LIST: String = """extends SceneTree
+
+func _init() -> void:
+	print("Mounted: ", ProjectSettings.load_resource_pack("res://extra.pck"))
 	for entry: Dictionary in ProjectSettings.get_global_class_list():
 		print("CLASS ", entry["class"], " ", entry["language"], " ", entry["path"])
 	quit()
@@ -77,6 +100,8 @@ func _run_tests() -> void:
 	_test_renamed_class()
 	_test_deleted_class()
 	_test_typo()
+	_test_broken_class()
+	_test_guide_steps()
 	_test_every_kind_of_run()
 	_test_folders()
 	_test_list_of_classes()
@@ -85,6 +110,7 @@ func _run_tests() -> void:
 	_test_damaged_cache_file()
 	_test_csharp()
 	_test_pack()
+	_test_pack_mounted_during_run()
 	_test_without_project()
 	_test_verbose_line()
 	_remove_all()
@@ -139,6 +165,35 @@ func _test_typo() -> void:
 		'Failed to load script "res://tools/print_enemy.gd" with error "Parse error".',
 	]
 	_expect_run(_check(project), 1, texts, [], "REQ-6: a typo gives the known text")
+
+
+# Class page, "On invalid input": a script with errors in its code still counts.
+func _test_broken_class() -> void:
+	var project: String = _make_project({"units/enemy.gd": ENEMY + "\nfunc attack() -> void:\n\tvar damage: int = = 5\n", "tools/list_classes.gd": LIST_CLASSES})
+	_expect_run(_script(project, "tools/list_classes.gd"), 0, ["CLASS Enemy GDScript res://units/enemy.gd"], ["ERROR"], "a class with errors in its code is in the list")
+	_expect_run(_check(project, "units/enemy.gd"), 1, ["SCRIPT ERROR"], [], "the check of the class itself shows its errors")
+
+
+# Steps 2 and 3 of the guide, with the scripts of the example project.
+func _test_guide_steps() -> void:
+	var guide: String = ProjectSettings.globalize_path("res://").path_join(GUIDE).simplify_path()
+	var scripts: Dictionary[String, String] = {}
+	for file: String in ["units/enemy.gd", "tools/print_enemy.gd"]:
+		scripts[file] = FileAccess.get_file_as_string(guide.path_join(file))
+		expect(not scripts[file].is_empty(), "guide: the example has %s" % file)
+	var project: String = _make_project(scripts)
+	_expect_run(_script(project), 0, ["Health: 10"], ["ERROR"], "guide, step 2: print_enemy.gd runs")
+	_expect_run(_check(project), 0, [], ["ERROR"], "guide, step 3: the check of print_enemy.gd passes")
+
+	# The C# scripts are copied into this project, so that its build holds them.
+	var files: Dictionary[String, String] = {"project.godot": CSHARP_PROJECT}
+	for file: String in ["units/Enemy.cs", "tools/PrintEnemy.cs"]:
+		files[file] = FileAccess.get_file_as_string("res://".path_join(file))
+		expect(files[file] == FileAccess.get_file_as_string(guide.path_join(file)), "guide: %s is the same as in the example" % file)
+	project = _make_project(files, ["units/enemy.gd", "tools/print_enemy.gd"])
+	if expect(FileAccess.file_exists(BUILD.path_join("CommandLineRunsTests.dll")), "guide, step 2: this project is built"):
+		_copy_folder(BUILD, project.path_join(".godot/mono/temp/bin/Debug"))
+		_expect_run(_script(project, "tools/PrintEnemy.cs"), 0, ["Health: 10"], ["ERROR"], "guide, step 2: PrintEnemy.cs runs")
 
 
 func _test_every_kind_of_run() -> void:
@@ -207,17 +262,15 @@ func _test_damaged_cache_file() -> void:
 
 func _test_csharp() -> void:
 	var tank: String = FileAccess.get_file_as_string("res://units/Tank.cs")
-	var assembly: String = 'config_version=5\n\n[application]\n\nconfig/name="command-line-runs-case"\n\n[dotnet]\n\nproject/assembly_name="CommandLineRunsTests"\n'
 
 	# The build of this project, without a cache file.
-	var project: String = _make_project({"project.godot": assembly, "units/Tank.cs": tank, "tools/list_classes.gd": LIST_CLASSES})
-	const BUILD: String = "res://.godot/mono/temp/bin/Debug"
+	var project: String = _make_project({"project.godot": CSHARP_PROJECT, "units/Tank.cs": tank, "tools/list_classes.gd": LIST_CLASSES})
 	if expect(FileAccess.file_exists(BUILD.path_join("CommandLineRunsTests.dll")), "REQ-14: this project is built"):
 		_copy_folder(BUILD, project.path_join(".godot/mono/temp/bin/Debug"))
 		_expect_run(_script(project, "tools/list_classes.gd"), 0, ["CLASS Tank C# res://units/Tank.cs"], [], "REQ-14: after a C# build its classes are found")
 
 	# Not built: the names of the last import stay, as long as the files exist.
-	project = _make_project({"project.godot": assembly, "units/Tank.cs": tank, "tools/list_classes.gd": LIST_CLASSES})
+	project = _make_project({"project.godot": CSHARP_PROJECT, "units/Tank.cs": tank, "tools/list_classes.gd": LIST_CLASSES})
 	_write_cache(project, {"Tank": "res://units/Tank.cs", "Truck": "res://units/Truck.cs"})
 	_expect_run(_script(project, "tools/list_classes.gd"), 0, ["CLASS Tank C# res://units/Tank.cs", "CLASS Enemy GDScript"], ["CLASS Truck"], "REQ-14: without a build the names of the last import stay")
 
@@ -235,6 +288,27 @@ func _test_pack() -> void:
 	_expect_run(result, 0, ["Health: 10"], [VERBOSE_LINE], "REQ-16: a pack uses its own list and searches nothing")
 
 
+# REQ-3, REQ-4, REQ-10: the cache file of the last import does not come back when a pack is mounted.
+func _test_pack_mounted_during_run() -> void:
+	var project: String = _make_project({"characters/enemy.gd": ENEMY, "tools/mount.gd": MOUNT_AND_LIST, "extra.txt": "Extra"}, ["units/enemy.gd"])
+	_write_cache(project, {"Enemy": "res://units/enemy.gd", "Old": "res://units/old.gd"})
+	var packer: PCKPacker = PCKPacker.new()
+	packer.pck_start(project.path_join("extra.pck"))
+	packer.add_file("res://extra.txt", project.path_join("extra.txt"))
+	expect_equal(packer.flush(), OK, "REQ-10: the pack without a cache file is written")
+	_expect_run(_script(project, "tools/mount.gd"), 0, ["Mounted: true", "CLASS Enemy GDScript res://characters/enemy.gd"], ["CLASS Old", "res://units/enemy.gd", "SCRIPT ERROR"], "REQ-10: the list stays fresh after a pack was mounted")
+
+	# A pack that brings a cache file adds its classes, as before.
+	var source: String = _make_project({"dlc/boss.gd": "class_name Boss\nextends RefCounted\n"})
+	_write_cache(source, {"Boss": "res://dlc/boss.gd"})
+	packer = PCKPacker.new()
+	packer.pck_start(project.path_join("extra.pck"))
+	for file: String in ["dlc/boss.gd", CACHE_FILE]:
+		packer.add_file("res://" + file, source.path_join(file))
+	expect_equal(packer.flush(), OK, "REQ-16: the pack with a cache file is written")
+	_expect_run(_script(project, "tools/mount.gd"), 0, ["Mounted: true", "CLASS Boss GDScript res://dlc/boss.gd", "CLASS Enemy GDScript res://characters/enemy.gd"], ["CLASS Old", "SCRIPT ERROR"], "REQ-16: the classes of a mounted pack are added")
+
+
 func _test_without_project() -> void:
 	var folder: String = _make_project({}, ["project.godot"])
 	var result: Dictionary = _start(folder, ["--headless", "--verbose", "--quit-after", "2", "--script", "res://tools/print_enemy.gd"])
@@ -248,6 +322,10 @@ func _test_verbose_line() -> void:
 	var line: RegEx = RegEx.create_from_string("Global classes: 1 in 2 scripts, read in \\d+ ms\\.")
 	if not expect(line.search(result["text"]) != null, "REQ-19: --verbose says how many classes were found and how long it took"):
 		_show(result)
+	# Not built: the C# class of the last import counts too. Three scripts: enemy.gd, print_enemy.gd and Tank.cs.
+	var csharp: String = _make_project({"project.godot": CSHARP_PROJECT, "units/Tank.cs": FileAccess.get_file_as_string("res://units/Tank.cs")})
+	_write_cache(csharp, {"Tank": "res://units/Tank.cs"})
+	_expect_run(_start(csharp, ["--verbose", "--headless", "--script", "tools/print_enemy.gd"]), 0, ["Global classes: 2 in 3 scripts, read in "], [], "REQ-19: --verbose counts the kept C# classes too")
 	_expect_run(_script(project), 0, ["Health: 10"], [VERBOSE_LINE], "REQ-19: normally nothing is printed")
 
 
