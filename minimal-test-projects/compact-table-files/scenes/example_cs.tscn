@@ -54,6 +54,7 @@ modulate = Color(1, 1, 1, 0.5)
 [node name="NewLog" type="Button" parent="LevelChart/Page/Note"]
 unique_name_in_owner = true
 visible = false
+custom_minimum_size = Vector2(142, 31)
 size_flags_horizontal = 4
 text = "Start a new log"
 
