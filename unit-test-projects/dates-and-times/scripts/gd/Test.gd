@@ -106,6 +106,9 @@ func _test_calculate() -> void:
 	var two_hours := TimeSpan.from_hours(2)
 	var later := _event() + two_hours
 	expect_equal(later - _event(), two_hours, "REQ-6: the duration between two dates")
+	var rest: Variant = later
+	rest -= _event()
+	expect_equal(rest, two_hours, "REQ-6: -= with a date leaves a duration")
 	expect_equal(later - two_hours, _event(), "REQ-6: a date minus a duration")
 	expect_equal(_event() - later, TimeSpan.from_hours(-2), "REQ-6: negative if earlier")
 	_expect_error(func() -> TimeSpan: return _event() - DateTime(), TimeSpan(), "REQ-6: no duration to an empty date")
