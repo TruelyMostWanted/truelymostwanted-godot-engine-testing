@@ -2,6 +2,8 @@ extends FeatureTest
 ## Full API test of ApplicationParameterServer and ApplicationParameter. Same tests as scripts/cs/Test.cs.
 ## The check starts itself once more with its own parameters: the second game ("--child") writes what it finds
 ## to user://, this one compares. Then the line of to_command_line() starts a third one through the shell.
+## It works with the runner (the scene is a word) and from the editor (--scene, with the Main Run Args of the project).
+## The second game prints two warnings on purpose, for "word" and "empty".
 
 const RESULT := "user://child_gd.txt"
 ## Every start has its own end: 900 frames at 30 FPS, and this one stops it after LIMIT_MSEC.
@@ -9,11 +11,11 @@ const LIMIT_MSEC := 45000
 const USER_ARGUMENTS: Array[String] = [
 	"--level=2", "--name", "Red Fox", "hero.png", "--lives", "2", "--word=abc", "--volume", "-0.5", "--on=true", "--off", "0",
 	"--hardcore", "--twice=1", "--twice=2", "--spaced=  two  words  ", "--equals=a=b=c", "--quotes", "say \"hi\" and 'bye'",
-	"--empty=", "--blank", "", "--folder=C:\\old\\", "--bare", "--token=12345", "--last=x", "save.dat", "--child",
+	"--empty=", "--blank", "", "--folder=C:\\old\\", "--bare", "--token=12345", "--signs=a\"b&c|d<e>f^g", "--after=x&y", "--last=x", "save.dat", "--child",
 ]
 const USER_NAMES: Array[String] = [
 	"level", "name", "", "lives", "word", "volume", "on", "off", "hardcore", "twice", "twice", "spaced", "equals", "quotes",
-	"empty", "blank", "folder", "bare", "token", "last", "", "child",
+	"empty", "blank", "folder", "bare", "token", "signs", "after", "last", "", "child",
 ]
 
 var _early: int = 0
@@ -55,18 +57,24 @@ func _test_own_start() -> void:
 
 func _test_project_setting() -> void:
 	expect_equal(ProjectSettings.get_setting("editor/run/main_run_args", ""), "--level 3 --name \"Old Fox\"", "REQ-21: the old Main Run Args are unchanged")
+	# The editor opened this project before, at the latest for the import. An export has no such file.
+	if FileAccess.file_exists("res://project.godot"):
+		var text: String = FileAccess.get_file_as_string("res://project.godot")
+		expect(text.contains("run/main_run_args=\"--level 3 --name \\\"Old Fox\\\"\""), "REQ-21: the editor left the text in project.godot as it was")
+	if ApplicationParameterServer.has_parameter("editor-pid", ApplicationParameter.KIND_EDITOR):
+		expect_equal([ApplicationParameterServer.get_value("level", 0), ApplicationParameterServer.get_value("name")], [3, "Old Fox"], "REQ-20, 21: the old Main Run Args arrive from the editor")
 
 
 func _test_second_start() -> void:
 	var sent := PackedStringArray(["--editor-pid", str(OS.get_process_id()), "--verbose", "--max-fps", "30", "--quit-after", "900", "--remote-fs-password", "s3cret"])
 	var own: PackedStringArray = ApplicationParameterServer.to_arguments()
-	var scene: int = -1
+	var scene: int = 0
 	for i: int in own.size():
-		if own[i].ends_with(".tscn"):
+		if own[i] == "--scene" or own[i].ends_with(".tscn"):
 			scene = i
 			break
 	# An unknown switch in front of the scene: the scene of the engine is not its value (REQ-10).
-	own.insert(maxi(scene, 0), "--custom")
+	own.insert(scene, "--custom")
 	sent.append_array(own)
 	if not sent.has("--"):
 		sent.append("--")
@@ -77,15 +85,20 @@ func _test_second_start() -> void:
 		return
 
 	var names := PackedStringArray(["editor-pid", "verbose", "max-fps", "quit-after", "remote-fs-password"])
-	for parameter: ApplicationParameter in ApplicationParameterServer.get_parameters():
-		if parameter.kind == ApplicationParameter.KIND_EDITOR:
-			continue
-		if parameter.name.is_empty() and parameter.value.ends_with(".tscn"):
+	var game_names := PackedStringArray()
+	var own_parameters: Array[ApplicationParameter] = ApplicationParameterServer.get_parameters(ApplicationParameter.KIND_GAME | ApplicationParameter.KIND_ENGINE)
+	var custom: int = maxi(own_parameters.find_custom(_is_scene), 0)
+	for i: int in own_parameters.size():
+		if i == custom:
 			names.append("custom")
-		names.append(parameter.name)
+			game_names.append("custom")
+		names.append(own_parameters[i].name)
+		if own_parameters[i].kind == ApplicationParameter.KIND_GAME:
+			game_names.append(own_parameters[i].name)
 	names.append_array(PackedStringArray(USER_NAMES))
-	var game_names := PackedStringArray(["custom"])
 	game_names.append_array(PackedStringArray(USER_NAMES))
+	var files: PackedStringArray = ApplicationParameterServer.get_values("", ApplicationParameter.KIND_GAME)
+	files.append_array(PackedStringArray(["hero.png", "save.dat"]))
 
 	expect_equal(found.get("names"), names, "REQ-1: every parameter, in its order")
 	expect_equal(found.get("has"), [true, true, true, false, false], "REQ-2: asked with and without dashes, the case counts")
@@ -95,7 +108,7 @@ func _test_second_start() -> void:
 	expect_equal(found.get("typed"), [-0.5, true, false, true, 7, 5, 5, true], "REQ-6: the type of the default, else the default")
 	expect_equal(found.get("twice"), ["2", PackedStringArray(["1", "2"]), PackedStringArray()], "REQ-7: the last value counts, all can be read")
 	expect_equal(found.get("short"), [true, true, "verbose"], "REQ-8: the short and the long name are the same")
-	expect_equal(found.get("files"), PackedStringArray(["hero.png", "save.dat"]), "REQ-9: the words without a name, in order")
+	expect_equal(found.get("files"), files, "REQ-9: the words without a name, in order")
 	expect_equal(found.get("engine"), ["none", false, ApplicationParameter.KIND_ENGINE, 30], "REQ-10: what the engine uses is no value of the game")
 	expect_equal(found.get("game_names"), game_names, "REQ-11: the filter for the game")
 	expect_equal(found.get("editor_names"), PackedStringArray(["editor-pid"]), "REQ-11: the filter for the editor")
@@ -215,6 +228,10 @@ func _write_findings() -> void:
 	var file := FileAccess.open(RESULT, FileAccess.WRITE)
 	file.store_string(var_to_str(found))
 	file.close()
+
+
+func _is_scene(parameter: ApplicationParameter) -> bool:
+	return parameter.kind == ApplicationParameter.KIND_ENGINE and (parameter.name == "scene" or (parameter.name.is_empty() and parameter.value.ends_with(".tscn")))
 
 
 func _names(parameters: Array[ApplicationParameter]) -> PackedStringArray:

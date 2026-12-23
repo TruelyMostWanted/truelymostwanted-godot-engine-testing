@@ -12,6 +12,8 @@ namespace TruelyInteractive.ApplicationParameters;
 /// Full API test of ApplicationParameterServer and ApplicationParameter. Same tests as scripts/gd/Test.gd.
 /// The check starts itself once more with its own parameters: the second game ("--child") writes what it finds
 /// to user://, this one compares. Then the line of ToCommandLine() starts a third one through the shell.
+/// It works with the runner (the scene is a word) and from the editor (--scene, with the Main Run Args of the project).
+/// The second game prints two warnings on purpose, for "word" and "empty".
 /// </summary>
 public partial class Test : FeatureTest
 {
@@ -23,13 +25,13 @@ public partial class Test : FeatureTest
     {
         "--level=2", "--name", "Red Fox", "hero.png", "--lives", "2", "--word=abc", "--volume", "-0.5", "--on=true", "--off", "0",
         "--hardcore", "--twice=1", "--twice=2", "--spaced=  two  words  ", "--equals=a=b=c", "--quotes", "say \"hi\" and 'bye'",
-        "--empty=", "--blank", "", "--folder=C:\\old\\", "--bare", "--token=12345", "--last=x", "save.dat", "--child",
+        "--empty=", "--blank", "", "--folder=C:\\old\\", "--bare", "--token=12345", "--signs=a\"b&c|d<e>f^g", "--after=x&y", "--last=x", "save.dat", "--child",
     };
 
     private static readonly string[] UserNames =
     {
         "level", "name", "", "lives", "word", "volume", "on", "off", "hardcore", "twice", "twice", "spaced", "equals", "quotes",
-        "empty", "blank", "folder", "bare", "token", "last", "", "child",
+        "empty", "blank", "folder", "bare", "token", "signs", "after", "last", "", "child",
     };
 
     private readonly int _early;
@@ -79,6 +81,18 @@ public partial class Test : FeatureTest
     {
         string typed = (string)ProjectSettings.GetSetting("editor/run/main_run_args", "");
         ExpectEqual(typed, "--level 3 --name \"Old Fox\"", "REQ-21: the old Main Run Args are unchanged");
+        // The editor opened this project before, at the latest for the import. An export has no such file.
+        if (FileAccess.FileExists("res://project.godot"))
+        {
+            string text = FileAccess.GetFileAsString("res://project.godot");
+            Expect(text.Contains("run/main_run_args=\"--level 3 --name \\\"Old Fox\\\"\""), "REQ-21: the editor left the text in project.godot as it was");
+        }
+        if (ApplicationParameterServer.HasParameter(name: "editor-pid", kinds: Kind.Editor))
+        {
+            int level = (int)ApplicationParameterServer.GetValue(name: "level", defaultValue: 0);
+            string name = (string)ApplicationParameterServer.GetValue(name: "name");
+            Expect(level == 3 && name == "Old Fox", "REQ-20, 21: the old Main Run Args arrive from the editor");
+        }
     }
 
     private async Task TestSecondStart()
@@ -88,7 +102,7 @@ public partial class Test : FeatureTest
             "--editor-pid", OS.GetProcessId().ToString(), "--verbose", "--max-fps", "30", "--quit-after", "900", "--remote-fs-password", "s3cret",
         };
         var own = ApplicationParameterServer.ToArguments().ToList();
-        int scene = own.FindIndex(word => word.EndsWith(".tscn"));
+        int scene = own.FindIndex(word => word == "--scene" || word.EndsWith(".tscn"));
         // An unknown switch in front of the scene: the scene of the engine is not its value (REQ-10).
         own.Insert(System.Math.Max(scene, 0), "--custom");
         sent.AddRange(own);
@@ -105,20 +119,25 @@ public partial class Test : FeatureTest
         }
 
         var names = new System.Collections.Generic.List<string> { "editor-pid", "verbose", "max-fps", "quit-after", "remote-fs-password" };
-        foreach (ApplicationParameter parameter in ApplicationParameterServer.GetParameters())
+        var gameNames = new System.Collections.Generic.List<string>();
+        var ownParameters = ApplicationParameterServer.GetParameters(kinds: Kind.Game | Kind.Engine).ToList();
+        int custom = System.Math.Max(ownParameters.FindIndex(IsScene), 0);
+        for (int i = 0; i < ownParameters.Count; i++)
         {
-            if (parameter.Kind == Kind.Editor)
-            {
-                continue;
-            }
-            if (parameter.Name == "" && parameter.Value.EndsWith(".tscn"))
+            if (i == custom)
             {
                 names.Add("custom");
+                gameNames.Add("custom");
             }
-            names.Add(parameter.Name);
+            names.Add(ownParameters[i].Name);
+            if (ownParameters[i].Kind == Kind.Game)
+            {
+                gameNames.Add(ownParameters[i].Name);
+            }
         }
         names.AddRange(UserNames);
-        string[] gameNames = new[] { "custom" }.Concat(UserNames).ToArray();
+        gameNames.AddRange(UserNames);
+        string[] files = ApplicationParameterServer.GetValues(name: "", kinds: Kind.Game).Concat(new[] { "hero.png", "save.dat" }).ToArray();
 
         Same(found, "names", names.ToArray(), "REQ-1: every parameter, in its order");
         Same(found, "has", new Array { true, true, true, false, false }, "REQ-2: asked with and without dashes, the case counts");
@@ -128,9 +147,9 @@ public partial class Test : FeatureTest
         Same(found, "typed", new Array { -0.5, true, false, true, 7, 5, 5, true }, "REQ-6: the type of the default, else the default");
         Same(found, "twice", new Array { "2", new[] { "1", "2" }, System.Array.Empty<string>() }, "REQ-7: the last value counts, all can be read");
         Same(found, "short", new Array { true, true, "verbose" }, "REQ-8: the short and the long name are the same");
-        Same(found, "files", new[] { "hero.png", "save.dat" }, "REQ-9: the words without a name, in order");
+        Same(found, "files", files, "REQ-9: the words without a name, in order");
         Same(found, "engine", new Array { "none", false, (int)Kind.Engine, 30 }, "REQ-10: what the engine uses is no value of the game");
-        Same(found, "game_names", gameNames, "REQ-11: the filter for the game");
+        Same(found, "game_names", gameNames.ToArray(), "REQ-11: the filter for the game");
         Same(found, "editor_names", new[] { "editor-pid" }, "REQ-11: the filter for the editor");
         Same(found, "filtered", new Array { true, false, 1, System.Array.Empty<string>(), false, 0, true, 0, "" }, "REQ-11: the filters of every method");
         Same(found, "arguments", sent.Skip(2).ToArray(), "REQ-12, 20: the started game gets exactly the same parameters");
@@ -301,6 +320,9 @@ public partial class Test : FeatureTest
         using FileAccess file = FileAccess.Open(Result, FileAccess.ModeFlags.Write);
         file.StoreString(GD.VarToStr(found));
     }
+
+    private static bool IsScene(ApplicationParameter parameter)
+        => parameter.Kind == Kind.Engine && (parameter.Name == "scene" || (parameter.Name == "" && parameter.Value.EndsWith(".tscn")));
 
     private static string[] Names(Godot.Collections.Array<ApplicationParameter> parameters)
         => parameters.Select(parameter => parameter.Name).ToArray();
