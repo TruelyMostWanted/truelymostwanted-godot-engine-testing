@@ -346,7 +346,7 @@ func _test_picker() -> void:
 	expect_equal(changes, [picker.value], "REQ-26: a change by the player")
 	picker.focus_first_field()
 	expect(picker.is_ancestor_of(get_viewport().gui_get_focus_owner()), "focus_first_field")
-	expect_equal(picker.get_theme_constant("buttons_height"), 32, "theme constant buttons_height")
+	expect_equal(picker.get_theme_constant("buttons_height"), 24, "theme constant buttons_height")
 	picker.queue_free()
 	await get_tree().process_frame
 

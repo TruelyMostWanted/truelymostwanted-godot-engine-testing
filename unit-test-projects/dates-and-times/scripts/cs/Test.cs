@@ -408,7 +408,7 @@ public partial class Test : FeatureTest
         ExpectEqual(changes[^1], picker.Value, "REQ-26: the change holds the new date");
         picker.FocusFirstField();
         Expect(picker.IsAncestorOf(node: GetViewport().GuiGetFocusOwner()), "FocusFirstField");
-        ExpectEqual(picker.GetThemeConstant(name: "buttons_height"), 32, "theme constant buttons_height");
+        ExpectEqual(picker.GetThemeConstant(name: "buttons_height"), 24, "theme constant buttons_height");
         picker.QueueFree();
         await ToSignal(source: GetTree(), signal: SceneTree.SignalName.ProcessFrame);
     }
