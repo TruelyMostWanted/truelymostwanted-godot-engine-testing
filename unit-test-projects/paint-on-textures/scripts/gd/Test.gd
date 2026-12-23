@@ -238,7 +238,7 @@ func _test_parts() -> void:
 	expect_equal([toolbar.get_theme_constant("button_size"), layers.get_theme_constant("row_height")], [34, 40], "sizes of the theme")
 	expect(layers.has_signal("step_finished"), "the list of layers reports steps")
 	canvas.free()
-	expect_equal([toolbar.canvas, layers.canvas], [null, null], "a freed canvas is null")
+	expect(toolbar.canvas == null and layers.canvas == null, "a freed canvas is null")
 	toolbar.free()
 	layers.free()
 
