@@ -91,6 +91,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `binary-layout-module/` | [Binary-Layout](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Binary-Layout) | #859, #860 |
 | `cached-resource-paths/` | [Cached-Resource-Paths](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Cached-Resource-Paths) | #1, #37 |
 | `camera-3d-settings/` | [Camera-3D-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Camera-3D-Settings) | #28 |
+| `charts/` | [Charts](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Charts) | #937 |
 | `children-of-a-type/` | [Children-of-a-Type](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Children-of-a-Type) | #239 |
 | `command-line-runs/` | [Command-Line-Runs](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Command-Line-Runs) | #950 |
 | `csv-module/` | [CSV](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/CSV) | #73, #268, #277, #279, #281, #844, #845 |

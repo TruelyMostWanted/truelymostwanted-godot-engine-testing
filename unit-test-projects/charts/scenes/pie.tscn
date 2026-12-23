@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[sub_resource type="ChartSeries" id="ChartSeries_iron"]
+title = "Iron"
+values = PackedFloat64Array(320)
+
+[sub_resource type="ChartSeries" id="ChartSeries_wood"]
+title = "Wood"
+values = PackedFloat64Array(180)
+
+[sub_resource type="ChartSeries" id="ChartSeries_wheat"]
+title = "Wheat"
+values = PackedFloat64Array(240)
+
+[sub_resource type="ChartSeries" id="ChartSeries_fish"]
+title = "Fish"
+values = PackedFloat64Array(90)
+
+[node name="Menu" type="Control"]
+offset_right = 600.0
+offset_bottom = 440.0
+
+[node name="Income" type="PieChart" parent="."]
+offset_right = 600.0
+offset_bottom = 400.0
+series = Array[ChartSeries]([SubResource("ChartSeries_iron"), SubResource("ChartSeries_wood"), SubResource("ChartSeries_wheat"), SubResource("ChartSeries_fish")])
+suffix = " G"
+inner_radius_ratio = 0.6
+slice_label = 3
+
+[node name="Legend" type="ChartLegend" parent="." node_paths=PackedStringArray("chart")]
+offset_top = 410.0
+offset_right = 600.0
+offset_bottom = 440.0
+chart = NodePath("../Income")

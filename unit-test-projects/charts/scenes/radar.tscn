@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[sub_resource type="ChartSeries" id="ChartSeries_mage"]
+title = "Mage"
+values = PackedFloat64Array(20, 55, 30, 95)
+
+[sub_resource type="ChartSeries" id="ChartSeries_knight"]
+title = "Knight"
+values = PackedFloat64Array(90, 40, 85, 10)
+
+[node name="Abilities" type="RadarChart"]
+offset_right = 600.0
+offset_bottom = 400.0
+series = Array[ChartSeries]([SubResource("ChartSeries_mage"), SubResource("ChartSeries_knight")])
+axis_titles = PackedStringArray("Strength", "Speed", "Armor", "Magic")
