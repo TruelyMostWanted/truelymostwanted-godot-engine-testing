@@ -154,6 +154,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `tile-map-path-graph-debug/` | [Tile-Map-Path-Graph-Debug](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Tile-Map-Path-Graph-Debug) | #283 |
 | `tile-map-pathfinding/` | [Tile-Map-Pathfinding](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Tile-Map-Pathfinding) | #282 |
 | `tileset-coordinate-axes/` | [TileSet-Coordinate-Axes](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/TileSet-Coordinate-Axes) | #228 |
+| `toasts/` | [Toasts](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Toasts) | #939 |
 | `toml/` | [TOML](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/TOML) | #36, #856, #857 |
 | `truely-version/` | Releases | #265 |
 | `tts-persona-settings/` | [TTS-Persona-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/TTS-Persona-Settings) | #29 |
