@@ -18,7 +18,7 @@ Every wiki guide of the engine has a folder here with two parts, each in **GDScr
 
 ```
 truelymostwanted-godot-engine-testing/
-├── .github/                          issue templates (same as the engine), CI workflow
+├── .github/                          link to the issues of the engine, CI workflow
 ├── AGENTS.md / CLAUDE.md             how to work on this repository (people and AI agents)
 ├── minimal-test-projects/            ONE Godot project (GuidesProject.csproj): the wiki snippets, minimal-test-projects/<guide>/scenes/example_*.tscn
 ├── unit-test-projects/<guide>/       one Godot project per guide: project.godot, <Pascal>Tests.csproj, feature.cfg ([feature] issues=[15, 71, 189]),
