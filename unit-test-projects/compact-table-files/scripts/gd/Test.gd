@@ -216,7 +216,7 @@ func _test_broken_files() -> void:
 		wrong_page[index] = 0xff
 	var cases: Array = [
 		["a cut file", good.slice(0, -20), ERR_FILE_CORRUPT, "the end of the file is missing"],
-		["wrong bytes in a page", wrong_page, ERR_FILE_CORRUPT, ""],
+		["wrong bytes in a page", wrong_page, ERR_FILE_CORRUPT, "the page at 4 has a broken header"],
 		["a text file", "item_name,level".to_utf8_buffer(), ERR_FILE_UNRECOGNIZED, "it is no Parquet file"],
 	]
 	var target := _make_drops()
