@@ -1,0 +1,263 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://range-sliders/scripts/cs/Example.cs" id="1"]
+[ext_resource type="Script" path="res://range-sliders/scripts/cs/DamageBar.cs" id="2"]
+
+[sub_resource type="DPITexture" id="IronSword"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'><path d='M16 40 46 4l6 0 0 6-30 36z' fill='#9fb4cc'/><path d='M7 40l4-4 14 14-4 4z' fill='#9fb4cc'/></svg>"
+
+[sub_resource type="DPITexture" id="RoundShield"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'><circle cx='28' cy='28' r='24' fill='#5b9bd5'/><circle cx='28' cy='28' r='8' fill='#2b4a66'/></svg>"
+
+[sub_resource type="DPITexture" id="HealingPotion"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'><path d='M22 2h12v18l14 26q2 8-6 8H14q-8 0-6-8l14-26z' fill='#d9534a'/></svg>"
+
+[sub_resource type="DPITexture" id="GoldRing"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'><circle cx='28' cy='34' r='17' fill='none' stroke='#f2bf4a' stroke-width='7'/><path d='M28 2l8 8-8 8-8-8z' fill='#f2bf4a'/></svg>"
+
+[sub_resource type="DPITexture" id="Emerald"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'><path d='M14 6h28l12 16-26 30L2 22z' fill='#52b788'/></svg>"
+
+[sub_resource type="DPITexture" id="RoyalBow"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'><path d='M18 4q28 4 28 24T18 52' fill='none' stroke='#c68b59' stroke-width='6'/><path d='M18 4v48M6 28h44' stroke='#e0e0e0' stroke-width='2'/></svg>"
+
+[sub_resource type="StyleBoxEmpty" id="background"]
+
+[node name="Shop" type="PanelContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_styles/panel = SubResource("background")
+script = ExtResource("1")
+
+[node name="Margin" type="MarginContainer" parent="."]
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 30
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 30
+
+[node name="Page" type="VBoxContainer" parent="Margin"]
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Margin/Page"]
+theme_override_font_sizes/font_size = 30
+text = "Shop"
+
+[node name="Columns" type="HBoxContainer" parent="Margin/Page"]
+theme_override_constants/separation = 24
+
+[node name="Filter" type="PanelContainer" parent="Margin/Page/Columns"]
+custom_minimum_size = Vector2(330, 262)
+size_flags_vertical = 0
+
+[node name="Inner" type="MarginContainer" parent="Margin/Page/Columns/Filter"]
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 18
+
+[node name="List" type="VBoxContainer" parent="Margin/Page/Columns/Filter/Inner"]
+theme_override_constants/separation = 12
+
+[node name="Heading" type="Label" parent="Margin/Page/Columns/Filter/Inner/List"]
+text = "Price"
+
+[node name="PriceSlider" type="HRangeSlider" parent="Margin/Page/Columns/Filter/Inner/List"]
+unique_name_in_owner = true
+tooltip_text = "Price from and to"
+max_value = 100000.0
+exp_edit = true
+lower_value = 1000.0
+upper_value = 25000.0
+tick_count = 6
+ticks_on_borders = true
+
+[node name="Limits" type="HBoxContainer" parent="Margin/Page/Columns/Filter/Inner/List"]
+
+[node name="Lowest" type="Label" parent="Margin/Page/Columns/Filter/Inner/List/Limits"]
+modulate = Color(1, 1, 1, 0.6)
+size_flags_horizontal = 3
+text = "0 €"
+
+[node name="Highest" type="Label" parent="Margin/Page/Columns/Filter/Inner/List/Limits"]
+modulate = Color(1, 1, 1, 0.6)
+text = "100,000 €"
+
+[node name="Fields" type="HBoxContainer" parent="Margin/Page/Columns/Filter/Inner/List"]
+theme_override_constants/separation = 20
+
+[node name="From" type="SpinBox" parent="Margin/Page/Columns/Filter/Inner/List/Fields"]
+unique_name_in_owner = true
+tooltip_text = "Lowest price"
+size_flags_horizontal = 3
+max_value = 100000.0
+suffix = "€"
+
+[node name="ToLabel" type="Label" parent="Margin/Page/Columns/Filter/Inner/List/Fields"]
+modulate = Color(1, 1, 1, 0.6)
+text = "to"
+
+[node name="To" type="SpinBox" parent="Margin/Page/Columns/Filter/Inner/List/Fields"]
+unique_name_in_owner = true
+tooltip_text = "Highest price"
+size_flags_horizontal = 3
+max_value = 100000.0
+suffix = "€"
+
+[node name="Count" type="Label" parent="Margin/Page/Columns/Filter/Inner/List"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.6)
+text = "6 goods"
+
+[node name="Reset" type="Button" parent="Margin/Page/Columns/Filter/Inner/List"]
+unique_name_in_owner = true
+tooltip_text = "Show all goods again"
+size_flags_horizontal = 0
+text = "Show all"
+
+[node name="DamageBar" type="Interval" parent="Margin/Page/Columns/Filter/Inner/List"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+tooltip_text = "Damage of the iron sword: 5 to 12"
+max_value = 20.0
+lower_value = 5.0
+upper_value = 12.0
+script = ExtResource("2")
+
+[node name="LevelSlider" type="VRangeSlider" parent="Margin/Page/Columns/Filter/Inner/List"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 120)
+tooltip_text = "Level from and to"
+
+[node name="Goods" type="GridContainer" parent="Margin/Page/Columns"]
+unique_name_in_owner = true
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 3
+
+[node name="IronSword" type="PanelContainer" parent="Margin/Page/Columns/Goods"]
+custom_minimum_size = Vector2(179, 138)
+metadata/price = 1200
+
+[node name="Content" type="VBoxContainer" parent="Margin/Page/Columns/Goods/IronSword"]
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Margin/Page/Columns/Goods/IronSword/Content"]
+custom_minimum_size = Vector2(0, 56)
+texture = SubResource("IronSword")
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Margin/Page/Columns/Goods/IronSword/Content"]
+text = "Iron sword"
+horizontal_alignment = 1
+
+[node name="Price" type="Label" parent="Margin/Page/Columns/Goods/IronSword/Content"]
+modulate = Color(1, 1, 1, 0.6)
+text = "1,200 €"
+horizontal_alignment = 1
+
+[node name="RoundShield" type="PanelContainer" parent="Margin/Page/Columns/Goods"]
+custom_minimum_size = Vector2(179, 138)
+metadata/price = 2400
+
+[node name="Content" type="VBoxContainer" parent="Margin/Page/Columns/Goods/RoundShield"]
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Margin/Page/Columns/Goods/RoundShield/Content"]
+custom_minimum_size = Vector2(0, 56)
+texture = SubResource("RoundShield")
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Margin/Page/Columns/Goods/RoundShield/Content"]
+text = "Round shield"
+horizontal_alignment = 1
+
+[node name="Price" type="Label" parent="Margin/Page/Columns/Goods/RoundShield/Content"]
+modulate = Color(1, 1, 1, 0.6)
+text = "2,400 €"
+horizontal_alignment = 1
+
+[node name="HealingPotion" type="PanelContainer" parent="Margin/Page/Columns/Goods"]
+custom_minimum_size = Vector2(179, 138)
+metadata/price = 1000
+
+[node name="Content" type="VBoxContainer" parent="Margin/Page/Columns/Goods/HealingPotion"]
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Margin/Page/Columns/Goods/HealingPotion/Content"]
+custom_minimum_size = Vector2(0, 56)
+texture = SubResource("HealingPotion")
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Margin/Page/Columns/Goods/HealingPotion/Content"]
+text = "Healing potion"
+horizontal_alignment = 1
+
+[node name="Price" type="Label" parent="Margin/Page/Columns/Goods/HealingPotion/Content"]
+modulate = Color(1, 1, 1, 0.6)
+text = "1,000 €"
+horizontal_alignment = 1
+
+[node name="GoldRing" type="PanelContainer" parent="Margin/Page/Columns/Goods"]
+custom_minimum_size = Vector2(179, 138)
+metadata/price = 8500
+
+[node name="Content" type="VBoxContainer" parent="Margin/Page/Columns/Goods/GoldRing"]
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Margin/Page/Columns/Goods/GoldRing/Content"]
+custom_minimum_size = Vector2(0, 56)
+texture = SubResource("GoldRing")
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Margin/Page/Columns/Goods/GoldRing/Content"]
+text = "Gold ring"
+horizontal_alignment = 1
+
+[node name="Price" type="Label" parent="Margin/Page/Columns/Goods/GoldRing/Content"]
+modulate = Color(1, 1, 1, 0.6)
+text = "8,500 €"
+horizontal_alignment = 1
+
+[node name="Emerald" type="PanelContainer" parent="Margin/Page/Columns/Goods"]
+custom_minimum_size = Vector2(179, 138)
+metadata/price = 16000
+
+[node name="Content" type="VBoxContainer" parent="Margin/Page/Columns/Goods/Emerald"]
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Margin/Page/Columns/Goods/Emerald/Content"]
+custom_minimum_size = Vector2(0, 56)
+texture = SubResource("Emerald")
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Margin/Page/Columns/Goods/Emerald/Content"]
+text = "Emerald"
+horizontal_alignment = 1
+
+[node name="Price" type="Label" parent="Margin/Page/Columns/Goods/Emerald/Content"]
+modulate = Color(1, 1, 1, 0.6)
+text = "16,000 €"
+horizontal_alignment = 1
+
+[node name="RoyalBow" type="PanelContainer" parent="Margin/Page/Columns/Goods"]
+custom_minimum_size = Vector2(179, 138)
+metadata/price = 24900
+
+[node name="Content" type="VBoxContainer" parent="Margin/Page/Columns/Goods/RoyalBow"]
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Margin/Page/Columns/Goods/RoyalBow/Content"]
+custom_minimum_size = Vector2(0, 56)
+texture = SubResource("RoyalBow")
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Margin/Page/Columns/Goods/RoyalBow/Content"]
+text = "Royal bow"
+horizontal_alignment = 1
+
+[node name="Price" type="Label" parent="Margin/Page/Columns/Goods/RoyalBow/Content"]
+modulate = Color(1, 1, 1, 0.6)
+text = "24,900 €"
+horizontal_alignment = 1
