@@ -23,6 +23,10 @@ buses/default_bus_layout="res://audio-bus-settings/resources/bus_layout.tres"
 
 project/assembly_name="GuidesProject"
 
+[game]
+
+targets=PackedStringArray("Walkers", "Flyers", "Swimmers", "Bosses")
+
 [input]
 
 jump={
