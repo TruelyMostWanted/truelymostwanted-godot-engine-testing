@@ -12,9 +12,9 @@ class ErrorCatcher extends Logger:
 	var messages: PackedStringArray = []
 	var _mutex := Mutex.new()
 
-	func _log_error(_function: String, _file: String, _line: int, _code: String, rationale: String, _editor_notify: bool, _error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+	func _log_error(_function: String, _file: String, _line: int, code: String, rationale: String, _editor_notify: bool, _error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
 		_mutex.lock()
-		messages.append(rationale)
+		messages.append(code if rationale.is_empty() else rationale) # An error without a condition has its text in `code`.
 		_mutex.unlock()
 
 

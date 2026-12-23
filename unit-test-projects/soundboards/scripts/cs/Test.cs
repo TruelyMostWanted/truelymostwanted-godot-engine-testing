@@ -26,7 +26,7 @@ public partial class Test : FeatureTest
         {
             lock (Messages)
             {
-                Messages.Add(rationale);
+                Messages.Add(string.IsNullOrEmpty(rationale) ? code : rationale); // An error without a condition has its text in `code`.
             }
         }
     }
