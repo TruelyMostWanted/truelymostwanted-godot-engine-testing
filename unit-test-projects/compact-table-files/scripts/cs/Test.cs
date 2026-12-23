@@ -242,7 +242,7 @@ public partial class Test : FeatureTest
         (string Label, byte[] Bytes, Error Error, string Reason)[] cases =
         [
             ("a cut file", good[..^20], Error.FileCorrupt, "the end of the file is missing"),
-            ("wrong bytes in a page", wrongPage, Error.FileCorrupt, ""),
+            ("wrong bytes in a page", wrongPage, Error.FileCorrupt, "the page at 4 has a broken header"),
             ("a text file", "item_name,level".ToUtf8Buffer(), Error.FileUnrecognized, "it is no Parquet file"),
         ];
         var target = MakeDrops();

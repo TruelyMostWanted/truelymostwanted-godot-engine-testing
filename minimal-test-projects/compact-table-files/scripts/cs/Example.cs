@@ -121,7 +121,7 @@ public partial class Example : CenterContainer
     // 6. Write a log that does not fit into memory
     private void StartLog()
     {
-        var options = new ParquetOptions { Layout = DataLayout.CreateFromClass(type: "DroppedItem") };
+        var options = new ParquetOptions { Layout = Godot.DataLayout.CreateFromClass(type: "DroppedItem") };
         _writer = ParquetWriter.Open(path: "user://drops.parquet", options: options);
     }
 
