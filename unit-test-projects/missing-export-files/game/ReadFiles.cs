@@ -5,7 +5,8 @@ namespace TruelyInteractive.MissingExportFiles;
 
 /// <summary>
 /// The reads of read_files.gd in C#, with the same paths, results and modes (REQ-14). C# needs its assembly, which a pack
-/// written by the test does not have, so the warnings are counted in a real export: <c>-s res://game/ReadFiles.cs -- reads</c>.
+/// written by the test does not have, so the warnings are counted in a real export, started with <c>-- reads</c>. The export
+/// templates ignore <c>-s</c>: <c>application/run/main_loop_type</c> names a global class that inherits this one.
 /// </summary>
 public partial class ReadFiles : SceneTree
 {
