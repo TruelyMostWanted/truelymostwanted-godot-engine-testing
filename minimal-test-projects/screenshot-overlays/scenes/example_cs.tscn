@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://screenshot-overlays/scenes/village.tscn" id="1"]
+[ext_resource type="Script" path="res://screenshot-overlays/scripts/cs/Village.cs" id="2"]
+[ext_resource type="PackedScene" path="res://screenshot-overlays/scenes/report_form_cs.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://screenshot-overlays/scenes/options_cs.tscn" id="4"]
+
+[node name="Village" instance=ExtResource("1")]
+script = ExtResource("2")
+
+[node name="ReportForm" parent="Ui" index="0" instance=ExtResource("3")]
+visible = false
+
+[node name="Options" parent="Ui" index="1" instance=ExtResource("4")]
+visible = false
