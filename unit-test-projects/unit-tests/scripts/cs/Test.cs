@@ -15,6 +15,7 @@ namespace TruelyInteractive.UnitTests;
 public partial class Test : FeatureTest
 {
     private const string Script = "res://scripts/cs/MarkedTests.cs";
+    private const string SecondFile = "res://scripts/cs/MarkedTests.More.cs";
 
     // The names in the run. A test without a name shows its method.
     private static readonly string[] _passes =
@@ -33,7 +34,7 @@ public partial class Test : FeatureTest
         "A new object, second test",
     };
 
-    // Name, text, and the code in the line that the run has to show.
+    // Name, text, and the code in the line that the run has to show. One more failure is in the second file.
     private static readonly (string Name, string Text, string Code)[] _fails =
     {
         ("False is a failure", "Returned false.", "bool FailsFalse("),
@@ -71,11 +72,12 @@ public partial class Test : FeatureTest
         (int code, string text) = Start("MarkedTests.cs");
         ExpectEqual(code, 1, "REQ-19: exit code 1 if a test fails");
         ExpectText(text, $"\n{Script}\n", "REQ-1: the run finds the C# script");
-        ExpectText(text, $"\n{_fails.Length} failed, {_passes.Length} passed in ", "REQ-1: the run finds all tests of the script");
+        ExpectText(text, $"\n{_fails.Length + 1} failed, {_passes.Length} passed in ", "REQ-1: the run finds all tests of the script");
         foreach (string name in _passes)
             ExpectText(text, $"\n  PASS  {name}\n", $"passes: {name}");
         foreach ((string name, string message, string source) in _fails)
             ExpectText(text, $"\n  FAIL  {name}\n        {message}\n        at: {Script}:{LineOf(source)}\n", $"fails with text and line: {name}");
+        ExpectText(text, $"\n  FAIL  A second file is a failure\n        Returned false.\n        at: {SecondFile}:{LineOf("bool FailsInSecondFile(", SecondFile)}\n", "REQ-15: a test in the second file of a class shows that file and its line");
         ExpectText(text, "\n  PASS  A message alone is no failure\n        Slot 99 does not exist.\n", "REQ-4: GD.PushError() is shown below the test");
     }
 
@@ -88,7 +90,7 @@ public partial class Test : FeatureTest
 
         (code, text) = Start("MarkedTests.cs::Fails");
         ExpectEqual(code, 1, "REQ-19: exit code 1 if all chosen tests fail");
-        ExpectText(text, $"\n{_fails.Length} failed in ", "REQ-18: the filter runs only the chosen failures");
+        ExpectText(text, $"\n{_fails.Length + 1} failed in ", "REQ-18: the filter runs only the chosen failures");
     }
 
     /// <summary>Exit code and text of a second run of this engine, without colors and without the time of each test.</summary>
@@ -114,10 +116,10 @@ public partial class Test : FeatureTest
             GD.Print($"      | {line}");
     }
 
-    /// <summary>The number of the first line of MarkedTests.cs with this code, 0 without one.</summary>
-    private static int LineOf(string code)
+    /// <summary>The number of the first line with this code, 0 without one.</summary>
+    private static int LineOf(string code, string file = Script)
     {
-        string[] lines = FileAccess.GetFileAsString(Script).Split('\n');
+        string[] lines = FileAccess.GetFileAsString(file).Split('\n');
         return Array.FindIndex(lines, line => line.Contains(code, StringComparison.Ordinal)) + 1;
     }
 }

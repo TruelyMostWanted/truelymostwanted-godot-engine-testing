@@ -1,7 +1,7 @@
 extends FeatureTest
 ## Unit tests of the engine issue #1130: starts the engine a second time with --run-tests and compares exit code and text.
 ## The failures of these runs are wanted. Their text is shown only when a check fails.
-## Not checked here: exports (REQ-20, REQ-21), they need export templates.
+## The exports (REQ-20, REQ-21) are checked only with installed export templates. Not checked here: the web export.
 
 const SCRIPT: String = "res://scripts/gd/marked_tests.gd"
 const ROOT: String = "user://unit_tests"
@@ -48,6 +48,28 @@ Game="*res://game.gd"
 
 file_logging/enable_file_logging=false
 file_logging/enable_file_logging.pc=false
+"""
+const PRESET: String = """[preset.0]
+
+name="Game"
+platform="%s"
+runnable=true
+export_filter="all_resources"
+include_filter=""
+exclude_filter=""
+
+[preset.0.options]
+
+"""
+const TWO_TESTS: String = """extends RefCounted
+
+@test
+func _good() -> bool:
+	return true
+
+@test
+func _bad() -> bool:
+	return false
 """
 const MAIN_SCENE: String = """[gd_scene load_steps=2 format=3]
 
@@ -107,6 +129,7 @@ func _run_tests() -> void:
 	_test_autoload_and_main_scene()
 	_test_nothing_left_out()
 	_test_no_tests()
+	_test_exports()
 	_remove_all()
 
 
@@ -138,10 +161,11 @@ func _test_filters() -> void:
 	_expect_run(nothing, 1, ['No test matches "plaier.gd".'], ["  PASS  "], "REQ-19: a filter without a match is a failure")
 
 
-# REQ-18: without a filter, the tests of all scripts run. marked_tests.gd and MarkedTests.cs hold the same number of them.
+# REQ-18: without a filter, the tests of all scripts run. marked_tests.gd and MarkedTests.cs hold the same number of them,
+# MarkedTests.More.cs holds one more failure.
 func _test_whole_project() -> void:
 	var run: Dictionary = _start(["--run-tests"])
-	var summary: String = "\n%d failed, %d passed in " % [2 * FAILS.size(), 2 * PASSES.size() + 1000]
+	var summary: String = "\n%d failed, %d passed in " % [2 * FAILS.size() + 1, 2 * PASSES.size() + 1000]
 	_expect_run(run, 1, ["\nres://scripts/cs/MarkedTests.cs\n", "\n%s\n" % SCRIPT, "\nres://scripts/gd/thousand_tests.gd\n", summary], [], "REQ-18: without a filter all tests run")
 
 
@@ -174,6 +198,31 @@ func _test_nothing_left_out() -> void:
 func _test_no_tests() -> void:
 	var project: String = _make_project("no_tests", {})
 	_expect_run(_start(["--run-tests"], project), 1, ["No tests in this project."], [], "REQ-19: a project without tests is a failure")
+
+
+# REQ-20, REQ-21. The exit code is enough: a Windows export has no console, so its text may be missing.
+func _test_exports() -> void:
+	var platform: String = {"Windows": "Windows Desktop", "Linux": "Linux"}.get(OS.get_name(), "")
+	if platform.is_empty():
+		print("  SKIP  REQ-20, REQ-21: exports (only on Windows and Linux)")
+		return
+	var project: String = _make_project("export", {"two_tests.gd": TWO_TESTS, "export_presets.cfg": PRESET % platform})
+	for type: String in ["debug", "release"]:
+		var game: String = project.path_join("build_%s" % type).path_join("game.exe" if platform == "Windows Desktop" else "game.x86_64")
+		DirAccess.make_dir_recursive_absolute(game.get_base_dir())
+		var export_run: Dictionary = _start(["--export-%s" % type, "Game", game], project)
+		if not FileAccess.file_exists(game) and str(export_run["text"]).contains("export_templates"):
+			print("  SKIP  REQ-20, REQ-21: %s export (its export template is not installed)" % type)
+			continue
+		if not expect(FileAccess.file_exists(game), "the %s export is written" % type):
+			print(str(export_run["text"]).left(4000))
+			continue
+		var good: int = OS.execute(game, ["--headless", "--run-tests", "--test-filter", "_good", "--quit-after", "100"])
+		var all: int = OS.execute(game, ["--headless", "--run-tests", "--quit-after", "100"])
+		if type == "debug":
+			expect(good == 0 and all == 1, "REQ-21: a debug export runs the tests (exit codes %d and %d, wanted 0 and 1)" % [good, all])
+		else:
+			expect(good == 0 and all == 0, "REQ-20: a release export runs no tests (exit codes %d and %d, wanted 0 and 0)" % [good, all])
 
 
 # --- Second runs ---
