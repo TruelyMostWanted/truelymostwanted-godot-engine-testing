@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://application-parameters/scripts/cs/Example.cs" id="1"]
+
+[node name="ExampleCs" type="Node"]
+script = ExtResource("1")
