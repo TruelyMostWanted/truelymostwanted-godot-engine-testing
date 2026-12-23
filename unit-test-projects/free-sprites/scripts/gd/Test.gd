@@ -19,12 +19,19 @@ func _run_tests() -> void:
 	_test_lists_as_files()
 	_test_level_starts_again()
 	await _test_changes_while_running()
+	_test_frames_of_animations()
+	await _test_end_of_animation()
+	_test_speed_without_jump()
+	await _test_end_at_half_speed()
+	_test_quadrants()
+	_test_find_sprites()
 	if DisplayServer.get_name() == "headless":
-		print("  SKIP  the pictures of REQ-1, REQ-2, REQ-6, REQ-7 and REQ-11: skipped, no window")
+		print("  SKIP  the pictures of REQ-1, REQ-2, REQ-6, REQ-7, REQ-9 and REQ-11: skipped, no window")
 		return
 	await _test_same_picture_as_nodes()
 	await _test_order_between_pixels()
 	await _test_pictures_of_entries()
+	await _test_same_frames_as_node()
 
 
 func _test_entry_values() -> void:
@@ -163,6 +170,133 @@ func _test_changes_while_running() -> void:
 	layer.free()
 
 
+# Each frame has another width, so the rectangle of the sprite tells which one it shows.
+func _test_frames_of_animations() -> void:
+	var layer := _add_layer(self, _make_wide_set([1.0, 2.0, 1.0]))
+	var sprites := layer.placed_sprites
+	var loop := sprites.add_sprite(Vector2.ZERO, 0, &"loop")
+	var once := sprites.add_sprite(Vector2.ZERO, 0, &"once")
+	var ping_pong := sprites.add_sprite(Vector2.ZERO, 0, &"ping_pong")
+	var later := sprites.add_sprite(Vector2.ZERO, 0, &"loop", 0.2)
+	# Time, then the width of each sprite. 10 FPS, the second frame lasts twice as long.
+	var steps := [
+		[0.05, 8.0, 8.0, 8.0, 8.0],
+		[0.15, 16.0, 16.0, 16.0, 8.0],
+		[0.25, 16.0, 16.0, 16.0, 8.0],
+		[0.35, 24.0, 24.0, 24.0, 16.0],
+		[0.45, 8.0, 24.0, 16.0, 16.0],
+		[0.65, 16.0, 24.0, 8.0, 8.0],
+	]
+	for step: Array in steps:
+		layer.animation_time = step[0]
+		expect_equal(layer.get_sprite_rect(loop).size.x, step[1], "REQ-9: a loop starts again, at %s s" % step[0])
+		expect_equal(layer.get_sprite_rect(once).size.x, step[2], "REQ-9: an animation that plays once keeps its last frame, at %s s" % step[0])
+		expect_equal(layer.get_sprite_rect(ping_pong).size.x, step[3], "REQ-9: ping-pong runs back, at %s s" % step[0])
+		expect_equal(layer.get_sprite_rect(later).size.x, step[4], "REQ-9: a sprite with a later start has its own time, at %s s" % step[0])
+	layer.free()
+
+
+func _test_end_of_animation() -> void:
+	var layer := _add_layer(self, _nature)
+	var finished: Array[int] = []
+	layer.animation_finished.connect(func(sprite: int) -> void: finished.append(sprite))
+	layer.placed_sprites.add_sprite(Vector2(0, 0), SOLDIER, &"walk")
+	var attacker := layer.placed_sprites.add_sprite(Vector2(50, 0), SOLDIER)
+	layer.play_sprite(attacker, &"attack")
+	layer.animation_time = 0.35 # Shortly before the end of the attack, at 0.4 s.
+	await _wait_until(func() -> bool: return not finished.is_empty())
+	expect_equal(finished, [attacker] as Array[int], "REQ-10: the end of the attack names its sprite")
+	expect(layer.animation_time >= 0.4, "REQ-10: not before the end")
+	layer.animation_time = 3.0
+	for i in 5:
+		await get_tree().process_frame
+	expect_equal(finished.size(), 1, "REQ-10: it is told once, and never for a loop")
+	layer.free()
+
+
+func _test_speed_without_jump() -> void:
+	var layer := _add_layer(self, _make_wide_set([1.0, 1.0, 1.0]))
+	var sprite := layer.placed_sprites.add_sprite(Vector2.ZERO, 0, &"loop")
+	layer.animation_time = 0.15
+	expect_equal(layer.get_sprite_rect(sprite).size.x, 16.0, "REQ-31: the second frame at full speed")
+	layer.set_sprite_animation_speed(sprite, 0.5)
+	expect_equal(layer.placed_sprites.get_sprite_animation_speed(sprite), 0.5, "REQ-31: a sprite has its own speed")
+	expect_equal(layer.get_sprite_rect(sprite).size.x, 16.0, "REQ-31: half speed does not make the picture jump")
+	layer.animation_time = 0.23
+	expect_equal(layer.get_sprite_rect(sprite).size.x, 16.0, "REQ-31: at half speed the frame lasts longer")
+	layer.animation_time = 0.27
+	expect_equal(layer.get_sprite_rect(sprite).size.x, 24.0, "REQ-31: then the next frame comes")
+	layer.set_sprite_animation_speed(sprite, 0.0)
+	expect_equal(layer.get_sprite_rect(sprite).size.x, 24.0, "REQ-31: speed 0 does not make the picture jump")
+	layer.animation_time = 10.0
+	expect_equal(layer.get_sprite_rect(sprite).size.x, 24.0, "REQ-31: at speed 0 the sprite stands still")
+	layer.set_sprite_animation_speed(sprite, 2.0)
+	expect_equal(layer.get_sprite_rect(sprite).size.x, 24.0, "REQ-31: double speed does not make the picture jump")
+	layer.animation_time = 10.06
+	expect_equal(layer.get_sprite_rect(sprite).size.x, 8.0, "REQ-31: at double speed the next frame comes sooner")
+	layer.free()
+
+
+func _test_end_at_half_speed() -> void:
+	var layer := _add_layer(self, _nature)
+	var finished_at := {}
+	layer.animation_finished.connect(func(sprite: int) -> void: finished_at[sprite] = layer.animation_time)
+	var normal := layer.placed_sprites.add_sprite(Vector2(0, 0), SOLDIER, &"attack")
+	var slow := layer.placed_sprites.add_sprite(Vector2(50, 0), SOLDIER, &"attack")
+	layer.set_sprite_animation_speed(slow, 0.5)
+	layer.animation_time = 0.35
+	await _wait_until(func() -> bool: return finished_at.has(normal))
+	expect(not finished_at.has(slow), "REQ-31: at half speed the attack is not over with the other one")
+	layer.animation_time = maxf(layer.animation_time, 0.75)
+	await _wait_until(func() -> bool: return finished_at.has(slow))
+	expect(finished_at.get(slow, 0.0) >= 0.8, "REQ-31: at half speed the end comes after twice the time")
+	layer.free()
+
+
+func _test_quadrants() -> void:
+	var everywhere := Rect2(-100, -100, 1000, 1000)
+	var layer := _add_layer(self, _nature)
+	layer.first_quadrant = Rect2(0, 0, 100, 100)
+	var left := layer.placed_sprites.add_sprite(Vector2(50, 50), OAK)
+	var right := layer.placed_sprites.add_sprite(Vector2(105, 50), OAK)
+	expect_equal(layer.get_quadrant_at(Vector2(105, 50)), Vector2i(1, 0), "REQ-17: the right tree stands in the second quadrant")
+	expect_equal(layer.get_sprite_at(Vector2(95, 30)), right, "REQ-17: its picture reaches into the first one")
+	layer.set_quadrant_enabled(Vector2i(1, 0), false)
+	expect_equal(layer.get_sprites_in_rect(everywhere), PackedInt32Array([left]), "REQ-17: a quadrant goes off")
+	expect_equal(layer.get_sprite_at(Vector2(95, 30)), -1, "REQ-17: the tree is hidden as a whole")
+
+	var packed := PackedScene.new()
+	packed.pack(layer)
+	expect_equal(ResourceSaver.save(packed, "user://quadrants.tscn"), OK, "REQ-17: the scene is saved")
+	var loaded: PackedScene = ResourceLoader.load("user://quadrants.tscn", "", ResourceLoader.CACHE_MODE_IGNORE)
+	var copy: SpriteLayer = loaded.instantiate()
+	add_child(copy)
+	expect_equal(copy.disabled_quadrants, [Vector2i(1, 0)] as Array[Vector2i], "REQ-17: the scene keeps which quadrant is off")
+	expect_equal(copy.get_sprites_in_rect(everywhere), PackedInt32Array([left]), "REQ-17: its tree is hidden after loading")
+	copy.free()
+	DirAccess.remove_absolute("user://quadrants.tscn")
+
+	layer.set_quadrants_enabled(Rect2i(0, 0, 2, 1), false)
+	expect(layer.get_sprites_in_rect(everywhere).is_empty(), "REQ-17: a block goes off")
+	layer.set_quadrants_enabled(Rect2i(0, 0, 2, 1), true)
+	expect_equal(layer.get_sprites_in_rect(everywhere), PackedInt32Array([left, right]), "REQ-17: a block goes on")
+	layer.free()
+
+
+func _test_find_sprites() -> void:
+	var layer := _add_layer(self, _nature)
+	var front := layer.placed_sprites.add_sprite(Vector2(100, 110), OAK)
+	var back := layer.placed_sprites.add_sprite(Vector2(100, 100), OAK)
+	var far := layer.placed_sprites.add_sprite(Vector2(300, 100), STONE)
+	expect_equal(layer.get_sprite_at(Vector2(100, 90)), front, "REQ-18: the front sprite is under the point")
+	expect_equal(layer.get_sprite_at(Vector2(100, 60)), back, "REQ-18: above it, the one behind is under the point")
+	expect_equal(layer.get_sprite_at(Vector2(200, 90)), -1, "REQ-18: nothing is under an empty point")
+	expect_equal(layer.get_sprites_in_rect(Rect2(90, 80, 20, 20)), PackedInt32Array([back, front]), "REQ-18: a rectangle finds both, the back one first")
+	expect_equal(layer.get_sprites_in_rect(Rect2(0, 0, 400, 200)).size(), 3, "REQ-18: a large rectangle finds all")
+	expect(layer.get_sprites_in_rect(Rect2(280, 80, 40, 40)).has(far), "REQ-18: the stone is found")
+	layer.free()
+
+
 func _test_same_picture_as_nodes() -> void:
 	var layer_view := _add_viewport(Vector2i(320, 240))
 	var node_view := _add_viewport(Vector2i(320, 240))
@@ -265,11 +399,79 @@ func _test_pictures_of_entries() -> void:
 	view.free()
 
 
+func _test_same_frames_as_node() -> void:
+	var layer_view := _add_viewport(Vector2i(64, 64))
+	var node_view := _add_viewport(Vector2i(64, 64))
+	var layer := _add_layer(layer_view, _nature)
+	layer.process_mode = PROCESS_MODE_DISABLED # The clock stands still between two steps.
+	var soldier := layer.placed_sprites.add_sprite(Vector2(32, 50), SOLDIER)
+	var node := AnimatedSprite2D.new()
+	node.sprite_frames = _nature.get_entry(SOLDIER).sprite_frames
+	node.centered = false
+	node.offset = Vector2(-12, -36)
+	node.position = Vector2(32, 50)
+	node_view.add_child(node)
+	# Animation, time, then the frame that the node shows at this time: "walk" has 8 FPS, the last frame of "attack" is twice as long.
+	var steps := [
+		[&"walk", 0.05, 0],
+		[&"walk", 0.15, 1],
+		[&"walk", 0.3, 2],
+		[&"walk", 0.4, 3],
+		[&"walk", 0.55, 0],
+		[&"attack", 0.05, 0],
+		[&"attack", 0.15, 1],
+		[&"attack", 0.25, 2],
+		[&"attack", 0.35, 2],
+		[&"attack", 5.0, 2],
+	]
+	for step: Array in steps:
+		layer.placed_sprites.set_sprite_animation(soldier, step[0])
+		layer.animation_time = step[1]
+		node.animation = step[0]
+		node.frame = step[2]
+		var of_layer: Image = await _render(layer_view)
+		var of_node: Image = await _render(node_view)
+		expect(of_layer.get_data() == of_node.get_data(), "REQ-9: %s looks like the AnimatedSprite2D at %s s" % [step[0], step[1]])
+	layer_view.free()
+	node_view.free()
+
+
 func _add_layer(parent: Node, sprite_set: SpriteSet) -> SpriteLayer:
 	var layer := SpriteLayer.new()
 	layer.sprite_set = sprite_set
 	parent.add_child(layer)
 	return layer
+
+
+# One entry with the animations "loop", "once" and "ping_pong" at 10 FPS. Their frames are 8, 16 and 24 px wide.
+func _make_wide_set(durations: Array[float]) -> SpriteSet:
+	var modes := {
+		&"loop": SpriteFrames.LOOP_LINEAR,
+		&"once": SpriteFrames.LOOP_NONE,
+		&"ping_pong": SpriteFrames.LOOP_PINGPONG,
+	}
+	var frames := SpriteFrames.new()
+	for animation: StringName in modes:
+		frames.add_animation(animation)
+		frames.set_animation_speed(animation, 10.0)
+		frames.set_animation_loop_mode(animation, modes[animation])
+		for i in durations.size():
+			var part := AtlasTexture.new()
+			part.atlas = load("res://resources/oak.png")
+			part.region = Rect2(0, 0, 8 * (i + 1), 8)
+			frames.add_frame(animation, part, durations[i])
+	var entry := SpriteSetEntry.new()
+	entry.sprite_frames = frames
+	var sprite_set := SpriteSet.new()
+	sprite_set.add_entry(entry)
+	return sprite_set
+
+
+# Gives up after 5 seconds, then the check behind it is red.
+func _wait_until(condition: Callable) -> void:
+	var end := Time.get_ticks_msec() + 5000
+	while not condition.call() and Time.get_ticks_msec() < end:
+		await get_tree().process_frame
 
 
 func _add_viewport(size: Vector2i) -> SubViewport:

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
@@ -29,14 +30,21 @@ public partial class Test : FeatureTest
         TestListsAsFiles();
         TestLevelStartsAgain();
         await TestChangesWhileRunning();
+        TestFramesOfAnimations();
+        await TestEndOfAnimation();
+        TestSpeedWithoutJump();
+        await TestEndAtHalfSpeed();
+        TestQuadrants();
+        TestFindSprites();
         if (DisplayServer.GetName() == "headless")
         {
-            GD.Print("  SKIP  the pictures of REQ-1, REQ-2, REQ-6, REQ-7 and REQ-11: skipped, no window");
+            GD.Print("  SKIP  the pictures of REQ-1, REQ-2, REQ-6, REQ-7, REQ-9 and REQ-11: skipped, no window");
             return;
         }
         await TestSamePictureAsNodes();
         await TestOrderBetweenPixels();
         await TestPicturesOfEntries();
+        await TestSameFramesAsNode();
     }
 
     private void TestEntryValues()
@@ -185,6 +193,144 @@ public partial class Test : FeatureTest
         layer.Free();
     }
 
+    // Each frame has another width, so the rectangle of the sprite tells which one it shows.
+    private void TestFramesOfAnimations()
+    {
+        SpriteLayer layer = AddLayer(this, MakeWideSet([1.0f, 2.0f, 1.0f]));
+        PlacedSprites sprites = layer.PlacedSprites;
+        int loop = sprites.AddSprite(Vector2.Zero, 0, "loop");
+        int once = sprites.AddSprite(Vector2.Zero, 0, "once");
+        int pingPong = sprites.AddSprite(Vector2.Zero, 0, "ping_pong");
+        int later = sprites.AddSprite(Vector2.Zero, 0, "loop", 0.2);
+        // Time, then the width of each sprite. 10 FPS, the second frame lasts twice as long.
+        (double Time, float Loop, float Once, float PingPong, float Later)[] steps =
+        [
+            (0.05, 8, 8, 8, 8),
+            (0.15, 16, 16, 16, 8),
+            (0.25, 16, 16, 16, 8),
+            (0.35, 24, 24, 24, 16),
+            (0.45, 8, 24, 16, 16),
+            (0.65, 16, 24, 8, 8),
+        ];
+        foreach (var step in steps)
+        {
+            layer.AnimationTime = step.Time;
+            ExpectEqual(layer.GetSpriteRect(loop).Size.X, step.Loop, $"REQ-9: a loop starts again, at {step.Time} s");
+            ExpectEqual(layer.GetSpriteRect(once).Size.X, step.Once, $"REQ-9: an animation that plays once keeps its last frame, at {step.Time} s");
+            ExpectEqual(layer.GetSpriteRect(pingPong).Size.X, step.PingPong, $"REQ-9: ping-pong runs back, at {step.Time} s");
+            ExpectEqual(layer.GetSpriteRect(later).Size.X, step.Later, $"REQ-9: a sprite with a later start has its own time, at {step.Time} s");
+        }
+        layer.Free();
+    }
+
+    private async Task TestEndOfAnimation()
+    {
+        SpriteLayer layer = AddLayer(this, _nature);
+        var finished = new List<int>();
+        layer.AnimationFinished += sprite => finished.Add((int)sprite);
+        layer.PlacedSprites.AddSprite(new Vector2(0, 0), Soldier, "walk");
+        int attacker = layer.PlacedSprites.AddSprite(new Vector2(50, 0), Soldier);
+        layer.PlaySprite(attacker, "attack");
+        layer.AnimationTime = 0.35; // Shortly before the end of the attack, at 0.4 s.
+        await WaitUntil(() => finished.Count > 0);
+        ExpectSame(finished.ToArray(), [attacker], "REQ-10: the end of the attack names its sprite");
+        Expect(layer.AnimationTime >= 0.4, "REQ-10: not before the end");
+        layer.AnimationTime = 3.0;
+        for (int i = 0; i < 5; i++)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+        ExpectEqual(finished.Count, 1, "REQ-10: it is told once, and never for a loop");
+        layer.Free();
+    }
+
+    private void TestSpeedWithoutJump()
+    {
+        SpriteLayer layer = AddLayer(this, MakeWideSet([1.0f, 1.0f, 1.0f]));
+        int sprite = layer.PlacedSprites.AddSprite(Vector2.Zero, 0, "loop");
+        layer.AnimationTime = 0.15;
+        ExpectEqual(layer.GetSpriteRect(sprite).Size.X, 16.0f, "REQ-31: the second frame at full speed");
+        layer.SetSpriteAnimationSpeed(sprite, 0.5);
+        ExpectEqual(layer.PlacedSprites.GetSpriteAnimationSpeed(sprite), 0.5, "REQ-31: a sprite has its own speed");
+        ExpectEqual(layer.GetSpriteRect(sprite).Size.X, 16.0f, "REQ-31: half speed does not make the picture jump");
+        layer.AnimationTime = 0.23;
+        ExpectEqual(layer.GetSpriteRect(sprite).Size.X, 16.0f, "REQ-31: at half speed the frame lasts longer");
+        layer.AnimationTime = 0.27;
+        ExpectEqual(layer.GetSpriteRect(sprite).Size.X, 24.0f, "REQ-31: then the next frame comes");
+        layer.SetSpriteAnimationSpeed(sprite, 0.0);
+        ExpectEqual(layer.GetSpriteRect(sprite).Size.X, 24.0f, "REQ-31: speed 0 does not make the picture jump");
+        layer.AnimationTime = 10.0;
+        ExpectEqual(layer.GetSpriteRect(sprite).Size.X, 24.0f, "REQ-31: at speed 0 the sprite stands still");
+        layer.SetSpriteAnimationSpeed(sprite, 2.0);
+        ExpectEqual(layer.GetSpriteRect(sprite).Size.X, 24.0f, "REQ-31: double speed does not make the picture jump");
+        layer.AnimationTime = 10.06;
+        ExpectEqual(layer.GetSpriteRect(sprite).Size.X, 8.0f, "REQ-31: at double speed the next frame comes sooner");
+        layer.Free();
+    }
+
+    private async Task TestEndAtHalfSpeed()
+    {
+        SpriteLayer layer = AddLayer(this, _nature);
+        var finishedAt = new Dictionary<long, double>();
+        layer.AnimationFinished += sprite => finishedAt[sprite] = layer.AnimationTime;
+        int normal = layer.PlacedSprites.AddSprite(new Vector2(0, 0), Soldier, "attack");
+        int slow = layer.PlacedSprites.AddSprite(new Vector2(50, 0), Soldier, "attack");
+        layer.SetSpriteAnimationSpeed(slow, 0.5);
+        layer.AnimationTime = 0.35;
+        await WaitUntil(() => finishedAt.ContainsKey(normal));
+        Expect(!finishedAt.ContainsKey(slow), "REQ-31: at half speed the attack is not over with the other one");
+        layer.AnimationTime = Math.Max(layer.AnimationTime, 0.75);
+        await WaitUntil(() => finishedAt.ContainsKey(slow));
+        Expect(finishedAt.GetValueOrDefault(slow) >= 0.8, "REQ-31: at half speed the end comes after twice the time");
+        layer.Free();
+    }
+
+    private void TestQuadrants()
+    {
+        var everywhere = new Rect2(-100, -100, 1000, 1000);
+        SpriteLayer layer = AddLayer(this, _nature);
+        layer.FirstQuadrant = new Rect2(0, 0, 100, 100);
+        int left = layer.PlacedSprites.AddSprite(new Vector2(50, 50), Oak);
+        int right = layer.PlacedSprites.AddSprite(new Vector2(105, 50), Oak);
+        ExpectEqual(layer.GetQuadrantAt(new Vector2(105, 50)), new Vector2I(1, 0), "REQ-17: the right tree stands in the second quadrant");
+        ExpectEqual(layer.GetSpriteAt(new Vector2(95, 30)), right, "REQ-17: its picture reaches into the first one");
+        layer.SetQuadrantEnabled(new Vector2I(1, 0), false);
+        ExpectSame(layer.GetSpritesInRect(everywhere), [left], "REQ-17: a quadrant goes off");
+        ExpectEqual(layer.GetSpriteAt(new Vector2(95, 30)), -1, "REQ-17: the tree is hidden as a whole");
+
+        var packed = new PackedScene();
+        packed.Pack(layer);
+        ExpectEqual(ResourceSaver.Save(packed, "user://quadrants.tscn"), Error.Ok, "REQ-17: the scene is saved");
+        var loaded = ResourceLoader.Load<PackedScene>("user://quadrants.tscn", "", ResourceLoader.CacheMode.Ignore);
+        var copy = loaded.Instantiate<SpriteLayer>();
+        AddChild(copy);
+        Expect(copy.DisabledQuadrants.SequenceEqual([new Vector2I(1, 0)]), "REQ-17: the scene keeps which quadrant is off");
+        ExpectSame(copy.GetSpritesInRect(everywhere), [left], "REQ-17: its tree is hidden after loading");
+        copy.Free();
+        DirAccess.RemoveAbsolute("user://quadrants.tscn");
+
+        layer.SetQuadrantsEnabled(new Rect2I(0, 0, 2, 1), false);
+        Expect(layer.GetSpritesInRect(everywhere).Length == 0, "REQ-17: a block goes off");
+        layer.SetQuadrantsEnabled(new Rect2I(0, 0, 2, 1), true);
+        ExpectSame(layer.GetSpritesInRect(everywhere), [left, right], "REQ-17: a block goes on");
+        layer.Free();
+    }
+
+    private void TestFindSprites()
+    {
+        SpriteLayer layer = AddLayer(this, _nature);
+        int front = layer.PlacedSprites.AddSprite(new Vector2(100, 110), Oak);
+        int back = layer.PlacedSprites.AddSprite(new Vector2(100, 100), Oak);
+        int far = layer.PlacedSprites.AddSprite(new Vector2(300, 100), Stone);
+        ExpectEqual(layer.GetSpriteAt(new Vector2(100, 90)), front, "REQ-18: the front sprite is under the point");
+        ExpectEqual(layer.GetSpriteAt(new Vector2(100, 60)), back, "REQ-18: above it, the one behind is under the point");
+        ExpectEqual(layer.GetSpriteAt(new Vector2(200, 90)), -1, "REQ-18: nothing is under an empty point");
+        ExpectSame(layer.GetSpritesInRect(new Rect2(90, 80, 20, 20)), [back, front], "REQ-18: a rectangle finds both, the back one first");
+        ExpectEqual(layer.GetSpritesInRect(new Rect2(0, 0, 400, 200)).Length, 3, "REQ-18: a large rectangle finds all");
+        Expect(layer.GetSpritesInRect(new Rect2(280, 80, 40, 40)).Contains(far), "REQ-18: the stone is found");
+        layer.Free();
+    }
+
     private async Task TestSamePictureAsNodes()
     {
         SubViewport layerView = AddViewport(new Vector2I(320, 240));
@@ -300,6 +446,47 @@ public partial class Test : FeatureTest
         view.Free();
     }
 
+    private async Task TestSameFramesAsNode()
+    {
+        SubViewport layerView = AddViewport(new Vector2I(64, 64));
+        SubViewport nodeView = AddViewport(new Vector2I(64, 64));
+        SpriteLayer layer = AddLayer(layerView, _nature);
+        layer.ProcessMode = ProcessModeEnum.Disabled; // The clock stands still between two steps.
+        int soldier = layer.PlacedSprites.AddSprite(new Vector2(32, 50), Soldier);
+        var node = new AnimatedSprite2D();
+        node.SpriteFrames = _nature.GetEntry(Soldier).SpriteFrames;
+        node.Centered = false;
+        node.Offset = new Vector2(-12, -36);
+        node.Position = new Vector2(32, 50);
+        nodeView.AddChild(node);
+        // Animation, time, then the frame that the node shows at this time: "walk" has 8 FPS, the last frame of "attack" is twice as long.
+        (string Animation, double Time, int Frame)[] steps =
+        [
+            ("walk", 0.05, 0),
+            ("walk", 0.15, 1),
+            ("walk", 0.3, 2),
+            ("walk", 0.4, 3),
+            ("walk", 0.55, 0),
+            ("attack", 0.05, 0),
+            ("attack", 0.15, 1),
+            ("attack", 0.25, 2),
+            ("attack", 0.35, 2),
+            ("attack", 5.0, 2),
+        ];
+        foreach (var step in steps)
+        {
+            layer.PlacedSprites.SetSpriteAnimation(soldier, step.Animation);
+            layer.AnimationTime = step.Time;
+            node.Animation = step.Animation;
+            node.Frame = step.Frame;
+            Image ofLayer = await Render(layerView);
+            Image ofNode = await Render(nodeView);
+            Expect(ofLayer.GetData().SequenceEqual(ofNode.GetData()), $"REQ-9: {step.Animation} looks like the AnimatedSprite2D at {step.Time} s");
+        }
+        layerView.Free();
+        nodeView.Free();
+    }
+
     private void ExpectSame(int[] actual, int[] expected, string message)
         => Expect(actual.SequenceEqual(expected), $"{message} (expected {string.Join(", ", expected)}, got {string.Join(", ", actual)})");
 
@@ -309,6 +496,46 @@ public partial class Test : FeatureTest
         layer.SpriteSet = spriteSet;
         parent.AddChild(layer);
         return layer;
+    }
+
+    // One entry with the animations "loop", "once" and "ping_pong" at 10 FPS. Their frames are 8, 16 and 24 px wide.
+    private static SpriteSet MakeWideSet(float[] durations)
+    {
+        (string Name, SpriteFrames.LoopMode Mode)[] animations =
+        [
+            ("loop", SpriteFrames.LoopMode.Linear),
+            ("once", SpriteFrames.LoopMode.None),
+            ("ping_pong", SpriteFrames.LoopMode.Pingpong),
+        ];
+        var frames = new SpriteFrames();
+        foreach (var animation in animations)
+        {
+            frames.AddAnimation(animation.Name);
+            frames.SetAnimationSpeed(animation.Name, 10.0);
+            frames.SetAnimationLoopMode(animation.Name, animation.Mode);
+            for (int i = 0; i < durations.Length; i++)
+            {
+                var part = new AtlasTexture();
+                part.Atlas = GD.Load<Texture2D>("res://resources/oak.png");
+                part.Region = new Rect2(0, 0, 8 * (i + 1), 8);
+                frames.AddFrame(animation.Name, part, durations[i]);
+            }
+        }
+        var entry = new SpriteSetEntry();
+        entry.SpriteFrames = frames;
+        var spriteSet = new SpriteSet();
+        spriteSet.AddEntry(entry);
+        return spriteSet;
+    }
+
+    // Gives up after 5 seconds, then the check behind it is red.
+    private async Task WaitUntil(Func<bool> condition)
+    {
+        ulong end = Time.GetTicksMsec() + 5000;
+        while (!condition() && Time.GetTicksMsec() < end)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
     }
 
     private SubViewport AddViewport(Vector2I size)
