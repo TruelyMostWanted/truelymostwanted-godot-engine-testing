@@ -1,0 +1,487 @@
+[gd_scene format=3]
+
+[sub_resource type="StyleBoxFlat" id="tile"]
+bg_color = Color(0.42, 0.318, 0.22, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="leaf"]
+bg_color = Color(0.4, 0.627, 0.314, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="carrot"]
+bg_color = Color(0.878, 0.518, 0.227, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="hud"]
+content_margin_left = 16.0
+content_margin_top = 9.0
+content_margin_right = 16.0
+content_margin_bottom = 9.0
+bg_color = Color(0.114, 0.114, 0.114, 0.75)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="Village" type="Node2D"]
+
+[node name="Farm" type="Node2D" parent="."]
+scale = Vector2(0.9, 0.9)
+
+[node name="Meadow" type="ColorRect" parent="Farm"]
+offset_right = 1280.0
+offset_bottom = 720.0
+color = Color(0.365, 0.498, 0.271, 1)
+
+[node name="Field" type="GridContainer" parent="Farm"]
+offset_left = 284.0
+offset_top = 200.0
+offset_right = 996.0
+offset_bottom = 592.0
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 9
+
+[node name="Tile1" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Leaf" type="Panel" parent="Farm/Field/Tile1"]
+layout_mode = 0
+offset_left = 29.0
+offset_top = 20.0
+offset_right = 43.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("leaf")
+
+[node name="Carrot" type="Panel" parent="Farm/Field/Tile1"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 26.0
+offset_right = 46.0
+offset_bottom = 46.0
+theme_override_styles/panel = SubResource("carrot")
+
+[node name="Tile2" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Leaf" type="Panel" parent="Farm/Field/Tile2"]
+layout_mode = 0
+offset_left = 29.0
+offset_top = 20.0
+offset_right = 43.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("leaf")
+
+[node name="Carrot" type="Panel" parent="Farm/Field/Tile2"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 26.0
+offset_right = 46.0
+offset_bottom = 46.0
+theme_override_styles/panel = SubResource("carrot")
+
+[node name="Tile3" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile4" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile5" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Leaf" type="Panel" parent="Farm/Field/Tile5"]
+layout_mode = 0
+offset_left = 29.0
+offset_top = 20.0
+offset_right = 43.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("leaf")
+
+[node name="Carrot" type="Panel" parent="Farm/Field/Tile5"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 26.0
+offset_right = 46.0
+offset_bottom = 46.0
+theme_override_styles/panel = SubResource("carrot")
+
+[node name="Tile6" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile7" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile8" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile9" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile10" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Leaf" type="Panel" parent="Farm/Field/Tile10"]
+layout_mode = 0
+offset_left = 29.0
+offset_top = 20.0
+offset_right = 43.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("leaf")
+
+[node name="Carrot" type="Panel" parent="Farm/Field/Tile10"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 26.0
+offset_right = 46.0
+offset_bottom = 46.0
+theme_override_styles/panel = SubResource("carrot")
+
+[node name="Tile11" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile12" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile13" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile14" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Leaf" type="Panel" parent="Farm/Field/Tile14"]
+layout_mode = 0
+offset_left = 29.0
+offset_top = 20.0
+offset_right = 43.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("leaf")
+
+[node name="Carrot" type="Panel" parent="Farm/Field/Tile14"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 26.0
+offset_right = 46.0
+offset_bottom = 46.0
+theme_override_styles/panel = SubResource("carrot")
+
+[node name="Tile15" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Leaf" type="Panel" parent="Farm/Field/Tile15"]
+layout_mode = 0
+offset_left = 29.0
+offset_top = 20.0
+offset_right = 43.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("leaf")
+
+[node name="Carrot" type="Panel" parent="Farm/Field/Tile15"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 26.0
+offset_right = 46.0
+offset_bottom = 46.0
+theme_override_styles/panel = SubResource("carrot")
+
+[node name="Tile16" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile17" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile18" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile19" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile20" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile21" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Leaf" type="Panel" parent="Farm/Field/Tile21"]
+layout_mode = 0
+offset_left = 29.0
+offset_top = 20.0
+offset_right = 43.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("leaf")
+
+[node name="Carrot" type="Panel" parent="Farm/Field/Tile21"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 26.0
+offset_right = 46.0
+offset_bottom = 46.0
+theme_override_styles/panel = SubResource("carrot")
+
+[node name="Tile22" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile23" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile24" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile25" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile26" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile27" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile28" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Leaf" type="Panel" parent="Farm/Field/Tile28"]
+layout_mode = 0
+offset_left = 29.0
+offset_top = 20.0
+offset_right = 43.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("leaf")
+
+[node name="Carrot" type="Panel" parent="Farm/Field/Tile28"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 26.0
+offset_right = 46.0
+offset_bottom = 46.0
+theme_override_styles/panel = SubResource("carrot")
+
+[node name="Tile29" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Leaf" type="Panel" parent="Farm/Field/Tile29"]
+layout_mode = 0
+offset_left = 29.0
+offset_top = 20.0
+offset_right = 43.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("leaf")
+
+[node name="Carrot" type="Panel" parent="Farm/Field/Tile29"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 26.0
+offset_right = 46.0
+offset_bottom = 46.0
+theme_override_styles/panel = SubResource("carrot")
+
+[node name="Tile30" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile31" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile32" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile33" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile34" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Leaf" type="Panel" parent="Farm/Field/Tile34"]
+layout_mode = 0
+offset_left = 29.0
+offset_top = 20.0
+offset_right = 43.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("leaf")
+
+[node name="Carrot" type="Panel" parent="Farm/Field/Tile34"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 26.0
+offset_right = 46.0
+offset_bottom = 46.0
+theme_override_styles/panel = SubResource("carrot")
+
+[node name="Tile35" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile36" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile37" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile38" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile39" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile40" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile41" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Leaf" type="Panel" parent="Farm/Field/Tile41"]
+layout_mode = 0
+offset_left = 29.0
+offset_top = 20.0
+offset_right = 43.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("leaf")
+
+[node name="Carrot" type="Panel" parent="Farm/Field/Tile41"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 26.0
+offset_right = 46.0
+offset_bottom = 46.0
+theme_override_styles/panel = SubResource("carrot")
+
+[node name="Tile42" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile43" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile44" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Tile45" type="Panel" parent="Farm/Field"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Coins" type="PanelContainer" parent="Farm"]
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 226.0
+offset_bottom = 103.0
+theme_override_styles/panel = SubResource("hud")
+
+[node name="Label" type="Label" parent="Farm/Coins"]
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_constants/line_spacing = 0
+theme_override_font_sizes/font_size = 22
+text = "Coins 340
+Storage 92 / 100"
+
+[node name="Map" type="PanelContainer" parent="Farm"]
+offset_left = 1056.0
+offset_top = 24.0
+offset_right = 1256.0
+offset_bottom = 184.0
+theme_override_styles/panel = SubResource("hud")
+
+[node name="Label" type="Label" parent="Farm/Map"]
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_constants/line_spacing = 0
+theme_override_font_sizes/font_size = 22
+text = "Map"
+
+[node name="Player" type="Node2D" parent="."]
+position = Vector2(576, 356)
+
+[node name="Ui" type="CanvasLayer" parent="."]
