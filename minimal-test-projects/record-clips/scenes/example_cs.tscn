@@ -1,0 +1,143 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://record-clips/scripts/cs/Example.cs" id="1"]
+[ext_resource type="PackedScene" path="res://record-clips/scenes/jump_game.tscn" id="2"]
+
+[sub_resource type="FontVariation" id="FontVariation_bold"]
+variation_embolden = 0.5
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_status"]
+content_margin_left = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_normal"]
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 12.0
+content_margin_bottom = 4.0
+bg_color = Color(0.184, 0.212, 0.251, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hover"]
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 12.0
+content_margin_bottom = 4.0
+bg_color = Color(0.227, 0.259, 0.306, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pressed"]
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 12.0
+content_margin_bottom = 4.0
+bg_color = Color(0.149, 0.173, 0.204, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_disabled"]
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 12.0
+content_margin_bottom = 4.0
+bg_color = Color(0.141, 0.165, 0.2, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="Theme" id="Theme_bar"]
+default_font = SubResource("FontVariation_bold")
+default_font_size = 14
+Button/colors/font_color = Color(0.902, 0.902, 0.902, 1)
+Button/colors/font_disabled_color = Color(0.471, 0.478, 0.494, 1)
+Button/styles/disabled = SubResource("StyleBoxFlat_disabled")
+Button/styles/hover = SubResource("StyleBoxFlat_hover")
+Button/styles/normal = SubResource("StyleBoxFlat_normal")
+Button/styles/pressed = SubResource("StyleBoxFlat_pressed")
+Label/colors/font_color = Color(0.902, 0.902, 0.902, 1)
+Label/styles/normal = SubResource("StyleBoxEmpty_status")
+
+[node name="ClipExample" type="VBoxContainer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Theme_bar")
+theme_override_constants/separation = 0
+script = ExtResource("1")
+
+[node name="Game" type="SubViewportContainer" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+stretch = true
+
+[node name="View" type="SubViewport" parent="Game"]
+handle_input_locally = false
+size = Vector2i(1152, 604)
+render_target_update_mode = 4
+
+[node name="JumpGame" parent="Game/View" instance=ExtResource("2")]
+
+[node name="Bar" type="HBoxContainer" parent="."]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+
+[node name="Status" type="Label" parent="Bar"]
+layout_mode = 2
+size_flags_horizontal = 3
+vertical_alignment = 1
+
+[node name="Show" type="Button" parent="Bar"]
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Show the clip in its folder"
+focus_mode = 0
+text = "Show"
+
+[node name="Download" type="Button" parent="Bar"]
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Download the clip"
+focus_mode = 0
+text = "Download"
+
+[node name="Record" type="Button" parent="Bar"]
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Record a clip or stop it (R)"
+focus_mode = 0
+text = "Record"
+
+[node name="End" type="Control" parent="Bar"]
+custom_minimum_size = Vector2(6, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Preview" type="TextureRect" parent="."]
+top_level = true
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 250.0
+offset_bottom = 145.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Player" type="VideoStreamPlayer" parent="."]
+top_level = true
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 250.0
+offset_bottom = 145.0
+mouse_filter = 2
+expand = true
