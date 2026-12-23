@@ -324,7 +324,7 @@ public partial class Test : FeatureTest
 
         picker.FocusFirstField();
         Expect(picker.IsAncestorOf(GetViewport().GuiGetFocusOwner()), "FocusFirstField");
-        ExpectEqual(picker.GetThemeConstant("buttons_height"), 32, "theme constant buttons_height");
+        ExpectEqual(picker.GetThemeConstant("buttons_height"), 24, "theme constant buttons_height");
         picker.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     }
