@@ -31,6 +31,7 @@ public partial class Test : FeatureTest
         TestDuplicate();
         TestErrorAnswers();
         TestSaveAndLoad();
+        TestLoadAgain();
         _server.Listen(0, "127.0.0.1");
         _port = _server.GetLocalPort();
         await TestOldReadingCalls();
@@ -134,6 +135,27 @@ public partial class Test : FeatureTest
             ExpectEqual(loaded.GetHeader("Set-Cookie"), "a=1, b=2", $"{extension}: repeated headers are joined");
             Expect(loaded.Body.SequenceEqual(response.Body), $"{extension}: the same body");
             ExpectEqual((bool)loaded.GetJson().AsGodotDictionary()["ok"], true, $"{extension}: the body is still JSON");
+        }
+    }
+
+    private void TestLoadAgain()
+    {
+        foreach (string path in new[] { TresPath, ResPath })
+        {
+            string extension = path.GetExtension();
+            var oldAnswer = new HttpResponse();
+            oldAnswer.StatusCode = 404;
+            oldAnswer.RawHeaders = ["X-Old: 1"];
+            oldAnswer.Text = "old";
+            ExpectEqual(ResourceSaver.Save(oldAnswer, path), Error.Ok, $"{extension}: the old answer is saved");
+            var cached = (HttpResponse)ResourceLoader.Load(path);
+            ExpectEqual(cached.StatusCode, 404, $"{extension}: the old answer is loaded");
+            ExpectEqual(ResourceSaver.Save(new HttpResponse(), path), Error.Ok, $"{extension}: the new answer is saved");
+            var loaded = (HttpResponse)ResourceLoader.Load(path, "", ResourceLoader.CacheMode.Replace);
+            Expect(loaded == cached, $"{extension}: CacheMode.Replace updates the answer in memory");
+            ExpectEqual(loaded.StatusCode, 200, $"{extension}: the old status is gone");
+            ExpectEqual(loaded.RawHeaders.Length, 0, $"{extension}: the old headers are gone");
+            ExpectEqual(loaded.Text, "", $"{extension}: the old body is gone");
         }
     }
 

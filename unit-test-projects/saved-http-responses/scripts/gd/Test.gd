@@ -21,6 +21,7 @@ func _run_tests() -> void:
 	_test_duplicate()
 	_test_error_answers()
 	_test_save_and_load()
+	_test_load_again()
 	_server.listen(0, "127.0.0.1")
 	_port = _server.get_local_port()
 	await _test_old_reading_calls()
@@ -114,6 +115,24 @@ func _test_save_and_load() -> void:
 		expect_equal(loaded.get_header("Set-Cookie"), "a=1, b=2", "%s: repeated headers are joined" % extension)
 		expect_equal(loaded.body, response.body, "%s: the same body" % extension)
 		expect_equal(loaded.get_json()["ok"], true, "%s: the body is still JSON" % extension)
+
+
+func _test_load_again() -> void:
+	for path in [TRES_PATH, RES_PATH]:
+		var extension: String = path.get_extension()
+		var old_answer := HTTPResponse.new()
+		old_answer.status_code = 404
+		old_answer.raw_headers = ["X-Old: 1"]
+		old_answer.text = "old"
+		expect_equal(ResourceSaver.save(old_answer, path), OK, "%s: the old answer is saved" % extension)
+		var cached: HTTPResponse = ResourceLoader.load(path)
+		expect_equal(cached.status_code, 404, "%s: the old answer is loaded" % extension)
+		expect_equal(ResourceSaver.save(HTTPResponse.new(), path), OK, "%s: the new answer is saved" % extension)
+		var loaded: HTTPResponse = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE)
+		expect(loaded == cached, "%s: CACHE_MODE_REPLACE updates the answer in memory" % extension)
+		expect_equal(loaded.status_code, 200, "%s: the old status is gone" % extension)
+		expect(loaded.raw_headers.is_empty(), "%s: the old headers are gone" % extension)
+		expect_equal(loaded.text, "", "%s: the old body is gone" % extension)
 
 
 func _test_old_reading_calls() -> void:
