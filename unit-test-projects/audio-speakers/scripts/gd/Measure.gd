@@ -1,7 +1,8 @@
 extends Node
 ## Measures how long the mixer needs for one second of sound: without speakers, and 1, 8 and 32 speakers against as many players.
-## Run it in a debug build with --debug, that switches on the time measuring of the audio server:
-## godot --headless --debug --path . res://scenes/measure_gd.tscn
+## The mixer holds the lock of the audio server while it works, so the time that this script waits for the lock is the time of the mixer.
+## godot --headless --path . res://scenes/measure_gd.tscn
+## Without a value the script ends with an error and the exit code 1.
 ## The engine without the speakers runs it too and skips them: that is the baseline.
 ## Expected and measured values: the Measurements section of the wiki guide and issue #1460.
 
@@ -9,28 +10,12 @@ const COUNTS: Array[int] = [1, 8, 32]
 const ROUNDS: int = 5
 const ROUND_MSEC: int = 1000
 
-
-## Adds up what the audio server reports once per frame.
-class MixTime extends EngineProfiler:
-	var seconds: float = 0.0
-
-	func _add_frame(data: Array) -> void:
-		if data[0] == "audio_thread":
-			seconds += data[data.find("audio_server") + 1]
-
-
-var _time := MixTime.new()
 var _capture := AudioEffectCapture.new()
+var _failed: bool = false
 
 
 func _ready() -> void:
 	print("engine: ", Engine.get_version_info().string, ", debug build: ", OS.is_debug_build(), ", audio driver: ", AudioServer.get_driver_name())
-	EngineDebugger.register_profiler(&"servers", _time)
-	EngineDebugger.profiler_enable(&"servers", true)
-	if not EngineDebugger.is_profiling(&"servers"):
-		printerr("No time measuring: run a debug build with --debug.")
-		get_tree().quit(1)
-		return
 	AudioServer.bus_count = 2
 	AudioServer.set_bus_name(1, "DJ")
 	AudioServer.add_bus_effect(0, _capture) # Counts the frames. Its own time is not part of the result.
@@ -44,8 +29,7 @@ func _ready() -> void:
 		print(count, " AudioStreamPlayer3D: ", await _best(_add_players.bind(count)), " us per second of sound")
 		if ClassDB.class_exists(&"AudioSpeaker3D"):
 			print("one song, ", count, " AudioSpeaker3D: ", await _best(_add_speakers.bind(count)), " us per second of sound")
-	EngineDebugger.unregister_profiler(&"servers")
-	get_tree().quit()
+	get_tree().quit(1 if _failed else 0)
 
 
 ## The fastest of some rounds: the least disturbed one.
@@ -59,19 +43,34 @@ func _best(fill: Callable) -> float:
 		best = minf(best, await _measure())
 	parent.free()
 	await get_tree().create_timer(0.5).timeout
+	if best <= 0.0 or not is_finite(best):
+		_failed = true
+		push_error("No time was measured.")
 	return snappedf(best, 0.1)
 
 
+## Microseconds of the mixer per second of sound, 0 if nothing was mixed.
 func _measure() -> float:
 	await get_tree().process_frame
-	_time.seconds = 0.0
+	AudioServer.lock()
+	_capture.clear_buffer() # A full buffer does not count.
 	var first: int = _capture.get_pushed_frames()
+	AudioServer.unlock()
+	var last: int = first
+	var mixer_usec: int = 0
 	var end: int = Time.get_ticks_msec() + ROUND_MSEC
 	while Time.get_ticks_msec() < end:
-		_capture.clear_buffer() # A full buffer does not count.
-		await get_tree().process_frame
-	var sound: float = (_capture.get_pushed_frames() - first) / AudioServer.get_mix_rate()
-	return _time.seconds * 1000000.0 / sound
+		var before: int = Time.get_ticks_usec()
+		AudioServer.lock()
+		var waited: int = Time.get_ticks_usec() - before
+		var frames: int = _capture.get_pushed_frames()
+		if frames != last:
+			last = frames
+			mixer_usec += waited
+			_capture.clear_buffer()
+		AudioServer.unlock()
+	var sound: float = (last - first) / AudioServer.get_mix_rate()
+	return mixer_usec / sound if sound > 0.0 else 0.0
 
 
 func _add_song(parent: Node) -> void:
