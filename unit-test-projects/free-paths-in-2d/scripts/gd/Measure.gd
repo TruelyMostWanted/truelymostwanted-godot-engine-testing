@@ -49,6 +49,13 @@ func _ready() -> void:
 		roads.get_global_path(from, to)
 	print("get_global_path(), from corner to corner: at most 0.2 ms | ", _mean_msec(start), " ms")
 
+	# What the editor does on every mouse move while a point is dragged.
+	start = Time.get_ticks_usec()
+	for i: int in CALLS:
+		graph.set_point_position(500, Vector2(i, 0))
+		roads.get_astar()
+	print("moving one point, then the next search is built: baseline first | ", _mean_msec(start), " ms")
+
 	# A point that only the search has is gone after a rebuild.
 	astar.add_point(100000, Vector2.ZERO)
 	start = Time.get_ticks_usec()
