@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using Godot;
 using Array = Godot.Collections.Array;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace TruelyInteractive.ThreadedSaveBench;
 

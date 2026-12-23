@@ -1,0 +1,119 @@
+[gd_scene load_steps=3 format=3]
+
+[sub_resource type="RectangleShape2D" id="back"]
+size = Vector2(100, 40)
+
+[sub_resource type="RectangleShape2D" id="feet"]
+size = Vector2(50, 24)
+
+[node name="Garden" type="Node2D"]
+
+[node name="Grass" type="Polygon2D" parent="."]
+color = Color(0.424, 0.722, 0.361, 1)
+polygon = PackedVector2Array(0, 0, 1152, 0, 1152, 648, 0, 648)
+
+[node name="Path" type="Polygon2D" parent="."]
+color = Color(0.851, 0.753, 0.541, 1)
+polygon = PackedVector2Array(230, 0, 245.7, 62.2, 271.5, 119.7, 305.3, 173.2, 345.2, 224, 389.1, 272.9, 435, 321, 480.9, 369.2, 524.8, 418.7, 564.7, 470.2, 598.5, 525, 624.3, 583.9, 640, 648, 850, 648, 834.1, 574.9, 807.7, 509, 773, 449.2, 731.9, 394.2, 686.4, 343.1, 638.8, 294.8, 590.9, 248, 544.8, 201.8, 502.7, 155, 466.4, 106.5, 438.2, 55.2, 420, 0)
+
+[node name="Trunk0" type="Polygon2D" parent="."]
+color = Color(0.420, 0.290, 0.165, 1)
+polygon = PackedVector2Array(81, 235, 109, 235, 109, 275, 81, 275)
+
+[node name="Tree0" type="Polygon2D" parent="."]
+color = Color(0.239, 0.541, 0.239, 1)
+polygon = PackedVector2Array(171, 180, 165.2, 209.1, 148.7, 233.7, 124.1, 250.2, 95, 256, 65.9, 250.2, 41.3, 233.7, 24.8, 209.1, 19, 180, 24.8, 150.9, 41.3, 126.3, 65.9, 109.8, 95, 104, 124.1, 109.8, 148.7, 126.3, 165.2, 150.9)
+
+[node name="Leaves0" type="Polygon2D" parent="."]
+color = Color(0.333, 0.639, 0.322, 1)
+polygon = PackedVector2Array(103, 156, 100.6, 168.2, 93.6, 178.6, 83.2, 185.6, 71, 188, 58.8, 185.6, 48.4, 178.6, 41.4, 168.2, 39, 156, 41.4, 143.8, 48.4, 133.4, 58.8, 126.4, 71, 124, 83.2, 126.4, 93.6, 133.4, 100.6, 143.8)
+
+[node name="Trunk1" type="Polygon2D" parent="."]
+color = Color(0.420, 0.290, 0.165, 1)
+polygon = PackedVector2Array(131, 545, 159, 545, 159, 585, 131, 585)
+
+[node name="Tree1" type="Polygon2D" parent="."]
+color = Color(0.239, 0.541, 0.239, 1)
+polygon = PackedVector2Array(221, 490, 215.2, 519.1, 198.7, 543.7, 174.1, 560.2, 145, 566, 115.9, 560.2, 91.3, 543.7, 74.8, 519.1, 69, 490, 74.8, 460.9, 91.3, 436.3, 115.9, 419.8, 145, 414, 174.1, 419.8, 198.7, 436.3, 215.2, 460.9)
+
+[node name="Leaves1" type="Polygon2D" parent="."]
+color = Color(0.333, 0.639, 0.322, 1)
+polygon = PackedVector2Array(153, 466, 150.6, 478.2, 143.6, 488.6, 133.2, 495.6, 121, 498, 108.8, 495.6, 98.4, 488.6, 91.4, 478.2, 89, 466, 91.4, 453.8, 98.4, 443.4, 108.8, 436.4, 121, 434, 133.2, 436.4, 143.6, 443.4, 150.6, 453.8)
+
+[node name="Trunk2" type="Polygon2D" parent="."]
+color = Color(0.420, 0.290, 0.165, 1)
+polygon = PackedVector2Array(961, 190, 989, 190, 989, 230, 961, 230)
+
+[node name="Tree2" type="Polygon2D" parent="."]
+color = Color(0.239, 0.541, 0.239, 1)
+polygon = PackedVector2Array(1051, 135, 1045.2, 164.1, 1028.7, 188.7, 1004.1, 205.2, 975, 211, 945.9, 205.2, 921.3, 188.7, 904.8, 164.1, 899, 135, 904.8, 105.9, 921.3, 81.3, 945.9, 64.8, 975, 59, 1004.1, 64.8, 1028.7, 81.3, 1045.2, 105.9)
+
+[node name="Leaves2" type="Polygon2D" parent="."]
+color = Color(0.333, 0.639, 0.322, 1)
+polygon = PackedVector2Array(983, 111, 980.6, 123.2, 973.6, 133.6, 963.2, 140.6, 951, 143, 938.8, 140.6, 928.4, 133.6, 921.4, 123.2, 919, 111, 921.4, 98.8, 928.4, 88.4, 938.8, 81.4, 951, 79, 963.2, 81.4, 973.6, 88.4, 980.6, 98.8)
+
+[node name="Trunk3" type="Polygon2D" parent="."]
+color = Color(0.420, 0.290, 0.165, 1)
+polygon = PackedVector2Array(1026, 515, 1054, 515, 1054, 555, 1026, 555)
+
+[node name="Tree3" type="Polygon2D" parent="."]
+color = Color(0.239, 0.541, 0.239, 1)
+polygon = PackedVector2Array(1116, 460, 1110.2, 489.1, 1093.7, 513.7, 1069.1, 530.2, 1040, 536, 1010.9, 530.2, 986.3, 513.7, 969.8, 489.1, 964, 460, 969.8, 430.9, 986.3, 406.3, 1010.9, 389.8, 1040, 384, 1069.1, 389.8, 1093.7, 406.3, 1110.2, 430.9)
+
+[node name="Leaves3" type="Polygon2D" parent="."]
+color = Color(0.333, 0.639, 0.322, 1)
+polygon = PackedVector2Array(1048, 436, 1045.6, 448.2, 1038.6, 458.6, 1028.2, 465.6, 1016, 468, 1003.8, 465.6, 993.4, 458.6, 986.4, 448.2, 984, 436, 986.4, 423.8, 993.4, 413.4, 1003.8, 406.4, 1016, 404, 1028.2, 406.4, 1038.6, 413.4, 1045.6, 423.8)
+
+[node name="Flower0" type="Polygon2D" parent="."]
+color = Color(0.949, 0.839, 0.294, 1)
+polygon = PackedVector2Array(519, 138, 517.9, 143.4, 514.9, 147.9, 510.4, 150.9, 505, 152, 499.6, 150.9, 495.1, 147.9, 492.1, 143.4, 491, 138, 492.1, 132.6, 495.1, 128.1, 499.6, 125.1, 505, 124, 510.4, 125.1, 514.9, 128.1, 517.9, 132.6)
+
+[node name="Flower1" type="Polygon2D" parent="."]
+color = Color(0.878, 0.376, 0.494, 1)
+polygon = PackedVector2Array(589, 240, 587.9, 245.4, 584.9, 249.9, 580.4, 252.9, 575, 254, 569.6, 252.9, 565.1, 249.9, 562.1, 245.4, 561, 240, 562.1, 234.6, 565.1, 230.1, 569.6, 227.1, 575, 226, 580.4, 227.1, 584.9, 230.1, 587.9, 234.6)
+
+[node name="Flower2" type="Polygon2D" parent="."]
+color = Color(0.949, 0.839, 0.294, 1)
+polygon = PackedVector2Array(374, 500, 372.9, 505.4, 369.9, 509.9, 365.4, 512.9, 360, 514, 354.6, 512.9, 350.1, 509.9, 347.1, 505.4, 346, 500, 347.1, 494.6, 350.1, 490.1, 354.6, 487.1, 360, 486, 365.4, 487.1, 369.9, 490.1, 372.9, 494.6)
+
+[node name="Flower3" type="Polygon2D" parent="."]
+color = Color(0.878, 0.376, 0.494, 1)
+polygon = PackedVector2Array(464, 618, 462.9, 623.4, 459.9, 627.9, 455.4, 630.9, 450, 632, 444.6, 630.9, 440.1, 627.9, 437.1, 623.4, 436, 618, 437.1, 612.6, 440.1, 608.1, 444.6, 605.1, 450, 604, 455.4, 605.1, 459.9, 608.1, 462.9, 612.6)
+
+[node name="Flower4" type="Polygon2D" parent="."]
+color = Color(0.961, 0.961, 0.961, 1)
+polygon = PackedVector2Array(899, 370, 897.9, 375.4, 894.9, 379.9, 890.4, 382.9, 885, 384, 879.6, 382.9, 875.1, 379.9, 872.1, 375.4, 871, 370, 872.1, 364.6, 875.1, 360.1, 879.6, 357.1, 885, 356, 890.4, 357.1, 894.9, 360.1, 897.9, 364.6)
+
+[node name="HouseDoor" type="Polygon2D" parent="."]
+color = Color(0.541, 0.353, 0.200, 1)
+polygon = PackedVector2Array(290, 0, 370, 0, 370, 46, 290, 46)
+
+[node name="BackDoor" type="Area2D" parent="."]
+position = Vector2(330, 40)
+
+[node name="Shape" type="CollisionShape2D" parent="BackDoor"]
+position = Vector2(0, 0)
+shape = SubResource("back")
+
+[node name="Player" type="CharacterBody2D" parent="."]
+position = Vector2(355, 200)
+
+[node name="Shape" type="CollisionShape2D" parent="Player"]
+position = Vector2(0, -12)
+shape = SubResource("feet")
+
+[node name="Shadow" type="Polygon2D" parent="Player"]
+color = Color(0.420, 0.333, 0.231, 1)
+polygon = PackedVector2Array(-34, 0, -20, -10, 20, -10, 34, 0, 20, 10, -20, 10)
+
+[node name="Body" type="Polygon2D" parent="Player"]
+color = Color(0.290, 0.561, 0.753, 1)
+polygon = PackedVector2Array(-24, -76, 24, -76, 24, -4, -24, -4)
+
+[node name="Head" type="Polygon2D" parent="Player"]
+color = Color(0.941, 0.784, 0.627, 1)
+polygon = PackedVector2Array(28, -100, 25.9, -89.3, 19.8, -80.2, 10.7, -74.1, 0, -72, -10.7, -74.1, -19.8, -80.2, -25.9, -89.3, -28, -100, -25.9, -110.7, -19.8, -119.8, -10.7, -125.9, -0, -128, 10.7, -125.9, 19.8, -119.8, 25.9, -110.7)
+
+[node name="Hair" type="Polygon2D" parent="Player"]
+color = Color(0.353, 0.227, 0.133, 1)
+polygon = PackedVector2Array(-28, -102, -20, -122, 0, -130, 20, -122, 28, -102)
