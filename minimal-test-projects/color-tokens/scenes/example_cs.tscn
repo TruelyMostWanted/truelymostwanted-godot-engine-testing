@@ -1,0 +1,116 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://color-tokens/scripts/cs/Example.cs" id="1"]
+[ext_resource type="Shader" path="res://color-tokens/resources/river.gdshader" id="2"]
+[ext_resource type="Theme" path="res://color-tokens/resources/game_theme.tres" id="3"]
+
+[sub_resource type="ShaderMaterial" id="river"]
+shader = ExtResource("2")
+
+[sub_resource type="QuadMesh" id="tree"]
+size = Vector2(2.5, 2.5)
+
+[sub_resource type="MultiMesh" id="trees"]
+use_colors = true
+mesh = SubResource("tree")
+
+[node name="Map" type="Node2D"]
+position = Vector2(256, 0)
+script = ExtResource("1")
+
+[node name="River" type="Line2D" parent="."]
+material = SubResource("river")
+points = PackedVector2Array(0, 228, 90, 206, 200, 205, 270, 194, 340, 170, 410, 163, 520, 176, 640, 162)
+width = 44.0
+joint_mode = 2
+
+[node name="Road" type="Node2D" parent="."]
+
+[node name="Trees" type="MultiMeshInstance2D" parent="."]
+multimesh = SubResource("trees")
+
+[node name="MillName" type="Label" parent="."]
+offset_left = 358.0
+offset_top = 103.0
+offset_right = 520.0
+offset_bottom = 129.0
+theme = ExtResource("3")
+theme_type_variation = &"MapLabel"
+text = "Old Mill"
+
+[node name="Menu" type="PanelContainer" parent="."]
+offset_left = 14.0
+offset_top = 358.0
+offset_right = 626.0
+offset_bottom = 640.0
+theme = ExtResource("3")
+
+[node name="Margin" type="MarginContainer" parent="Menu"]
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 8
+
+[node name="Rows" type="VBoxContainer" parent="Menu/Margin"]
+theme_override_constants/separation = 7
+
+[node name="Title" type="Label" parent="Menu/Margin/Rows"]
+theme_override_font_sizes/font_size = 20
+text = "Map"
+
+[node name="Count" type="Label" parent="Menu/Margin/Rows"]
+unique_name_in_owner = true
+
+[node name="LookRow" type="HBoxContainer" parent="Menu/Margin/Rows"]
+
+[node name="LookLabel" type="Label" parent="Menu/Margin/Rows/LookRow"]
+custom_minimum_size = Vector2(180, 0)
+text = "Look"
+
+[node name="Look" type="OptionButton" parent="Menu/Margin/Rows/LookRow"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+item_count = 4
+popup/item_0/text = "As the system"
+popup/item_0/id = 0
+popup/item_1/text = "Light"
+popup/item_1/id = 1
+popup/item_2/text = "Dark"
+popup/item_2/id = 2
+popup/item_3/text = "High contrast"
+popup/item_3/id = 3
+
+[node name="MarkerRow" type="HBoxContainer" parent="Menu/Margin/Rows"]
+
+[node name="MarkerLabel" type="Label" parent="Menu/Margin/Rows/MarkerRow"]
+custom_minimum_size = Vector2(180, 0)
+text = "Marker"
+
+[node name="Marker" type="LineEdit" parent="Menu/Margin/Rows/MarkerRow"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "Old Mill"
+
+[node name="Explored" type="ProgressBar" parent="Menu/Margin/Rows"]
+value = 62.0
+
+[node name="Buttons" type="HBoxContainer" parent="Menu/Margin/Rows"]
+theme_override_constants/separation = 8
+
+[node name="Back" type="Button" parent="Menu/Margin/Rows/Buttons"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "Back"
+
+[node name="Help" type="Button" parent="Menu/Margin/Rows/Buttons"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "Help"
+
+[node name="Save" type="Button" parent="Menu/Margin/Rows/Buttons"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "Save"
+
+[node name="Status" type="Label" parent="Menu/Margin/Rows"]
+unique_name_in_owner = true
