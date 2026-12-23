@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/cs/Test.cs" id="1"]
+
+[node name="TestCs" type="Node"]
+script = ExtResource("1")
+StartsAt = DateTime("2026-12-24T17:30:00Z")
+Birthday = DateTime()
