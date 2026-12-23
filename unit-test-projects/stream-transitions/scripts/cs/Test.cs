@@ -7,7 +7,11 @@ using TruelyInteractive.Checks;
 
 namespace TruelyInteractive.StreamTransitions;
 
-/// <summary>Changes between streams (#952). Same tests as scripts/gd/Test.gd.</summary>
+/// <summary>
+/// Changes between streams (#952). Same tests as scripts/gd/Test.gd.
+/// Each "ERROR" in the console belongs to a line "expected error"; the last check finds any other one.
+/// Engine.PrintErrorMessages stays on: without it the logger gets no errors.
+/// </summary>
 public partial class Test : FeatureTest
 {
     private const string ListSetting = "audio/transitions/default_list";
@@ -507,6 +511,14 @@ public partial class Test : FeatureTest
         player.QueueFree();
     }
 
+    private static void AnnounceErrors(int count, string reason)
+    {
+        for (var number = 1; number <= count; number++)
+        {
+            GD.Print($"  expected error: {reason} ({number} of {count})");
+        }
+    }
+
     // REQ-20
     private async Task TestWrongValues()
     {
@@ -515,7 +527,7 @@ public partial class Test : FeatureTest
         var player = AddPlayer(Song("calm"));
         var playback = player.GetStreamPlayback();
         ExpectEqual(_log.Take(), "", "no error until here");
-        Engine.PrintErrorMessages = false;
+        AnnounceErrors(8, "wrong values");
         transition.FadeOutDuration = -1.0f;
         var fadeOutError = _log.Take();
         transition.FadeInDuration = -1.0f;
@@ -532,7 +544,6 @@ public partial class Test : FeatureTest
         var indexError = _log.Take();
         player.TransitionTo(stream: null);
         var streamError = _log.Take();
-        Engine.PrintErrorMessages = true;
         ExpectEqual(fadeOutError, "The fade out cannot take a negative time: -1 s. Nothing changed.", "REQ-20: a negative fade out is an error");
         ExpectEqual(fadeInError, "The fade in cannot take a negative time: -1 s. Nothing changed.", "REQ-20: a negative fade in is an error");
         Expect(nanError != "", "REQ-20: a time that is no number is an error");
@@ -616,10 +627,9 @@ public partial class Test : FeatureTest
         var other = AddPlayer(calm);
         ProjectSettings.SetSetting(name: ListSetting, value: "res://music/missing.tres");
         ExpectEqual(_log.Take(), "", "no error until here");
-        Engine.PrintErrorMessages = false;
+        AnnounceErrors(1, "a missing list");
         player.TransitionTo(stream: fight);
         other.TransitionTo(stream: fight);
-        Engine.PrintErrorMessages = true;
         ExpectEqual(_log.Take(), "Cannot load the audio stream transitions \"res://music/missing.tres\" (project setting \"audio/transitions/default_list\").", "REQ-40: a missing list gives one error");
         Expect(player.Stream == fight && player.IsFading() && other.Stream == fight, "REQ-40: the change works as without a list");
         player.Transitions = new AudioStreamTransitions { DefaultTransition = Transition(AudioStreamTransition.ModeEnum.Crossfade, 4.0f, 4.0f) };
