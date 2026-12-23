@@ -30,6 +30,7 @@ func _run_tests() -> void:
 		_test_renderers()
 		return
 	await _test_clear_and_copy()
+	await _test_nothing_left()
 	await _test_only_new_pictures()
 	await _test_last_picture()
 	await _test_surfaces()
@@ -254,6 +255,35 @@ func _test_clear_and_copy() -> void:
 	expect_equal(fitted.get_pixel(64, 112), Color(0, 0, 0, 0), "REQ-7: transparent below the film")
 	expect(_is_red(fitted, RED_PIXEL * 2 + Vector2i(0, 16)), "REQ-7: the film is not distorted")
 	player.free()
+
+
+func _test_nothing_left() -> void:
+	# Every pixel of the film has the alpha 128. The film is 64 x 64: it fills the first texture, the second has bars of 32 pixels left and right.
+	var white: Image = Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
+	white.fill(Color.WHITE)
+	var brush: ImageTexture = ImageTexture.create_from_image(white)
+	for size: Vector2i in [Vector2i(64, 64), Vector2i(128, 64)]:
+		var title: String = "REQ-3, REQ-8: %d x %d" % [size.x, size.y]
+		var screen := DrawableTexture2D.new()
+		screen.setup(size.x, size.y, DrawableTexture2D.DRAWABLE_FORMAT_RGBA8, Color.TRANSPARENT)
+		var player := _add_player("half_alpha.webm", screen)
+		await _pause_at(player, 0.2)
+		# Stands in for the picture before: green everywhere.
+		screen.blit_rect(Rect2i(Vector2i.ZERO, size), brush, Color.GREEN)
+		var before: Image = screen.get_image()
+		expect(before.get_pixel(0, 0) == Color.GREEN and before.get_pixelv(size / 2) == Color.GREEN, title + ", the picture before is there")
+		player.get_video_texture().emit_changed()
+		var picture: Image = screen.get_image()
+		var film_rect := Rect2i((size - Vector2i(64, 64)) / 2, Vector2i(64, 64))
+		var difference: int = _get_difference(picture.get_region(film_rect).get_data(), _get_pixels(player.get_video_texture()))
+		expect(difference <= BYTE_TOLERANCE, "%s, nothing of the picture before is left in the film (largest difference %d of 255)" % [title, difference])
+		var left := 0
+		for y: int in size.y:
+			for x: int in size.x:
+				if not film_rect.has_point(Vector2i(x, y)) and picture.get_pixel(x, y) != Color(0, 0, 0, 0):
+					left += 1
+		expect_equal(left, 0, title + ", nothing of the picture before is left next to the film")
+		player.free()
 
 
 func _test_only_new_pictures() -> void:

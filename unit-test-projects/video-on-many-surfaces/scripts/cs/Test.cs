@@ -60,6 +60,7 @@ public partial class Test : FeatureTest
             return;
         }
         await TestClearAndCopy();
+        await TestNothingLeft();
         await TestOnlyNewPictures();
         await TestLastPicture();
         await TestSurfaces();
@@ -316,6 +317,45 @@ public partial class Test : FeatureTest
         ExpectEqual(fitted.GetPixel(64, 112), Empty, "REQ-7: transparent below the film");
         Expect(IsRed(fitted, RedPixel * 2 + new Vector2I(0, 16)), "REQ-7: the film is not distorted");
         player.Free();
+    }
+
+    private async Task TestNothingLeft()
+    {
+        // Every pixel of the film has the alpha 128. The film is 64 x 64: it fills the first texture, the second has bars of 32 pixels left and right.
+        Image white = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8);
+        white.Fill(Colors.White);
+        ImageTexture brush = ImageTexture.CreateFromImage(white);
+        var green = new Color(0, 1, 0);
+        foreach (Vector2I size in new[] { new Vector2I(64, 64), new Vector2I(128, 64) })
+        {
+            string title = $"REQ-3, REQ-8: {size.X} x {size.Y}";
+            var screen = new DrawableTexture2D();
+            screen.Setup(size.X, size.Y, DrawableTexture2D.DrawableFormat.Rgba8, Empty);
+            VideoStreamPlayer player = AddPlayer("half_alpha.webm", screen);
+            await PauseAt(player, 0.2);
+            // Stands in for the picture before: green everywhere.
+            screen.BlitRect(new Rect2I(Vector2I.Zero, size), brush, green);
+            Image before = screen.GetImage();
+            Expect(before.GetPixel(0, 0) == green && before.GetPixelv(size / 2) == green, title + ", the picture before is there");
+            player.GetVideoTexture().EmitChanged();
+            Image picture = screen.GetImage();
+            var filmRect = new Rect2I((size - new Vector2I(64, 64)) / 2, new Vector2I(64, 64));
+            int difference = GetDifference(picture.GetRegion(filmRect).GetData(), GetPixels(player.GetVideoTexture()));
+            Expect(difference <= ByteTolerance, $"{title}, nothing of the picture before is left in the film (largest difference {difference} of 255)");
+            int left = 0;
+            for (int y = 0; y < size.Y; y++)
+            {
+                for (int x = 0; x < size.X; x++)
+                {
+                    if (!filmRect.HasPoint(new Vector2I(x, y)) && picture.GetPixel(x, y) != Empty)
+                    {
+                        left++;
+                    }
+                }
+            }
+            ExpectEqual(left, 0, title + ", nothing of the picture before is left next to the film");
+            player.Free();
+        }
     }
 
     private async Task TestOnlyNewPictures()
