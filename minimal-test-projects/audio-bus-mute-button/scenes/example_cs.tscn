@@ -1,0 +1,108 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://audio-bus-mute-button/scripts/cs/Example.cs" id="1"]
+
+[node name="ExampleCs" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 424.0
+offset_bottom = 200.0
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="AudioMenu" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+script = ExtResource("1")
+
+[node name="Heading" type="Label" parent="Panel/Margin/AudioMenu"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Audio"
+
+[node name="Master" type="HBoxContainer" parent="Panel/Margin/AudioMenu"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Panel/Margin/AudioMenu/Master"]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "Master"
+
+[node name="Volume" type="AudioBusHSlider" parent="Panel/Margin/AudioMenu/Master"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+bus_name = &"Master"
+
+[node name="Mute" type="AudioBusMuteButton" parent="Panel/Margin/AudioMenu/Master"]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Music" type="HBoxContainer" parent="Panel/Margin/AudioMenu"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Panel/Margin/AudioMenu/Music"]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "Music"
+
+[node name="Volume" type="AudioBusHSlider" parent="Panel/Margin/AudioMenu/Music"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="Mute" type="AudioBusMuteButton" parent="Panel/Margin/AudioMenu/Music"]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Effects" type="HBoxContainer" parent="Panel/Margin/AudioMenu"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Panel/Margin/AudioMenu/Effects"]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "Effects"
+
+[node name="Volume" type="AudioBusHSlider" parent="Panel/Margin/AudioMenu/Effects"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+bus_name = &"Effects"
+
+[node name="Mute" type="AudioBusMuteButton" parent="Panel/Margin/AudioMenu/Effects"]
+layout_mode = 2
+size_flags_vertical = 4
+bus_name = &"Effects"
+
+[node name="MuteAll" type="AudioBusMuteButton" parent="."]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -56.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = 56.0
+grow_horizontal = 0
+expand_icon = true
