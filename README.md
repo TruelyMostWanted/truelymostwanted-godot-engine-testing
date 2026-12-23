@@ -115,6 +115,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `localization-catalogs/` | [Localization-Catalogs](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Localization-Catalogs) | #340, #341, #343, #344 |
 | `localization-editor/` | [Localization-Editor](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Localization-Editor) | #346 |
 | `localized-text/` | [Localized-Text](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Localized-Text) | #345 |
+| `missing-export-files/` | None, the warning names the next step: [#948](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/issues/948) | #948 |
 | `opus-audio/` | [Opus-Audio](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Opus-Audio) | #195, #199 |
 | `path-prefixes/` | [Path-Prefixes](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Path-Prefixes) | #3 |
 | `pck-packages/` | [PCK-Packages](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/PCK-Packages) | #10, #85, #86 |
