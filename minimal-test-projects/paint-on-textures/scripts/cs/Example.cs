@@ -136,8 +136,8 @@ public partial class Example : Control
     private void OnCanvasStepFinished(PaintStep step)
     {
         _undoRedo.CreateAction(name: step.GetActionName());
-        _undoRedo.AddDoMethod(callable: Callable.From(action: step.Apply));
-        _undoRedo.AddUndoMethod(callable: Callable.From(action: step.Revert));
+        _undoRedo.AddDoMethod(callable: new Callable(target: step, method: PaintStep.MethodName.Apply));
+        _undoRedo.AddUndoMethod(callable: new Callable(target: step, method: PaintStep.MethodName.Revert));
         _undoRedo.CommitAction(execute: false);
     }
 

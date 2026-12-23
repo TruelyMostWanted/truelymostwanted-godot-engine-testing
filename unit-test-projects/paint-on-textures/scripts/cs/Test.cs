@@ -194,6 +194,18 @@ public partial class Test : FeatureTest
         _steps[0].Apply();
         ExpectEqual(canvas.Picture.GetImage().GetPixel(8, 8), Red, "apply");
 
+        // The undo code of the guide. A Callable from a delegate would print an error for each step.
+        var undoRedo = new UndoRedo();
+        undoRedo.CreateAction(name: _steps[0].GetActionName());
+        undoRedo.AddDoMethod(callable: new Callable(target: _steps[0], method: PaintStep.MethodName.Apply));
+        undoRedo.AddUndoMethod(callable: new Callable(target: _steps[0], method: PaintStep.MethodName.Revert));
+        undoRedo.CommitAction(execute: false);
+        undoRedo.Undo();
+        ExpectEqual(canvas.Picture.GetImage().GetPixel(8, 8), Blue, "undo with an own UndoRedo");
+        undoRedo.Redo();
+        ExpectEqual(canvas.Picture.GetImage().GetPixel(8, 8), Red, "redo with an own UndoRedo");
+        undoRedo.Free();
+
         canvas.Tool = PaintCanvas.ToolEnum.Brush;
         canvas.Color = Green;
         Press(position, true);
