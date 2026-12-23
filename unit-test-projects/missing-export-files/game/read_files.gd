@@ -1,7 +1,7 @@
 extends SceneTree
 ## The small game of the test: makes every read that was silent before #948 and prints each result as one JSON line.
-## Every call reads its own path, because each path is reported once. Started with [code]-s[/code], the mode follows after [code]--[/code]:
-## [code]reads[/code], [code]none[/code] (reads nothing) or the path of an extra pack to load before the reads.
+## ReadFiles.cs makes the same reads in C#. Every call reads its own path, because each path is reported once. Started with [code]-s[/code], the mode follows after [code]--[/code]:
+## [code]reads[/code], [code]none[/code] (reads nothing), [code]load[/code] (one missing resource) or the path of an extra pack to load before the reads.
 
 const PASSWORD := "secret"
 
@@ -9,6 +9,10 @@ const PASSWORD := "secret"
 func _initialize() -> void:
 	var mode: String = OS.get_cmdline_user_args()[0]
 	if mode == "none":
+		quit()
+		return
+	if mode == "load":
+		print("LOADED ", load("res://missing_resource.tres") != null)
 		quit()
 		return
 	if mode != "reads":

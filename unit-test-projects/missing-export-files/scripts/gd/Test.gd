@@ -118,6 +118,10 @@ func _test_no_reads() -> void:
 	var output: String = _run_game("--main-pack", PACK, "none")
 	expect_equal(_count_warnings(output), 0, "REQ-12: the start of a game without reads stays quiet")
 
+	output = _run_game("--main-pack", PACK, "load")
+	expect(output.contains("LOADED false"), "the resource is missing")
+	expect_equal(_count_warnings(output), 0, "REQ-12: load() reads through the engine and stays quiet")
+
 
 func _test_run_from_project() -> void:
 	var output: String = _run_game("--path", "res://", "reads")

@@ -15,8 +15,8 @@ public partial class Test : FeatureTest
     private const string Pack = "user://missing_export_files_game_cs.pck";
     private const string ExtraPack = "user://missing_export_files_extra_cs.pck";
     private const string GameScript = "res://game/read_files.gd";
+    private const string CSharpGameScript = "res://game/ReadFiles.cs";
     private const string Project = "config_version=5\n[application]\nconfig/name=\"missing-export-files-game\"\n";
-    private const string Password = "secret";
 
     /// <summary>The calls that were silent and what they give back, as before (REQ-8). 7 is Error.FileNotFound.</summary>
     private static readonly Dictionary<string, string> FileResults = new()
@@ -90,9 +90,9 @@ public partial class Test : FeatureTest
         ExpectEqual(packer.Flush(), Error.Ok, $"{path} is written");
     }
 
-    private string RunGame(string option, string source, string mode)
+    private string RunGame(string option, string source, string mode, string script = GameScript)
     {
-        string[] args = ["--headless", option, ProjectSettings.GlobalizePath(source), "-s", GameScript, "--", mode];
+        string[] args = ["--headless", option, ProjectSettings.GlobalizePath(source), "-s", script, "--", mode];
         var output = new Godot.Collections.Array();
         int code = OS.Execute(OS.GetExecutablePath(), args, output, true);
         ExpectEqual(code, 0, $"the second run ({mode.GetFile()}) ends without an error code");
@@ -166,6 +166,10 @@ public partial class Test : FeatureTest
     {
         string output = RunGame("--main-pack", Pack, "none");
         ExpectEqual(CountWarnings(output), 0, "REQ-12: the start of a game without reads stays quiet");
+
+        output = RunGame("--main-pack", Pack, "load");
+        Expect(output.Contains("LOADED false"), "the resource is missing");
+        ExpectEqual(CountWarnings(output), 0, "REQ-12: load() reads through the engine and stays quiet");
     }
 
     private void TestRunFromProject()
@@ -183,42 +187,15 @@ public partial class Test : FeatureTest
     }
 
     /// <summary>
-    /// REQ-14: every read gives back in C# what it gives back in GDScript. This run has no main pack, so it prints nothing:
-    /// the warning from C# needs a real export.
+    /// REQ-14: every read gives back in C# what it gives back in GDScript. Neither run has a main pack, so both stay quiet:
+    /// the warnings from C# are counted in a real export of game/ReadFiles.cs.
     /// </summary>
     private void TestReadsInCSharp()
     {
-        byte[] key = new byte[32];
-        using var config = new ConfigFile();
-        var results = new Dictionary<string, string>
-        {
-            ["open"] = Opened(FileAccess.Open(GetMissingPath("open"), FileAccess.ModeFlags.Read)),
-            ["open_encrypted"] = Opened(FileAccess.OpenEncrypted(GetMissingPath("open_encrypted"), FileAccess.ModeFlags.Read, key)),
-            ["open_encrypted_with_pass"] = Opened(FileAccess.OpenEncryptedWithPass(GetMissingPath("open_encrypted_with_pass"), FileAccess.ModeFlags.Read, Password)),
-            ["open_compressed"] = Opened(FileAccess.OpenCompressed(GetMissingPath("open_compressed"), FileAccess.ModeFlags.Read)),
-            ["get_file_as_string"] = $"{FileAccess.GetFileAsString(GetMissingPath("get_file_as_string")).Length}, {(int)FileAccess.GetOpenError()}",
-            ["get_file_as_bytes"] = $"{FileAccess.GetFileAsBytes(GetMissingPath("get_file_as_bytes")).Length}, {(int)FileAccess.GetOpenError()}",
-            ["get_md5"] = FileAccess.GetMd5(GetMissingPath("get_md5")),
-            ["get_sha256"] = FileAccess.GetSha256(GetMissingPath("get_sha256")),
-            ["load"] = $"{(int)config.Load(GetMissingPath("load"))}",
-            ["load_encrypted"] = $"{(int)config.LoadEncrypted(GetMissingPath("load_encrypted"), key)}",
-            ["load_encrypted_pass"] = $"{(int)config.LoadEncryptedPass(GetMissingPath("load_encrypted_pass"), Password)}",
-            ["spelling"] = Opened(FileAccess.Open("res://docs/Intro.txt", FileAccess.ModeFlags.Read)),
-            ["converted"] = Opened(FileAccess.Open("res://icon.png", FileAccess.ModeFlags.Read)),
-            ["folder"] = $"{(DirAccess.Open("res://data") == null ? "null" : "folder")}, {(int)DirAccess.GetOpenError()}",
-            ["credits"] = Opened(FileAccess.Open("res://credits.txt", FileAccess.ModeFlags.Read)),
-            ["file_exists"] = FileAccess.FileExists("res://quiet/file_exists.txt") ? "true" : "false",
-            ["dir_exists"] = DirAccess.DirExistsAbsolute("res://quiet") ? "true" : "false",
-            ["user"] = Opened(FileAccess.Open("user://quiet/save.dat", FileAccess.ModeFlags.Read)),
-            ["write"] = FileAccess.Open("res://quiet/write.txt", FileAccess.ModeFlags.Write) == null ? "null" : "file",
-        };
-        TestResults(results, "C#");
+        TestResults(ReadFiles.Read(), "C#");
+
+        string output = RunGame("--path", "res://", "reads", CSharpGameScript);
+        TestResults(GetResults(output), "project in C#");
+        ExpectEqual(CountWarnings(output), 0, "REQ-11, REQ-14: a C# run from the project folder stays quiet");
     }
-
-    private static string GetMissingPath(string name)
-        => $"res://missing/{name}.txt";
-
-    /// <summary>What a script sees: the value and the error code.</summary>
-    private static string Opened(FileAccess file)
-        => $"{(file == null ? "null" : "file")}, {(int)FileAccess.GetOpenError()}";
 }
