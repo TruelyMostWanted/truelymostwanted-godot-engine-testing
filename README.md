@@ -104,6 +104,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `flow-graph-playback/` | [Flow-Graph-Playback](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Flow-Graph-Playback) | #256 |
 | `flow-graphs/` | [Flow-Graphs](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Flow-Graphs) | #255 |
 | `font-files/` | [Font-Files](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Font-Files) | #96, #365 |
+| `free-sprites/` | [Free-Sprites](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Free-Sprites) | #932 |
 | `graphics-presets/` | [Graphics-Presets](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Graphics-Presets) | #25 |
 | `http-requests/` | [HTTP-Requests](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/HTTP-Requests) | #100 |
 | `image-files/` | [Image-Files](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Image-Files) | #101 |
