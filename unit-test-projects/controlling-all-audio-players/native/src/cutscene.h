@@ -1,0 +1,16 @@
+#pragma once
+
+#include <godot_cpp/classes/node.hpp>
+
+using namespace godot;
+
+// The cutscene of the guide controlling-all-audio-players (step 1), written in C++.
+class Cutscene : public Node {
+	GDCLASS(Cutscene, Node)
+
+protected:
+	static void _bind_methods();
+
+public:
+	void start();
+};
