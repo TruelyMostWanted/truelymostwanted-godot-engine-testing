@@ -20,7 +20,7 @@ script = ExtResource("1")
 
 [node name="River" type="Line2D" parent="."]
 material = SubResource("river")
-points = PackedVector2Array(0, 228, 90, 206, 200, 205, 270, 194, 340, 170, 410, 163, 520, 176, 640, 162)
+points = PackedVector2Array(0, 222, 30, 222, 90, 206, 200, 205, 270, 194, 340, 170, 410, 163, 520, 176, 612, 163, 640, 163)
 width = 44.0
 joint_mode = 2
 
