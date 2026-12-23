@@ -1,6 +1,6 @@
 extends FeatureTest
 ## Full API test of Controlling All Audio Players (AudioStreamPlayerServer and AudioCommand on players).
-## Same tests as scripts/cs/Test.cs, then Cutscene of the GDExtension in native/. It checks state, not sound.
+## Same tests as scripts/cs/Test.cs, then SilentCutscene of the GDExtension in native/. It checks state, not sound.
 ## Some checks print an ERROR or a WARNING by design. The last check fails if there was one that no check expects.
 
 const DATA_DIR: String = "user://controlling-all-audio-players"
@@ -400,12 +400,12 @@ func _test_command_errors() -> bool:
 func _test_cutscene() -> bool:
 	# build.ps1 writes this file last, only after the library was built.
 	if not FileAccess.file_exists("res://native/controlling_all_audio_players.gdextension"):
-		print("  SKIP  Cutscene (GDExtension not built, see native/README.md)")
+		print("  SKIP  SilentCutscene (GDExtension not built, see native/README.md)")
 		return true
-	if not expect(ClassDB.class_exists(&"Cutscene"), "C++: the built GDExtension is loaded and registers the class"):
+	if not expect(ClassDB.class_exists(&"SilentCutscene"), "C++: the built GDExtension is loaded and registers the class"):
 		return true
 	AudioStreamPlayerServer.play("*")
-	var cutscene: Node = ClassDB.instantiate(&"Cutscene")
+	var cutscene: Node = ClassDB.instantiate(&"SilentCutscene")
 	_level.add_child(cutscene)
 	cutscene.call(&"start")
 	expect(_goblin_steps.is_fading() and _orc_steps.is_fading(), "C++: all steps fade out")

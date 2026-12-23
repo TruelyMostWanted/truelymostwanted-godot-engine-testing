@@ -1,4 +1,4 @@
-#include "cutscene.h"
+#include "silent_cutscene.h"
 
 #include <godot_cpp/godot.hpp>
 
@@ -6,7 +6,7 @@ using namespace godot;
 
 void initialize_controlling_all_audio_players(ModuleInitializationLevel p_level) {
 	if (p_level == MODULE_INITIALIZATION_LEVEL_SCENE) {
-		GDREGISTER_CLASS(Cutscene);
+		GDREGISTER_CLASS(SilentCutscene);
 	}
 }
 

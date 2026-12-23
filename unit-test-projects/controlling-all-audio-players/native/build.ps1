@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Builds the native class Cutscene for the Windows or Linux editor of OUR engine build.
+    Builds the native class SilentCutscene for the Windows or Linux editor of OUR engine build.
 .DESCRIPTION
     1. Dumps api/extension_api.json and api/gdextension_interface.json from the engine (godot-cpp must match the engine).
     2. Builds godot-cpp and src/ with SCons into bin/.

@@ -1,6 +1,6 @@
-# native: Cutscene (GDExtension)
+# native: SilentCutscene (GDExtension)
 
-Step 1 of the guide controlling-all-audio-players in C++: `Cutscene`, a `Node` registered by a small GDExtension. Its method `start()` stops every player with the name "Steps" through `AudioStreamPlayerServer`, with half a second to fade out. It uses [godot-cpp](https://github.com/godotengine/godot-cpp).
+Step 1 of the guide controlling-all-audio-players in C++: `SilentCutscene`, a `Node` registered by a small GDExtension. Its method `start()` stops every player with the name "Steps" through `AudioStreamPlayerServer`, with half a second to fade out. It uses [godot-cpp](https://github.com/godotengine/godot-cpp).
 
 `scripts/gd/Test.gd` calls it from GDScript and skips these checks if the extension is not built.
 
