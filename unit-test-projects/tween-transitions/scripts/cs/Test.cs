@@ -22,6 +22,7 @@ public partial class Test : FeatureTest
         await TestErrors();
         await TestSecondTransition();
         await TestPauseMenu();
+        await TestRefusedFromPauseMenu();
         await TestReducedMotion();
     }
 
@@ -43,6 +44,15 @@ public partial class Test : FeatureTest
         return true;
     }
 
+    // A step after the transition runs at the earliest one frame after the screen is gone.
+    private async Task WaitFrames(int count = 3)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            await NextFrame();
+        }
+    }
+
     private TransitionScreen FindScreen()
     {
         foreach (Node child in GetTree().Root.GetChildren())
@@ -57,6 +67,8 @@ public partial class Test : FeatureTest
     }
 
     private bool ScreenGone() => FindScreen() == null;
+
+    private bool IsFadingOut() => FindScreen()?.GetState() == TransitionScreen.State.FadingOut;
 
     // A child of the root that stands for the scene of the game.
     private Node EnterOldScene()
@@ -143,14 +155,16 @@ public partial class Test : FeatureTest
         killed.Kill();
         Expect(await WaitUntil(ScreenGone), "REQ-7: the picture comes back if the tween is killed");
         ExpectEqual(covered, 1, "REQ-7: the covered callback of a killed tween still runs");
+        await WaitFrames();
         ExpectEqual(after, 0, "REQ-7: the later steps of a killed tween do not run");
 
         Tween paused = GetTree().CreateTween();
-        paused.TweenTransitionScreen();
+        paused.TweenTransitionScreen().SetCoveredCallback(callback: Callable.From(action: () => { }));
         paused.TweenCallback(callback: onAfter);
         await WaitUntil(() => FindScreen() != null);
         GetTree().Paused = true;
         Expect(await WaitUntil(ScreenGone), "REQ-7: the picture comes back if the game is paused");
+        await WaitFrames();
         ExpectEqual(after, 0, "REQ-7: the tween waits while the game is paused");
         GetTree().Paused = false;
         Expect(await WaitUntil(() => after == 1), "REQ-7: the tween goes on after the pause");
@@ -158,11 +172,12 @@ public partial class Test : FeatureTest
         var door = new Node();
         AddChild(node: door);
         Tween bound = door.CreateTween();
-        bound.TweenTransitionScreen();
+        bound.TweenTransitionScreen().SetCoveredCallback(callback: Callable.From(action: () => { }));
         bound.TweenCallback(callback: onAfter);
         await WaitUntil(() => FindScreen() != null);
         door.QueueFree();
         Expect(await WaitUntil(ScreenGone), "REQ-7: the picture comes back if the node of the tween is gone");
+        await WaitFrames();
         ExpectEqual(after, 1, "REQ-7: the later steps of a freed node do not run");
     }
 
@@ -204,6 +219,7 @@ public partial class Test : FeatureTest
         Error? second = null;
         Tween firstTween = GetTree().CreateTween();
         TransitionScreenTweener firstStep = firstTween.TweenTransitionScreen();
+        firstStep.SetCoveredCallback(callback: Callable.From(action: () => { }));
         firstTween.TweenCallback(callback: Callable.From(action: () => { first = firstStep.GetError(); }));
         await WaitUntil(() => FindScreen() != null);
         Tween secondTween = GetTree().CreateTween();
@@ -225,6 +241,42 @@ public partial class Test : FeatureTest
         tween.TweenCallback(callback: Callable.From(action: () => { after = true; }));
         Expect(await WaitUntil(() => after), "REQ-16: a transition starts from a pause menu");
         Expect(!GetTree().Paused, "REQ-16: the covered callback ends the pause");
+        GetTree().Paused = false;
+        await WaitUntil(ScreenGone);
+    }
+
+    // Quit to the title while the picture of another transition comes back.
+    private async Task TestRefusedFromPauseMenu()
+    {
+        bool covered = false;
+        Error? error = null;
+        var slow = new TransitionScreen { FadeOutDuration = 1.0 };
+        var slowScreen = new PackedScene();
+        slowScreen.Pack(path: slow);
+        slow.Free();
+        GetTree().CreateTween().TweenTransitionScreen(path: "", transitionScene: slowScreen).SetCoveredCallback(callback: Callable.From(action: () => { }));
+        Expect(await WaitUntil(IsFadingOut), "the picture of the first transition comes back");
+        GetTree().Paused = true;
+        Tween tween = GetTree().CreateTween();
+        tween.SetPauseMode(mode: Tween.TweenPauseMode.Process);
+        TransitionScreenTweener step = tween.TweenTransitionScreen();
+        step.SetCoveredCallback(callback: Callable.From(action: () =>
+        {
+            covered = true;
+            GetTree().Paused = false;
+        }));
+        tween.TweenCallback(callback: Callable.From(action: () =>
+        {
+            error = step.GetError();
+            if (error != Error.Ok)
+            {
+                GetTree().Paused = false;
+            }
+        }));
+        Expect(await WaitUntil(() => error != null), "REQ-12, REQ-16: the tween goes on after a refused step, also in the pause");
+        Expect(error == Error.Busy, $"REQ-12, REQ-16: the refused step reports why (got {error})");
+        Expect(!covered, "REQ-12: the covered callback of a refused step does not run");
+        Expect(!GetTree().Paused, "REQ-16: get_error() lets the game end the pause");
         GetTree().Paused = false;
         await WaitUntil(ScreenGone);
     }

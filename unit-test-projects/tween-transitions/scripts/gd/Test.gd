@@ -17,6 +17,12 @@ func _wait_until(condition: Callable, timeout_msec: int = 8000) -> bool:
 	return true
 
 
+## A step after the transition runs at the earliest one frame after the screen is gone.
+func _wait_frames(count: int = 3) -> void:
+	for i in count:
+		await get_tree().process_frame
+
+
 func _find_screen() -> TransitionScreen:
 	for child in get_tree().root.get_children():
 		if child is TransitionScreen and not child.is_queued_for_deletion():
@@ -26,6 +32,11 @@ func _find_screen() -> TransitionScreen:
 
 func _screen_gone() -> bool:
 	return _find_screen() == null
+
+
+func _is_fading_out() -> bool:
+	var screen := _find_screen()
+	return screen != null and screen.get_state() == TransitionScreen.STATE_FADING_OUT
 
 
 ## A child of the root that stands for the scene of the game.
@@ -53,6 +64,7 @@ func _run_tests() -> void:
 	await _test_errors()
 	await _test_second_transition()
 	await _test_pause_menu()
+	await _test_refused_from_pause_menu()
 	await _test_reduced_motion()
 
 
@@ -111,14 +123,16 @@ func _test_screen_never_stays() -> void:
 	killed.kill()
 	expect(await _wait_until(_screen_gone), "REQ-7: the picture comes back if the tween is killed")
 	expect_equal(record.covered, 1, "REQ-7: the covered callback of a killed tween still runs")
+	await _wait_frames()
 	expect_equal(record.after, 0, "REQ-7: the later steps of a killed tween do not run")
 
 	var paused := get_tree().create_tween()
-	paused.tween_transition_screen()
+	paused.tween_transition_screen().set_covered_callback(func() -> void: pass)
 	paused.tween_callback(after)
 	await _wait_until(func() -> bool: return _find_screen() != null)
 	get_tree().paused = true
 	expect(await _wait_until(_screen_gone), "REQ-7: the picture comes back if the game is paused")
+	await _wait_frames()
 	expect_equal(record.after, 0, "REQ-7: the tween waits while the game is paused")
 	get_tree().paused = false
 	expect(await _wait_until(func() -> bool: return record.after == 1), "REQ-7: the tween goes on after the pause")
@@ -126,11 +140,12 @@ func _test_screen_never_stays() -> void:
 	var door := Node.new()
 	add_child(door)
 	var bound := door.create_tween()
-	bound.tween_transition_screen()
+	bound.tween_transition_screen().set_covered_callback(func() -> void: pass)
 	bound.tween_callback(after)
 	await _wait_until(func() -> bool: return _find_screen() != null)
 	door.queue_free()
 	expect(await _wait_until(_screen_gone), "REQ-7: the picture comes back if the node of the tween is gone")
+	await _wait_frames()
 	expect_equal(record.after, 1, "REQ-7: the later steps of a freed node do not run")
 
 
@@ -166,6 +181,7 @@ func _test_second_transition() -> void:
 	var record := {"first": -1, "second": -1}
 	var first := get_tree().create_tween()
 	var first_step := first.tween_transition_screen()
+	first_step.set_covered_callback(func() -> void: pass)
 	first.tween_callback(func() -> void: record.first = first_step.get_error())
 	await _wait_until(func() -> bool: return _find_screen() != null)
 	var second := get_tree().create_tween()
@@ -186,6 +202,35 @@ func _test_pause_menu() -> void:
 	tween.tween_callback(func() -> void: record.after = true)
 	expect(await _wait_until(func() -> bool: return record.after), "REQ-16: a transition starts from a pause menu")
 	expect(not get_tree().paused, "REQ-16: the covered callback ends the pause")
+	get_tree().paused = false
+	await _wait_until(_screen_gone)
+
+
+## Quit to the title while the picture of another transition comes back.
+func _test_refused_from_pause_menu() -> void:
+	var record := {"covered": false, "error": -1}
+	var slow := TransitionScreen.new()
+	slow.fade_out_duration = 1.0
+	var slow_screen := PackedScene.new()
+	slow_screen.pack(slow)
+	slow.free()
+	get_tree().create_tween().tween_transition_screen("", slow_screen).set_covered_callback(func() -> void: pass)
+	expect(await _wait_until(_is_fading_out), "the picture of the first transition comes back")
+	get_tree().paused = true
+	var tween := get_tree().create_tween()
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	var step := tween.tween_transition_screen()
+	step.set_covered_callback(func() -> void:
+		record.covered = true
+		get_tree().paused = false)
+	tween.tween_callback(func() -> void:
+		record.error = step.get_error()
+		if step.get_error() != OK:
+			get_tree().paused = false)
+	expect(await _wait_until(func() -> bool: return record.error != -1), "REQ-12, REQ-16: the tween goes on after a refused step, also in the pause")
+	expect_equal(record.error, ERR_BUSY, "REQ-12, REQ-16: the refused step reports why")
+	expect(not record.covered, "REQ-12: the covered callback of a refused step does not run")
+	expect(not get_tree().paused, "REQ-16: get_error() lets the game end the pause")
 	get_tree().paused = false
 	await _wait_until(_screen_gone)
 

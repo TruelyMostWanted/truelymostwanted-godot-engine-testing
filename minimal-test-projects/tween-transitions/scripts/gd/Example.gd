@@ -35,18 +35,29 @@ func _unhandled_input(event: InputEvent) -> void:
 func quit_to_title() -> void:
 	var tween := get_tree().create_tween()
 	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tween.tween_transition_screen(TITLE).set_covered_callback(end_pause)
+	var step := tween.tween_transition_screen(TITLE)
+	step.set_covered_callback(end_pause)
+	tween.tween_callback(_on_leave_ended.bind(step))
 
 
 func end_pause() -> void:
 	get_tree().paused = false
 
 
+## After an error (another transition runs, the scene cannot be loaded) the player is still here: the game goes on.
+func _on_leave_ended(step: TransitionScreenTweener) -> void:
+	if step.get_error() != OK:
+		end_pause()
+		_leaving = false
+
+
 func _on_door_entered(_body: Node2D) -> void:
 	if not _leaving:
 		_leaving = true
 		$Player.stop()
-		$Door.leave_house()
+		var step: TransitionScreenTweener = $Door.leave_house()
+		await step.finished # Not reached after a scene change: this node is gone then.
+		_on_leave_ended(step)
 
 
 func _on_stairs_entered(_body: Node2D, stairs: Node) -> void:
@@ -60,8 +71,10 @@ func _on_back_door_entered(_body: Node2D) -> void:
 	_leaving = true
 	$Player.stop()
 	var tween := get_tree().create_tween()
-	tween.tween_transition_screen(TITLE)
-	tween.tween_callback(PlaceName.show_name.bind("House"))
+	var step := tween.tween_transition_screen(TITLE)
+	tween.tween_callback(func() -> void:
+		PlaceName.show_name("House" if step.get_error() == OK else "The door is stuck."))
+	tween.tween_callback(_on_leave_ended.bind(step))
 
 
 func _play() -> void:

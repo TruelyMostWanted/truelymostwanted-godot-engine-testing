@@ -56,7 +56,9 @@ public partial class Example : Node2D
     {
         Tween tween = GetTree().CreateTween();
         tween.SetPauseMode(mode: Tween.TweenPauseMode.Process);
-        tween.TweenTransitionScreen(path: Title).SetCoveredCallback(callback: Callable.From(action: EndPause));
+        TransitionScreenTweener step = tween.TweenTransitionScreen(path: Title);
+        step.SetCoveredCallback(callback: Callable.From(action: EndPause));
+        tween.TweenCallback(callback: Callable.From(action: () => OnLeaveEnded(step: step)));
     }
 
     private void EndPause()
@@ -64,13 +66,26 @@ public partial class Example : Node2D
         GetTree().Paused = false;
     }
 
-    private void OnDoorEntered(Node2D body)
+    // After an error (another transition runs, the scene cannot be loaded) the player is still here: the game goes on.
+    // Without an error this node is gone already, so only the step may be used.
+    private void OnLeaveEnded(TransitionScreenTweener step)
+    {
+        if (step.GetError() != Error.Ok)
+        {
+            EndPause();
+            _leaving = false;
+        }
+    }
+
+    private async void OnDoorEntered(Node2D body)
     {
         if (!_leaving)
         {
             _leaving = true;
             GetNode<Player>(path: "Player").Stop();
-            GetNode<Door>(path: "Door").LeaveHouse();
+            TransitionScreenTweener step = GetNode<Door>(path: "Door").LeaveHouse();
+            await ToSignal(source: step, signal: Tweener.SignalName.Finished);
+            OnLeaveEnded(step: step);
         }
     }
 
@@ -90,8 +105,10 @@ public partial class Example : Node2D
         _leaving = true;
         GetNode<Player>(path: "Player").Stop();
         Tween tween = GetTree().CreateTween();
-        tween.TweenTransitionScreen(path: Title);
-        tween.TweenCallback(callback: Callable.From(action: () => PlaceName.Instance.ShowName(place: "House")));
+        TransitionScreenTweener step = tween.TweenTransitionScreen(path: Title);
+        tween.TweenCallback(callback: Callable.From(action: () =>
+            PlaceName.Instance.ShowName(place: step.GetError() == Error.Ok ? "House" : "The door is stuck.")));
+        tween.TweenCallback(callback: Callable.From(action: () => OnLeaveEnded(step: step)));
     }
 
     private async Task Play()
