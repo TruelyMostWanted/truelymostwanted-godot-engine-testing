@@ -40,6 +40,7 @@ func _run_tests() -> void:
 	await _test_every_frame()
 	await _test_volume()
 	await _test_silence()
+	await _test_other_threads()
 	await _test_wrong_source()
 	AudioServer.remove_bus(1)
 	expect_equal(_messages.errors.size(), 0, "no other error: %s" % [_messages.errors])
@@ -440,6 +441,42 @@ func _test_silence() -> void:
 	await _draw_seconds(1.0)
 	expect_equal(_get_loudest_value(texture), 0.0, "a deleted player is silence")
 	expect_equal(texture.get_player(), null, "a deleted player is null")
+
+
+## Another thread makes, changes and frees textures, and loads one from a file, while frames are drawn.
+func _test_other_threads() -> void:
+	var made := [0]
+	var thread := Thread.new()
+	thread.start(func() -> void:
+		for i in 1000:
+			var unused := AudioSpectrumTexture.new()
+			unused.bus = &"Music"
+			unused.width = 1 + i
+			unused.set("fft_size", i % 5)
+			unused.mode = AudioSpectrumTexture.MODE_WAVEFORM
+			made[0] += 1)
+	while thread.is_alive():
+		await _draw_frame()
+	thread.wait_to_finish()
+	expect_equal(made[0], 1000, "another thread makes and frees textures while frames are drawn")
+
+	var path := "user://audio_spectrum_texture_threads_gd.tres"
+	var texture := AudioSpectrumTexture.new()
+	texture.bus = &"Music"
+	texture.width = 500
+	texture.fft_size = AudioEffectSpectrumAnalyzer.FFT_SIZE_4096
+	ResourceSaver.save(texture, path)
+	var loaded_well := 0
+	for i in 20:
+		ResourceLoader.load_threaded_request(path, "", false, ResourceLoader.CACHE_MODE_IGNORE)
+		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await _draw_frame()
+		var loaded: AudioSpectrumTexture = ResourceLoader.load_threaded_get(path)
+		await _draw_frame()
+		if loaded and loaded.width == 500 and loaded.get_image().get_width() == 500:
+			loaded_well += 1
+	expect_equal(loaded_well, 20, "loaded in the background while frames are drawn")
+	DirAccess.remove_absolute(path)
 
 
 func _test_wrong_source() -> void:

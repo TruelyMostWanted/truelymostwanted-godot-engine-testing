@@ -57,6 +57,7 @@ public partial class Test : FeatureTest
         await TestEveryFrame();
         await TestVolume();
         await TestSilence();
+        await TestOtherThreads();
         await TestWrongSource();
         AudioServer.RemoveBus(index: 1);
         ExpectEqual(_messages.Errors.Count, 0, $"no other error: {string.Join(", ", _messages.Errors)}");
@@ -503,6 +504,50 @@ public partial class Test : FeatureTest
         await DrawSeconds(1.0);
         ExpectEqual(GetLoudestValue(texture), 0.0f, "a deleted player is silence");
         ExpectEqual(texture.GetPlayer(), null, "a deleted player is null");
+    }
+
+    /// <summary>The garbage collector frees textures on its own thread, and one is loaded from a file, while frames are drawn.</summary>
+    private async Task TestOtherThreads()
+    {
+        int made = 0;
+        for (int frame = 0; frame < 100; frame++)
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                _ = new AudioSpectrumTexture
+                {
+                    Bus = "Music",
+                    Width = 1 + made,
+                    FftSize = (AudioEffectSpectrumAnalyzer.FftSizeEnum)(made % 5),
+                };
+                made++;
+            }
+            await DrawFrame();
+            GC.Collect(); // Does not wait, so the textures are freed during the next frame.
+            await DrawFrame();
+        }
+        ExpectEqual(made, 1000, "the garbage collector frees textures while frames are drawn");
+
+        const string Path = "user://audio_spectrum_texture_threads_cs.tres";
+        var texture = new AudioSpectrumTexture { Bus = "Music", Width = 500, FftSize = AudioEffectSpectrumAnalyzer.FftSizeEnum.Size4096 };
+        ResourceSaver.Save(texture, Path);
+        int loadedWell = 0;
+        for (int i = 0; i < 20; i++)
+        {
+            ResourceLoader.LoadThreadedRequest(Path, cacheMode: ResourceLoader.CacheMode.Ignore);
+            while (ResourceLoader.LoadThreadedGetStatus(Path) == ResourceLoader.ThreadLoadStatus.InProgress)
+            {
+                await DrawFrame();
+            }
+            var loaded = (AudioSpectrumTexture)ResourceLoader.LoadThreadedGet(Path);
+            await DrawFrame();
+            if (loaded != null && loaded.Width == 500 && loaded.GetImage().GetWidth() == 500)
+            {
+                loadedWell++;
+            }
+        }
+        ExpectEqual(loadedWell, 20, "loaded in the background while frames are drawn");
+        DirAccess.RemoveAbsolute(Path);
     }
 
     private async Task TestWrongSource()
