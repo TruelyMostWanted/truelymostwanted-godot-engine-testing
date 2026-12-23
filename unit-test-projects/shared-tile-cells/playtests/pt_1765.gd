@@ -78,7 +78,17 @@ func sn_other_input(walls: TileMapLayer) -> void:
 	var empty := Vector2i(5, 3)
 	await click_at(center_of(button_named("Move Mode")))
 	await click_at(cell_pos(walls, empty))
-	await sn_deselects("a click with the Move tool")
+	# The Move tool takes the press itself, so a click never deselects. A drag moves the layer: the 2D editor gets the input.
+	var before := walls.tile_map_data
+	await sn_stays(walls, "a click with the Move tool")
+	check("1765 a click with the Move tool moves nothing", walls.position == Vector2.ZERO, walls.position)
+	var start := cell_pos(walls, empty)
+	await drag(start, start + Vector2(60, 40))
+	check("1765 a drag with the Move tool moves the layer", walls.position != Vector2.ZERO, walls.position)
+	await sn_stays(walls, "a drag with the Move tool")
+	check("1765 the Move tool paints nothing", walls.tile_map_data == before, walls.get_used_cells())
+	await sn_undo(walls)
+	check("1765 undo moves the layer back", walls.position == Vector2.ZERO, walls.position)
 	await click_at(center_of(button_named("Select Mode")))
 
 	var ground := sn_layer("Floor")
@@ -211,8 +221,9 @@ func pt_1765() -> void:
 	tile_set.add_source(source, 0)
 	# One pattern and one terrain, or their tabs would be empty.
 	var pattern := TileMapPattern.new()
-	pattern.set_cell(Vector2i(0, 0), 0, Vector2i.ZERO)
-	pattern.set_cell(Vector2i(1, 0), 0, Vector2i.ZERO)
+	# The last argument is needed: its default is -1, that is no tile, and such a pattern has no preview (#2802).
+	pattern.set_cell(Vector2i(0, 0), 0, Vector2i.ZERO, 0)
+	pattern.set_cell(Vector2i(1, 0), 0, Vector2i.ZERO, 0)
 	tile_set.add_pattern(pattern)
 	tile_set.add_terrain_set()
 	tile_set.add_terrain(0)
