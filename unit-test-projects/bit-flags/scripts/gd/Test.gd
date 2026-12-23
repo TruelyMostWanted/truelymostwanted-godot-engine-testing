@@ -84,6 +84,15 @@ func _test_names() -> void:
 	expect_equal([edit.get_bit_name(1), edit.get_bit_name(4), edit.get_bit_name(5)], ["Walkers", "Bosses", ""], "REQ-2: names from an own list")
 	edit.names_setting = "layer_names/2d_physics"
 	expect_equal([edit.get_bit_name(1), edit.get_bit_name(2), edit.get_bit_name(3)], ["Walls", "", "Water"], "REQ-2: names of the layers")
+	edit.bit_count = 64
+	edit.names_setting = "layer_names/node_tags"
+	expect_equal([edit.get_bit_name(1), edit.get_bit_name(2), edit.get_bit_name(64)], ["Boss", "", "Burning"], "REQ-2: names of the node tags")
+	var suggested: PackedStringArray = []
+	for property: Dictionary in edit.get_property_list():
+		if property["name"] == "names_setting":
+			suggested = String(property["hint_string"]).split(",")
+	expect_equal(suggested.size(), 8, "REQ-2: the inspector suggests eight groups")
+	expect(suggested.has("layer_names/node_tags"), "REQ-2: the node tags are one of them")
 	edit.names_setting = "game/target"
 	expect_equal(edit.get_bit_name(1), "", "REQ-2: a wrong path gives no names and no error")
 

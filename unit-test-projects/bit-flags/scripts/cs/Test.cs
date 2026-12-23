@@ -106,6 +106,19 @@ public partial class Test : FeatureTest
         ExpectEqual((edit.GetBitName(bitNumber: 1), edit.GetBitName(bitNumber: 4), edit.GetBitName(bitNumber: 5)), ("Walkers", "Bosses", ""), "REQ-2: names from an own list");
         edit.NamesSetting = "layer_names/2d_physics";
         ExpectEqual((edit.GetBitName(bitNumber: 1), edit.GetBitName(bitNumber: 2), edit.GetBitName(bitNumber: 3)), ("Walls", "", "Water"), "REQ-2: names of the layers");
+        edit.BitCount = 64;
+        edit.NamesSetting = "layer_names/node_tags";
+        ExpectEqual((edit.GetBitName(bitNumber: 1), edit.GetBitName(bitNumber: 2), edit.GetBitName(bitNumber: 64)), ("Boss", "", "Burning"), "REQ-2: names of the node tags");
+        string[] suggested = System.Array.Empty<string>();
+        foreach (Godot.Collections.Dictionary property in edit.GetPropertyList())
+        {
+            if (property["name"].AsString() == "names_setting")
+            {
+                suggested = property["hint_string"].AsString().Split(',');
+            }
+        }
+        ExpectEqual(suggested.Length, 8, "REQ-2: the inspector suggests eight groups");
+        Expect(System.Array.IndexOf(suggested, "layer_names/node_tags") >= 0, "REQ-2: the node tags are one of them");
         edit.NamesSetting = "game/target";
         ExpectEqual(edit.GetBitName(bitNumber: 1), "", "REQ-2: a wrong path gives no names and no error");
 

@@ -26,3 +26,5 @@ targets=PackedStringArray("Walkers", "Flyers", "Swimmers", "Bosses")
 
 2d_physics/layer_1="Walls"
 2d_physics/layer_3="Water"
+node_tags/layer_1="Boss"
+node_tags/layer_64="Burning"
