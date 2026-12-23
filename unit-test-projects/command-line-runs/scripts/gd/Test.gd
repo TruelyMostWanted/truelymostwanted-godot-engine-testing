@@ -312,7 +312,9 @@ func _test_pack_mounted_during_run() -> void:
 func _test_without_project() -> void:
 	var folder: String = _make_project({}, ["project.godot"])
 	var result: Dictionary = _start(folder, ["--headless", "--verbose", "--quit-after", "2", "--script", "res://tools/print_enemy.gd"])
-	expect(str(result["text"]).contains("Godot Engine v"), "REQ-17: the engine starts in a folder without a project")
+	# The start line of this engine: "Truely 0.4.0 (Godot 4.8.0-stable) ...".
+	var version: Dictionary = Engine.get_version_info()
+	expect(str(result["text"]).contains("(Godot %d.%d" % [version["major"], version["minor"]]), "REQ-17: the engine starts in a folder without a project")
 	expect(not str(result["text"]).contains(VERBOSE_LINE), "REQ-17: no folder is searched without a project")
 
 
