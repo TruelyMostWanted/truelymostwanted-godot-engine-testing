@@ -13,7 +13,9 @@ script = ExtResource("2")
 
 [node name="DateTimePicker" type="DateTimePicker" parent="."]
 
-[node name="DateTimePickerButton" type="DateTimePickerButton" parent="."]
+[node name="StartButton" type="DateTimePickerButton" parent="."]
+
+[node name="BirthdayButton" type="DateTimePickerButton" parent="."]
 
 [node name="DateTimeDialog" type="DateTimeDialog" parent="."]
 

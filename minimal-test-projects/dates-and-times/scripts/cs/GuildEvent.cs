@@ -56,7 +56,7 @@ public partial class GuildEvent : Node
         GD.Print("Coins: ", _coins);
 
         // 6. Save it as text
-        string text = StartsAt.ToString(offsetMinutes: Godot.DateTime.Utc);  // 2026-12-24T17:30:00Z
+        string text = StartsAt.ToString(offsetMinutes: Godot.DateTime.Utc);  // such as 2026-12-24T17:30:00Z
         StartsAt = Godot.DateTime.Parse(text: text);
         GD.Print(text);
 

@@ -4,7 +4,8 @@ extends VBoxContainer
 
 # 8. Let the player pick a date
 @onready var picker: DateTimePicker = $DateTimePicker
-@onready var button: DateTimePickerButton = $DateTimePickerButton
+@onready var start_button: DateTimePickerButton = $StartButton
+@onready var birthday_button: DateTimePickerButton = $BirthdayButton
 @onready var dialog: DateTimeDialog = $DateTimeDialog
 @onready var event: GuildEvent = $GuildEvent
 @onready var label: Label = $Label
@@ -19,13 +20,13 @@ func _ready() -> void:
 	print("Picker: ", picker.value)
 
 	# 9. Save room with a button
-	button.text_format = "d MMM, HH:mm"  # 24 Dec, 18:30
-	button.value = event.starts_at
-	button.value_changed.connect(func(value: DateTime) -> void: event.starts_at = value)
-	button.popup_closed.connect(save_game)  # once, not on every step
-	print("Button: ", button.text)
-	button.get_popup().popup()  # As a click on the button and one outside.
-	button.get_popup().hide()
+	start_button.text_format = "d MMM, HH:mm"  # 24 Dec, 18:30
+	start_button.value = event.starts_at
+	start_button.value_changed.connect(func(value: DateTime) -> void: event.starts_at = value)
+	start_button.popup_closed.connect(save_game)  # once, not on every step
+	print("Button: ", start_button.text)
+	start_button.get_popup().popup()  # As a click on the button and one outside.
+	start_button.get_popup().hide()
 
 	# 10. Ask in a dialog
 	dialog.value = event.starts_at
@@ -36,10 +37,10 @@ func _ready() -> void:
 	print("Event after OK: ", event.starts_at)
 
 	# 11. Ask for a birthday
-	button.time_visible = false
-	button.clear_button_visible = true
-	button.offset_minutes = DateTime.UTC
-	button.placeholder_text = "Your birthday"
+	birthday_button.time_visible = false
+	birthday_button.clear_button_visible = true
+	birthday_button.offset_minutes = DateTime.UTC
+	birthday_button.placeholder_text = "Your birthday"
 	show_birthday(DateTime())
 	print(label.text)
 	show_birthday(DateTime.from_parts(2000, 12, 24, 0, 0, 0, DateTime.UTC))

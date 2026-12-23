@@ -22,14 +22,14 @@ public partial class EventMenu : VBoxContainer
         GD.Print("Picker: ", picker.Value);
 
         // 9. Save room with a button
-        var button = GetNode<DateTimePickerButton>(path: "DateTimePickerButton");
-        button.TextFormat = "d MMM, HH:mm";  // 24 Dec, 18:30
-        button.Value = guildEvent.StartsAt;
-        button.ValueChanged += (value) => guildEvent.StartsAt = value;
-        button.PopupClosed += SaveGame;  // once, not on every step
-        GD.Print("Button: ", button.Text);
-        button.GetPopup().Popup();  // As a click on the button and one outside.
-        button.GetPopup().Hide();
+        var startButton = GetNode<DateTimePickerButton>(path: "StartButton");
+        startButton.TextFormat = "d MMM, HH:mm";  // 24 Dec, 18:30
+        startButton.Value = guildEvent.StartsAt;
+        startButton.ValueChanged += (value) => guildEvent.StartsAt = value;
+        startButton.PopupClosed += SaveGame;  // once, not on every step
+        GD.Print("Button: ", startButton.Text);
+        startButton.GetPopup().Popup();  // As a click on the button and one outside.
+        startButton.GetPopup().Hide();
 
         // 10. Ask in a dialog
         var dialog = GetNode<DateTimeDialog>(path: "DateTimeDialog");
@@ -41,10 +41,11 @@ public partial class EventMenu : VBoxContainer
         GD.Print("Event after OK: ", guildEvent.StartsAt);
 
         // 11. Ask for a birthday
-        button.TimeVisible = false;
-        button.ClearButtonVisible = true;
-        button.OffsetMinutes = Godot.DateTime.Utc;
-        button.PlaceholderText = "Your birthday";
+        var birthdayButton = GetNode<DateTimePickerButton>(path: "BirthdayButton");
+        birthdayButton.TimeVisible = false;
+        birthdayButton.ClearButtonVisible = true;
+        birthdayButton.OffsetMinutes = Godot.DateTime.Utc;
+        birthdayButton.PlaceholderText = "Your birthday";
         ShowBirthday(birthday: new Godot.DateTime());
         GD.Print(_label.Text);
         ShowBirthday(birthday: Godot.DateTime.FromParts(year: 2000, month: 12, day: 24, offsetMinutes: Godot.DateTime.Utc));

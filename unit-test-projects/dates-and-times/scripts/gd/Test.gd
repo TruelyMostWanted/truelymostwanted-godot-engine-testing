@@ -341,6 +341,7 @@ func _test_picker() -> void:
 	_expect_shared_properties(picker)
 	expect_equal(picker.editable, true, "DateTimePicker: editable")
 	expect_equal(changes.size(), 0, "REQ-26: nothing for changes by the script")
+	picker.value = DateTime(2000, 1, 1, 0, 0, 0)  # Another year, so Now is always a change.
 	_press_now(picker)
 	expect_equal(changes, [picker.value], "REQ-26: a change by the player")
 	picker.focus_first_field()

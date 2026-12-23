@@ -49,7 +49,7 @@ func _ready() -> void:
 	print("Coins: ", coins)
 
 	# 6. Save it as text
-	var json := JSON.stringify({"starts_at": starts_at.to_text(DateTime.UTC)})  # {"starts_at":"2026-12-24T17:30:00Z"}
+	var json := JSON.stringify({"starts_at": starts_at.to_text(DateTime.UTC)})  # such as {"starts_at":"2026-12-24T17:30:00Z"}
 	var data: Dictionary = JSON.parse_string(json)
 	starts_at = DateTime.from_text(data["starts_at"])
 	print(json)
@@ -59,7 +59,7 @@ func _ready() -> void:
 	file.store_string("saved game")
 	file.close()
 	var changed := DateTime.from_unix_time(FileAccess.get_modified_time("user://save.dat"))
-	print(changed.unix_time)  # 1798133400.0
+	print(changed.unix_time)  # seconds since 1970, such as 1798133400.0
 	DirAccess.remove_absolute("user://save.dat")
 
 	# 8 to 11: the menu

@@ -83,6 +83,8 @@ public partial class Test : FeatureTest
         ExpectEqual(Godot.DateTime.FromParts(year: 2026, month: 12, day: 24, hour: 18, minute: 30, second: 45), local, "REQ-2: FromParts, local time");
         ExpectEqual(new Godot.DateTime(from: local), local, "REQ-2: a copy");
         ExpectEqual(Godot.DateTime.Parse(text: "2026-12-24T17:30:00Z"), Event(), "REQ-12: from a text");
+        ExpectEqual(new Godot.DateTime(text: "2026-12-24T17:30:00Z"), Event(), "REQ-12: constructor with a text");
+        ExpectEqual(new Godot.DateTime(text: ""), new Godot.DateTime(), "REQ-12: constructor with an empty text, no error");
         ExpectEqual(Godot.DateTime.LocalTime, -2147483648L, "LocalTime");
         ExpectEqual(Godot.DateTime.Utc, 0L, "Utc");
     }
@@ -181,6 +183,21 @@ public partial class Test : FeatureTest
         ExpectEqual(Godot.DateTime.Parse(text: summer.ToString()), summer, "REQ-9: its text holds the offset of July");
         System.DateTime utc = summer;
         ExpectEqual(new System.DateTime(2026, 7, 1, 12, 0, 0) - utc, System.TimeZoneInfo.Local.GetUtcOffset(utc), "REQ-9: the offset of July, as .NET knows it");
+        foreach (int year in new[] { 1950, 1980, 2026 })
+        {
+            foreach (int month in new[] { 1, 7, 12 })
+            {
+                ExpectEqual(Local(year, month, 1, 12).ToString(), EngineText(year, month), $"REQ-9: C# and the engine agree on the offset of {year}-{month:D2}");
+            }
+        }
+    }
+
+    // The engine reads the time zone from the system, C# from .NET.
+    private static string EngineText(int year, int month)
+    {
+        var expression = new Expression();
+        expression.Parse(expression: $"DateTime({year}, {month}, 1, 12, 0, 0).to_text()");
+        return expression.Execute().AsString();
     }
 
     private void TestChange()
@@ -385,6 +402,7 @@ public partial class Test : FeatureTest
         ExpectSharedProperties(picker);
         ExpectEqual(picker.Editable, true, "DateTimePicker: Editable");
         ExpectEqual(changes.Count, 0, "REQ-26: nothing for changes by the script");
+        picker.Value = Local(2000, 1, 1);  // Another year, so Now is always a change.
         PressNow(picker);
         ExpectEqual(changes.Count, 1, "REQ-26: a change by the player comes once");
         ExpectEqual(changes[^1], picker.Value, "REQ-26: the change holds the new date");
