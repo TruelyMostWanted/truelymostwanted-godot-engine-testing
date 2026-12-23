@@ -50,6 +50,18 @@ func _ready() -> void:
 	AudioStreamPlayerServer.stop("Steps")
 	print("Caption after the steps: ", $Captions.text)
 
+	# 6. Let a file decide.
+	var commands: Array[AudioCommand] = []
+	CSVDeserializer.deserialize_from_file_into(RES + "cutscene.csv", commands)
+	var sounds := AudioCommands.new()
+	sounds.commands = commands
+	AudioStreamPlayerServer.play("Steps")
+	AudioStreamPlayerServer.play("Radio")
+	print("Whole file: ", error_string(AudioStreamPlayerServer.execute_commands(sounds)))
+	print("Only the radio: ", error_string(AudioStreamPlayerServer.execute(sounds.find_command(&"radio_off"))))
+	await get_tree().create_timer(2.0).timeout
+	print("Steps at ", $Goblin/Steps.volume_db, " dB, radio plays: ", $House/Radio.playing)
+
 	get_tree().quit()
 
 

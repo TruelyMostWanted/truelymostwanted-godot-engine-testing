@@ -337,9 +337,11 @@ func _test_command_file() -> bool:
 	file.store_line("radio_off,/root/Level/House/Radio,Fade Out,,0.0,0.2")
 	file.store_line("boss_music,Fridge,Cross Fade,%s,0.0,0.2" % song_path)
 	file.close()
-	var sounds: AudioCommands = ResourceLoader.load(csv_path, "AudioCommands")
-	if not expect(sounds != null, "REQ-13: the CSV file loads as AudioCommands"):
+	var commands: Array[AudioCommand] = []
+	if not expect_equal(CSVDeserializer.deserialize_from_file_into(csv_path, commands), OK, "REQ-13: the CSV file gives audio commands"):
 		return true
+	var sounds := AudioCommands.new()
+	sounds.commands = commands
 	AudioStreamPlayerServer.play("*")
 	expect_equal(AudioStreamPlayerServer.execute(sounds.find_command(&"quiet_steps")), OK, "REQ-13: execute runs one command of the file")
 	expect(_goblin_steps.volume_db == -18.0 and _orc_steps.volume_db == -18.0, "REQ-13: by name, both enemies are quiet")

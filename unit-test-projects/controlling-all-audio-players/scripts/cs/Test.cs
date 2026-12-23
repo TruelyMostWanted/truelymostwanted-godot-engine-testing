@@ -393,7 +393,9 @@ public partial class Test : FeatureTest
             file.StoreLine("radio_off,/root/Level/House/Radio,Fade Out,,0.0,0.2");
             file.StoreLine($"boss_music,Fridge,Cross Fade,{songPath},0.0,0.2");
         }
-        AudioCommands sounds = ResourceLoader.Load<AudioCommands>(csvPath, "AudioCommands");
+        var commands = new Godot.Collections.Array<AudioCommand>();
+        ExpectEqual(CsvDeserializer.DeserializeFromFileInto(csvPath, commands), Error.Ok, "REQ-13: the CSV file gives audio commands");
+        var sounds = new AudioCommands { Commands = commands };
         AudioStreamPlayerServer.Play("*");
         ExpectEqual(AudioStreamPlayerServer.Execute(sounds.FindCommand("quiet_steps")), Error.Ok, "REQ-13: Execute runs one command of the file");
         Expect(_goblinSteps.VolumeDb == -18.0f && _orcSteps.VolumeDb == -18.0f, "REQ-13: by name, both enemies are quiet");

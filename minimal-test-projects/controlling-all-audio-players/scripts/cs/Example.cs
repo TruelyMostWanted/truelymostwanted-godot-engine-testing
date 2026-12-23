@@ -63,6 +63,17 @@ public partial class Example : Node3D
         AudioStreamPlayerServer.Stop(pattern: "Steps");
         GD.Print("Caption after the steps: ", GetNode<Label>("Captions").Text);
 
+        // 6. Let a file decide.
+        var commands = new Godot.Collections.Array<AudioCommand>();
+        CsvDeserializer.DeserializeFromFileInto(path: Res + "cutscene.csv", target: commands);
+        var sounds = new AudioCommands { Commands = commands };
+        AudioStreamPlayerServer.Play(pattern: "Steps");
+        AudioStreamPlayerServer.Play(pattern: "Radio");
+        GD.Print("Whole file: ", AudioStreamPlayerServer.ExecuteCommands(commands: sounds));
+        GD.Print("Only the radio: ", AudioStreamPlayerServer.Execute(command: sounds.FindCommand(name: "radio_off")));
+        await ToSignal(GetTree().CreateTimer(2.0), SceneTreeTimer.SignalName.Timeout);
+        GD.Print("Steps at ", GetNode<AudioStreamPlayer3D>("Goblin/Steps").VolumeDb, " dB, radio plays: ", GetNode<AudioStreamPlayer3D>("House/Radio").Playing);
+
         GetTree().Quit();
     }
 
