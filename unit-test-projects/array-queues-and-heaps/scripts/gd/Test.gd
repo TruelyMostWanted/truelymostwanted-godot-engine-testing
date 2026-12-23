@@ -1,5 +1,5 @@
 extends FeatureTest
-## Full API test of the queue, heap and sorted insert methods of Array, typed and untyped.
+## Full API test of the queue, stack, priority and sorted insert methods of Array, typed and untyped.
 ## The error cases check that the array stays as it is; the error texts are checked by the unit tests of the engine.
 ## Then BattleQueue of the GDExtension in native/ (build steps: native/README.md).
 
@@ -9,6 +9,9 @@ var _refused: int = 0
 
 func _run_tests() -> void:
 	_test_queue()
+	_test_both_ends()
+	_test_peek()
+	_test_stack()
 	_test_heap()
 	_test_heap_with_number_in_front()
 	_test_heap_custom()
@@ -40,34 +43,80 @@ func _test_queue() -> void:
 	expect_equal(typed.size(), 1, "typed: dequeue removes it")
 
 
+func _test_both_ends() -> void:
+	var line: Array = [2]
+	line.add_back(3)
+	line.push(4)
+	line.enqueue(5)
+	line.add_front(1)
+	expect_equal(line, [1, 2, 3, 4, 5], "untyped: add_back, push and enqueue add at the end, add_front at the front")
+	expect_equal(line.remove_front(), 1, "untyped: remove_front gives the first one")
+	expect_equal(line.dequeue(), 2, "untyped: dequeue gives the first one as well")
+	expect_equal(line.remove_back(), 5, "untyped: remove_back gives the last one")
+	expect_equal(line.pop(), 4, "untyped: pop gives the last one as well")
+	expect_equal(line, [3], "untyped: both ends are taken away")
+
+	var typed: Array[int] = [2]
+	typed.add_back(3)
+	typed.push(4)
+	typed.enqueue(5)
+	typed.add_front(1)
+	expect_equal(typed, [1, 2, 3, 4, 5], "typed: add_back, push and enqueue add at the end, add_front at the front")
+	expect_equal(typed.remove_front(), 1, "typed: remove_front gives the first one")
+	expect_equal(typed.dequeue(), 2, "typed: dequeue gives the first one as well")
+	expect_equal(typed.remove_back(), 5, "typed: remove_back gives the last one")
+	expect_equal(typed.pop(), 4, "typed: pop gives the last one as well")
+	expect_equal(typed, [3], "typed: both ends are taken away")
+
+
+func _test_peek() -> void:
+	var line: Array = [1, 2, 3]
+	var typed: Array[int] = [1, 2, 3]
+	expect_equal(line.peek_front(), 1, "untyped: peek_front gives the first one")
+	expect_equal(line.peek_back(), 3, "untyped: peek_back gives the last one")
+	expect_equal(typed.peek_front(), 1, "typed: peek_front gives the first one")
+	expect_equal(typed.peek_back(), 3, "typed: peek_back gives the last one")
+	expect_equal(line, [1, 2, 3], "untyped: peek_front and peek_back remove nothing")
+	expect_equal(typed, [1, 2, 3], "typed: peek_front and peek_back remove nothing")
+
+
+## The stack of the wiki guide, section "Other names for both ends".
+func _test_stack() -> void:
+	var undo: Array[String] = []
+	undo.push("walk")
+	undo.push("attack")
+	expect_equal(undo.pop(), "attack", "stack: the last one in is the first one out")
+	expect_equal(undo.peek_back(), "walk", "stack: peek_back shows the next one")
+
+
 func _test_heap() -> void:
 	var heap: Array = []
 	var typed: Array[int] = []
 	for number: int in [5, 1, 4, 1, 3]:
-		heap.heap_push(number)
-		typed.heap_push(number)
-	expect_equal(heap.heap_peek(), 1, "untyped: heap_peek gives the smallest")
-	expect_equal(typed.heap_peek(), 1, "typed: heap_peek gives the smallest")
-	expect_equal(heap.size(), 5, "heap_peek removes nothing")
+		heap.enqueue_by_priority(number)
+		typed.enqueue_by_priority(number)
+	expect_equal(heap.peek_by_priority(), 1, "untyped: peek_by_priority gives the smallest")
+	expect_equal(typed.peek_by_priority(), 1, "typed: peek_by_priority gives the smallest")
+	expect_equal(heap.size(), 5, "peek_by_priority removes nothing")
 	var from_heap: Array = []
 	var from_typed: Array = []
 	while not heap.is_empty():
-		from_heap.append(heap.heap_pop())
-		from_typed.append(typed.heap_pop())
-	expect_equal(from_heap, [1, 1, 3, 4, 5], "untyped: heap_pop gives the smallest first")
-	expect_equal(from_typed, [1, 1, 3, 4, 5], "typed: heap_pop gives the smallest first")
+		from_heap.append(heap.dequeue_by_priority())
+		from_typed.append(typed.dequeue_by_priority())
+	expect_equal(from_heap, [1, 1, 3, 4, 5], "untyped: dequeue_by_priority gives the smallest first")
+	expect_equal(from_typed, [1, 1, 3, 4, 5], "typed: dequeue_by_priority gives the smallest first")
 
 
 func _test_heap_with_number_in_front() -> void:
 	var orc: RefCounted = RefCounted.new()
 	var goblin: RefCounted = RefCounted.new()
 	var turns: Array[Array] = []
-	turns.heap_push([15, orc])
-	turns.heap_push([12, goblin])
-	turns.heap_push([15, goblin])
-	expect_equal(turns.heap_pop(), [12, goblin], "[12, unit] comes before [15, unit]")
-	expect_equal(turns.heap_pop()[0], 15, "equal numbers both come out")
-	expect_equal(turns.heap_pop()[0], 15, "equal numbers both come out")
+	turns.enqueue_by_priority([15, orc])
+	turns.enqueue_by_priority([12, goblin])
+	turns.enqueue_by_priority([15, goblin])
+	expect_equal(turns.dequeue_by_priority(), [12, goblin], "[12, unit] comes before [15, unit]")
+	expect_equal(turns.dequeue_by_priority()[0], 15, "equal numbers both come out")
+	expect_equal(turns.dequeue_by_priority()[0], 15, "equal numbers both come out")
 
 
 func _test_heap_custom() -> void:
@@ -75,12 +124,12 @@ func _test_heap_custom() -> void:
 	var heap: Array = []
 	var typed: Array[int] = []
 	for number: int in [3, 7, 5]:
-		heap.heap_push_custom(number, larger)
-		typed.heap_push_custom(number, larger)
-	expect_equal(heap.heap_pop_custom(larger), 7, "untyped: the largest first")
-	expect_equal(typed.heap_pop_custom(larger), 7, "typed: the largest first")
-	expect_equal(heap.heap_pop_custom(larger), 5, "untyped: then the next one")
-	expect_equal(typed.heap_pop_custom(larger), 5, "typed: then the next one")
+		heap.enqueue_by_priority_custom(number, larger)
+		typed.enqueue_by_priority_custom(number, larger)
+	expect_equal(heap.dequeue_by_priority_custom(larger), 7, "untyped: the largest first")
+	expect_equal(typed.dequeue_by_priority_custom(larger), 7, "typed: the largest first")
+	expect_equal(heap.dequeue_by_priority_custom(larger), 5, "untyped: then the next one")
+	expect_equal(typed.dequeue_by_priority_custom(larger), 5, "typed: then the next one")
 
 
 func _test_insert_sorted() -> void:
@@ -100,20 +149,30 @@ func _test_insert_sorted() -> void:
 func _test_sorted_array_is_heap() -> void:
 	var numbers: Array = [5, 1, 3]
 	numbers.sort()
-	numbers.heap_push(2)
-	expect_equal(numbers.heap_pop(), 1, "a sorted array works as a heap")
+	numbers.enqueue_by_priority(2)
+	expect_equal(numbers.dequeue_by_priority(), 1, "a sorted array works as a heap")
 
 
 func _test_empty() -> void:
 	var larger: Callable = func(a: int, b: int) -> bool: return a > b
 	var typed: Array[int] = []
 	expect_equal([].dequeue(), null, "untyped: dequeue on empty gives null")
-	expect_equal([].heap_pop(), null, "untyped: heap_pop on empty gives null")
-	expect_equal([].heap_pop_custom(larger), null, "untyped: heap_pop_custom on empty gives null")
-	expect_equal([].heap_peek(), null, "untyped: heap_peek on empty gives null")
+	expect_equal([].dequeue_by_priority(), null, "untyped: dequeue_by_priority on empty gives null")
+	expect_equal([].dequeue_by_priority_custom(larger), null, "untyped: dequeue_by_priority_custom on empty gives null")
+	expect_equal([].peek_by_priority(), null, "untyped: peek_by_priority on empty gives null")
+	expect_equal([].remove_front(), null, "untyped: remove_front on empty gives null")
+	expect_equal([].remove_back(), null, "untyped: remove_back on empty gives null")
+	expect_equal([].pop(), null, "untyped: pop on empty gives null")
+	expect_equal([].peek_front(), null, "untyped: peek_front on empty gives null")
+	expect_equal([].peek_back(), null, "untyped: peek_back on empty gives null")
 	expect_equal(typed.dequeue(), null, "typed: dequeue on empty gives null")
-	expect_equal(typed.heap_pop(), null, "typed: heap_pop on empty gives null")
-	expect_equal(typed.heap_peek(), null, "typed: heap_peek on empty gives null")
+	expect_equal(typed.remove_front(), null, "typed: remove_front on empty gives null")
+	expect_equal(typed.remove_back(), null, "typed: remove_back on empty gives null")
+	expect_equal(typed.pop(), null, "typed: pop on empty gives null")
+	expect_equal(typed.peek_front(), null, "typed: peek_front on empty gives null")
+	expect_equal(typed.peek_back(), null, "typed: peek_back on empty gives null")
+	expect_equal(typed.dequeue_by_priority(), null, "typed: dequeue_by_priority on empty gives null")
+	expect_equal(typed.peek_by_priority(), null, "typed: peek_by_priority on empty gives null")
 
 
 func _test_read_only() -> void:
@@ -121,14 +180,22 @@ func _test_read_only() -> void:
 	var array: Array = [1, 2, 3]
 	array.make_read_only()
 	_quietly(func() -> void: array.enqueue(4))
-	_quietly(func() -> void: array.heap_push(0))
-	_quietly(func() -> void: array.heap_push_custom(9, larger))
+	_quietly(func() -> void: array.add_back(4))
+	_quietly(func() -> void: array.add_front(0))
+	_quietly(func() -> void: array.push(4))
+	_quietly(func() -> void: array.enqueue_by_priority(0))
+	_quietly(func() -> void: array.enqueue_by_priority_custom(9, larger))
 	expect_equal(_quietly(func() -> Variant: return array.dequeue()), null, "read-only: dequeue gives null")
-	expect_equal(_quietly(func() -> Variant: return array.heap_pop()), null, "read-only: heap_pop gives null")
-	expect_equal(_quietly(func() -> Variant: return array.heap_pop_custom(larger)), null, "read-only: heap_pop_custom gives null")
+	expect_equal(_quietly(func() -> Variant: return array.remove_front()), null, "read-only: remove_front gives null")
+	expect_equal(_quietly(func() -> Variant: return array.remove_back()), null, "read-only: remove_back gives null")
+	expect_equal(_quietly(func() -> Variant: return array.pop()), null, "read-only: pop gives null")
+	expect_equal(_quietly(func() -> Variant: return array.dequeue_by_priority()), null, "read-only: dequeue_by_priority gives null")
+	expect_equal(_quietly(func() -> Variant: return array.dequeue_by_priority_custom(larger)), null, "read-only: dequeue_by_priority_custom gives null")
 	expect_equal(_quietly(func() -> int: return array.insert_sorted(2)), -1, "read-only: insert_sorted gives -1")
 	expect_equal(_quietly(func() -> int: return array.insert_sorted_custom(2, larger)), -1, "read-only: insert_sorted_custom gives -1")
-	expect_equal(array.heap_peek(), 1, "read-only: heap_peek works")
+	expect_equal(array.peek_by_priority(), 1, "read-only: peek_by_priority works")
+	expect_equal(array.peek_front(), 1, "read-only: peek_front works")
+	expect_equal(array.peek_back(), 3, "read-only: peek_back works")
 	expect_equal(array, [1, 2, 3], "read-only: the array stays as it is")
 
 
@@ -138,8 +205,11 @@ func _test_wrong_type() -> void:
 	# Without a static type, so that the check happens while the game runs.
 	var wrong: Variant = "Orc"
 	_quietly(func() -> void: numbers.enqueue(wrong))
-	_quietly(func() -> void: numbers.heap_push(wrong))
-	_quietly(func() -> void: numbers.heap_push_custom(wrong, larger))
+	_quietly(func() -> void: numbers.add_back(wrong))
+	_quietly(func() -> void: numbers.add_front(wrong))
+	_quietly(func() -> void: numbers.push(wrong))
+	_quietly(func() -> void: numbers.enqueue_by_priority(wrong))
+	_quietly(func() -> void: numbers.enqueue_by_priority_custom(wrong, larger))
 	expect_equal(_quietly(func() -> int: return numbers.insert_sorted(wrong)), -1, "wrong type: insert_sorted gives -1")
 	expect_equal(_quietly(func() -> int: return numbers.insert_sorted_custom(wrong, larger)), -1, "wrong type: insert_sorted_custom gives -1")
 	expect_equal(numbers, [1, 2, 3], "wrong type: the array stays as it is")
@@ -147,57 +217,57 @@ func _test_wrong_type() -> void:
 
 func _test_cannot_compare() -> void:
 	var units: Array[RefCounted] = []
-	units.heap_push(RefCounted.new())
+	units.enqueue_by_priority(RefCounted.new())
 	expect_equal(units.size(), 1, "the first unit is always added")
-	_quietly(func() -> void: units.heap_push(RefCounted.new()))
+	_quietly(func() -> void: units.enqueue_by_priority(RefCounted.new()))
 	expect_equal(units.size(), 1, "the second unit without a number is not added")
 	expect_equal(_quietly(func() -> int: return units.insert_sorted(RefCounted.new())), -1, "insert_sorted of a unit gives -1")
 	var others: Array = [RefCounted.new(), RefCounted.new(), RefCounted.new()]
 	var taken: int = 0
 	while not others.is_empty():
-		_quietly(func() -> Variant: return others.heap_pop())
+		_quietly(func() -> Variant: return others.dequeue_by_priority())
 		taken += 1
 	expect_equal(taken, 3, "a loop over units without a number ends")
 
 
 func _test_no_heap() -> void:
 	var numbers: Array = [5, 1, 3]
-	expect_equal(_quietly(func() -> Variant: return numbers.heap_pop()), 5, "no heap: heap_pop gives the first element")
-	expect_equal(numbers.size(), 2, "no heap: heap_pop removes it")
+	expect_equal(_quietly(func() -> Variant: return numbers.dequeue_by_priority()), 5, "no heap: dequeue_by_priority gives the first element")
+	expect_equal(numbers.size(), 2, "no heap: dequeue_by_priority removes it")
 
 
 func _test_wrong_function() -> void:
 	var no_bool: Callable = func(_a: int, _b: int) -> int: return 1
 	for function: Callable in [no_bool, Callable()]:
 		var array: Array = [1, 2, 3]
-		_quietly(func() -> void: array.heap_push_custom(0, function))
+		_quietly(func() -> void: array.enqueue_by_priority_custom(0, function))
 		expect_equal(_quietly(func() -> int: return array.insert_sorted_custom(0, function)), -1, "wrong function: insert_sorted_custom gives -1")
 		expect_equal(array, [1, 2, 3], "wrong function: nothing is added")
-		expect_equal(_quietly(func() -> Variant: return array.heap_pop_custom(function)), 1, "wrong function: heap_pop_custom gives the first element")
-		expect_equal(array.size(), 2, "wrong function: heap_pop_custom removes it")
+		expect_equal(_quietly(func() -> Variant: return array.dequeue_by_priority_custom(function)), 1, "wrong function: dequeue_by_priority_custom gives the first element")
+		expect_equal(array.size(), 2, "wrong function: dequeue_by_priority_custom removes it")
 
 	# With nothing to compare: a function that cannot be called is an error all the same.
 	for function: Callable in [Callable(), Callable(self, &"_missing_method")]:
 		var empty: Array = []
-		_quietly(func() -> void: empty.heap_push_custom(7, function))
-		expect_equal(empty, [], "no function, empty array: heap_push_custom adds nothing")
+		_quietly(func() -> void: empty.enqueue_by_priority_custom(7, function))
+		expect_equal(empty, [], "no function, empty array: enqueue_by_priority_custom adds nothing")
 		expect_equal(_quietly(func() -> int: return empty.insert_sorted_custom(7, function)), -1, "no function, empty array: insert_sorted_custom gives -1")
 		expect_equal(empty, [], "no function, empty array: insert_sorted_custom adds nothing")
 		var single: Array = [7]
-		expect_equal(_quietly(func() -> Variant: return single.heap_pop_custom(function)), 7, "no function, one element: heap_pop_custom gives it")
-		expect_equal(single, [], "no function, one element: heap_pop_custom removes it")
+		expect_equal(_quietly(func() -> Variant: return single.dequeue_by_priority_custom(function)), 7, "no function, one element: dequeue_by_priority_custom gives it")
+		expect_equal(single, [], "no function, one element: dequeue_by_priority_custom removes it")
 
 
 func _test_function_changes_array() -> void:
 	_locked = [1, 3]
 	_refused = 0
-	_locked.heap_push_custom(2, _smaller_and_push)
-	_expect_refused("heap_push_custom")
-	expect_equal(_locked, [1, 3, 2], "the function cannot add while heap_push_custom compares")
+	_locked.enqueue_by_priority_custom(2, _smaller_and_push)
+	_expect_refused("enqueue_by_priority_custom")
+	expect_equal(_locked, [1, 3, 2], "the function cannot add while enqueue_by_priority_custom compares")
 	_refused = 0
-	expect_equal(_locked.heap_pop_custom(_smaller_and_push), 1, "heap_pop_custom gives the smallest")
-	_expect_refused("heap_pop_custom")
-	expect_equal(_locked, [2, 3], "the function cannot add while heap_pop_custom compares")
+	expect_equal(_locked.dequeue_by_priority_custom(_smaller_and_push), 1, "dequeue_by_priority_custom gives the smallest")
+	_expect_refused("dequeue_by_priority_custom")
+	expect_equal(_locked, [2, 3], "the function cannot add while dequeue_by_priority_custom compares")
 	_refused = 0
 	expect_equal(_locked.insert_sorted_custom(4, _smaller_and_push), 2, "insert_sorted_custom gives the place")
 	_expect_refused("insert_sorted_custom")
@@ -207,13 +277,13 @@ func _test_function_changes_array() -> void:
 	var typed: Array[int] = [1, 3]
 	_locked = typed
 	_refused = 0
-	_locked.heap_push_custom(2, _smaller_and_push)
-	_expect_refused("typed: heap_push_custom")
-	expect_equal(_locked, [1, 3, 2], "typed: the function cannot add while heap_push_custom compares")
+	_locked.enqueue_by_priority_custom(2, _smaller_and_push)
+	_expect_refused("typed: enqueue_by_priority_custom")
+	expect_equal(_locked, [1, 3, 2], "typed: the function cannot add while enqueue_by_priority_custom compares")
 	_refused = 0
-	expect_equal(_locked.heap_pop_custom(_smaller_and_push), 1, "typed: heap_pop_custom gives the smallest")
-	_expect_refused("typed: heap_pop_custom")
-	expect_equal(_locked, [2, 3], "typed: the function cannot add while heap_pop_custom compares")
+	expect_equal(_locked.dequeue_by_priority_custom(_smaller_and_push), 1, "typed: dequeue_by_priority_custom gives the smallest")
+	_expect_refused("typed: dequeue_by_priority_custom")
+	expect_equal(_locked, [2, 3], "typed: the function cannot add while dequeue_by_priority_custom compares")
 	_refused = 0
 	expect_equal(_locked.insert_sorted_custom(4, _smaller_and_push), 2, "typed: insert_sorted_custom gives the place")
 	_expect_refused("typed: insert_sorted_custom")
@@ -223,9 +293,9 @@ func _test_function_changes_array() -> void:
 
 func _test_function_locks_array() -> void:
 	_locked = [1, 3]
-	_locked.heap_push_custom(2, _smaller_and_lock)
-	expect_equal(_locked, [1, 3, 2], "the function cannot lock while heap_push_custom compares")
-	expect_equal(_locked.heap_pop_custom(_smaller_and_lock), 1, "heap_pop_custom gives the smallest although the function tries to lock")
+	_locked.enqueue_by_priority_custom(2, _smaller_and_lock)
+	expect_equal(_locked, [1, 3, 2], "the function cannot lock while enqueue_by_priority_custom compares")
+	expect_equal(_locked.dequeue_by_priority_custom(_smaller_and_lock), 1, "dequeue_by_priority_custom gives the smallest although the function tries to lock")
 	expect_equal(_locked.insert_sorted_custom(4, _smaller_and_lock), 2, "insert_sorted_custom gives the place although the function tries to lock")
 	expect(not _locked.is_read_only(), "the array is not locked afterwards")
 

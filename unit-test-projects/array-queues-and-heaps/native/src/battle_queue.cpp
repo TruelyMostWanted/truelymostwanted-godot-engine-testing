@@ -23,15 +23,15 @@ String BattleQueue::let_one_in() {
 
 // The time is int64_t for every entry: arrays compare their first element, and whole and decimal numbers mixed there sort wrongly.
 void BattleQueue::add_unit(Object *p_unit, int64_t p_time) {
-	turns.heap_push(Array::make(p_time, p_unit));
+	turns.enqueue_by_priority(Array::make(p_time, p_unit));
 }
 
 void BattleQueue::next_turn() {
 	if (turns.is_empty()) {
 		return; // The battle is over.
 	}
-	// Holds the reference of the unit until it is back in the heap.
-	const Array turn = turns.heap_pop(); // The smallest time.
+	// Holds the reference of the unit until it is back in the priority queue.
+	const Array turn = turns.dequeue_by_priority(); // The smallest time.
 	Object *unit = turn[1].get_validated_object();
 	if (unit == nullptr) {
 		return; // The unit was freed.
@@ -39,5 +39,5 @@ void BattleQueue::next_turn() {
 	unit->call("attack");
 	const int64_t time = turn[0];
 	const int64_t delay = unit->get("delay");
-	turns.heap_push(Array::make(time + delay, unit)); // Back with a later time.
+	turns.enqueue_by_priority(Array::make(time + delay, unit)); // Back with a later time.
 }

@@ -100,7 +100,7 @@ public partial class Example : Control
 
     private void NextTurn()
     {
-        Godot.Collections.Array turn = _turns.HeapPop();  // the smallest time
+        Godot.Collections.Array turn = _turns.DequeueByPriority();  // the smallest time
         int time = turn[0].AsInt32();
         var unit = turn[2].As<Unit>();
         unit.Attack();
@@ -122,14 +122,14 @@ public partial class Example : Control
     private void AddUnitInOrder(Unit unit, int time)
     {
         _counter++;
-        _turns.HeapPush(value: new Godot.Collections.Array { time, _counter, unit });
+        _turns.EnqueueByPriority(value: new Godot.Collections.Array { time, _counter, unit });
     }
 
     // 3. Show the whole turn order
     private void ShowTurns()
     {
         Clear(row: _turnsRow);
-        _turns.Sort();  // It stays a heap.
+        _turns.Sort();  // It stays a priority queue.
         for (int i = 0; i < _turns.Count; i++)
         {
             VBoxContainer entry = AddUnitEntry(row: _turnsRow, unit: _turns[i][2].As<Unit>(), width: 78, isNext: i == 0);

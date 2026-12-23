@@ -1,6 +1,6 @@
 # native: BattleQueue (GDExtension)
 
-The waiting line and the turn order of the guide array-queues-and-heaps in C++: `BattleQueue`, a `RefCounted` registered by a small GDExtension. It uses `enqueue()`, `dequeue()`, `heap_push()` and `heap_pop()` of `Array` through [godot-cpp](https://github.com/godotengine/godot-cpp).
+The waiting line and the turn order of the guide array-queues-and-heaps in C++: `BattleQueue`, a `RefCounted` registered by a small GDExtension. It uses `enqueue()`, `dequeue()`, `enqueue_by_priority()` and `dequeue_by_priority()` of `Array` through [godot-cpp](https://github.com/godotengine/godot-cpp).
 
 | Method | What it does |
 |---|---|

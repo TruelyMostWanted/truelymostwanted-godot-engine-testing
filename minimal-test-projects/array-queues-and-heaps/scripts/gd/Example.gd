@@ -72,7 +72,7 @@ func let_one_in(time: int) -> void:
 
 
 func next_turn() -> void:
-	var turn: Array = turns.heap_pop() # the smallest time
+	var turn: Array = turns.dequeue_by_priority() # the smallest time
 	var unit: Unit = turn[2]
 	unit.attack()
 	print("%s at %d" % [unit.name, turn[0]])
@@ -88,13 +88,13 @@ func next_turn() -> void:
 # 4. Two units at the same time: the counter keeps the order in which they came.
 func add_unit_in_order(unit: Unit, time: int) -> void:
 	counter += 1
-	turns.heap_push([time, counter, unit])
+	turns.enqueue_by_priority([time, counter, unit])
 
 
 # 3. Show the whole turn order
 func show_turns() -> void:
 	clear(turns_row)
-	turns.sort() # It stays a heap.
+	turns.sort() # It stays a priority queue.
 	for i in turns.size():
 		var entry := add_unit_entry(turns_row, turns[i][2], 78, i == 0)
 		add_label(entry, "at %d" % turns[i][0], 23, HORIZONTAL_ALIGNMENT_CENTER).modulate.a = 0.5

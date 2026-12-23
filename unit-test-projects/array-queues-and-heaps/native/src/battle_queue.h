@@ -10,7 +10,7 @@ class BattleQueue : public RefCounted {
 	GDCLASS(BattleQueue, RefCounted)
 
 	TypedArray<String> gate; // Waiting line, the first one is at index 0.
-	TypedArray<Array> turns; // Heap of [time, unit].
+	TypedArray<Array> turns; // Priority queue of [time, unit].
 
 protected:
 	static void _bind_methods();

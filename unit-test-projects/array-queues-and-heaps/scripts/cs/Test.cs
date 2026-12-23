@@ -6,7 +6,7 @@ using TruelyInteractive.Checks;
 namespace TruelyInteractive.ArrayQueuesAndHeaps;
 
 /// <summary>
-/// Full API test of the queue, heap and sorted insert methods of Array and Array&lt;T&gt;. Same tests as
+/// Full API test of the queue, stack, priority and sorted insert methods of Array and Array&lt;T&gt;. Same tests as
 /// scripts/gd/Test.gd. A read-only array throws here, and an empty Array&lt;T&gt; gives the default of T.
 /// </summary>
 public partial class Test : FeatureTest
@@ -18,6 +18,9 @@ public partial class Test : FeatureTest
     protected override Task RunTests()
     {
         TestQueue();
+        TestBothEnds();
+        TestPeek();
+        TestStack();
         TestHeap();
         TestHeapWithNumberInFront();
         TestHeapCustom();
@@ -51,28 +54,77 @@ public partial class Test : FeatureTest
         ExpectEqual(typed.Count, 1, "typed: Dequeue removes it");
     }
 
+    private void TestBothEnds()
+    {
+        var line = new Array { 2 };
+        line.AddBack(value: 3);
+        line.Push(value: 4);
+        line.Enqueue(value: 5);
+        line.AddFront(value: 1);
+        Expect(line.RecursiveEqual(new Array { 1, 2, 3, 4, 5 }), "untyped: AddBack, Push and Enqueue add at the end, AddFront at the front");
+        ExpectEqual(line.RemoveFront().AsInt32(), 1, "untyped: RemoveFront gives the first one");
+        ExpectEqual(line.Dequeue().AsInt32(), 2, "untyped: Dequeue gives the first one as well");
+        ExpectEqual(line.RemoveBack().AsInt32(), 5, "untyped: RemoveBack gives the last one");
+        ExpectEqual(line.Pop().AsInt32(), 4, "untyped: Pop gives the last one as well");
+        Expect(line.RecursiveEqual(new Array { 3 }), "untyped: both ends are taken away");
+
+        var typed = new Array<int> { 2 };
+        typed.AddBack(value: 3);
+        typed.Push(value: 4);
+        typed.Enqueue(value: 5);
+        typed.AddFront(value: 1);
+        Expect(typed.RecursiveEqual(new Array<int> { 1, 2, 3, 4, 5 }), "typed: AddBack, Push and Enqueue add at the end, AddFront at the front");
+        ExpectEqual(typed.RemoveFront(), 1, "typed: RemoveFront gives the first one");
+        ExpectEqual(typed.Dequeue(), 2, "typed: Dequeue gives the first one as well");
+        ExpectEqual(typed.RemoveBack(), 5, "typed: RemoveBack gives the last one");
+        ExpectEqual(typed.Pop(), 4, "typed: Pop gives the last one as well");
+        Expect(typed.RecursiveEqual(new Array<int> { 3 }), "typed: both ends are taken away");
+    }
+
+    private void TestPeek()
+    {
+        var line = new Array { 1, 2, 3 };
+        var typed = new Array<int> { 1, 2, 3 };
+        ExpectEqual(line.PeekFront().AsInt32(), 1, "untyped: PeekFront gives the first one");
+        ExpectEqual(line.PeekBack().AsInt32(), 3, "untyped: PeekBack gives the last one");
+        ExpectEqual(typed.PeekFront(), 1, "typed: PeekFront gives the first one");
+        ExpectEqual(typed.PeekBack(), 3, "typed: PeekBack gives the last one");
+        Expect(line.RecursiveEqual(new Array { 1, 2, 3 }), "untyped: PeekFront and PeekBack remove nothing");
+        Expect(typed.RecursiveEqual(new Array<int> { 1, 2, 3 }), "typed: PeekFront and PeekBack remove nothing");
+    }
+
+    // The stack of the wiki guide, section "Other names for both ends".
+    private void TestStack()
+    {
+        var undo = new Array<string>();
+        undo.Push(value: "walk");
+        undo.Push(value: "attack");
+        ExpectEqual(undo.Pop(), "attack", "stack: the last one in is the first one out");
+        ExpectEqual(undo.PeekBack(), "walk", "stack: PeekBack shows the next one");
+    }
+
     private void TestHeap()
     {
         var heap = new Array();
         var typed = new Array<int>();
         foreach (int number in new[] { 5, 1, 4, 1, 3 })
         {
-            heap.HeapPush(value: number);
-            typed.HeapPush(value: number);
+            heap.EnqueueByPriority(value: number);
+            typed.EnqueueByPriority(value: number);
         }
-        ExpectEqual(heap.HeapPeek().AsInt32(), 1, "untyped: HeapPeek gives the smallest");
-        ExpectEqual(typed.HeapPeek(), 1, "typed: HeapPeek gives the smallest");
-        ExpectEqual(heap.Count, 5, "HeapPeek removes nothing");
+        ExpectEqual(heap.PeekByPriority().AsInt32(), 1, "untyped: PeekByPriority gives the smallest");
+        ExpectEqual(typed.PeekByPriority(), 1, "typed: PeekByPriority gives the smallest");
+        ExpectEqual(heap.Count, 5, "PeekByPriority removes nothing");
         var fromHeap = new Array<int>();
         var fromTyped = new Array<int>();
         while (heap.Count > 0)
         {
-            fromHeap.Add(heap.HeapPop().AsInt32());
-            fromTyped.Add(typed.HeapPop());
+            fromHeap.Add(heap.DequeueByPriority().AsInt32());
+            fromTyped.Add(typed.DequeueByPriority());
         }
         var sorted = new Array<int> { 1, 1, 3, 4, 5 };
-        Expect(fromHeap.RecursiveEqual(sorted), "untyped: HeapPop gives the smallest first");
-        Expect(fromTyped.RecursiveEqual(sorted), "typed: HeapPop gives the smallest first");
+        Expect(fromHeap.RecursiveEqual(sorted), "untyped: DequeueByPriority gives the smallest first");
+        Expect(fromTyped.RecursiveEqual(sorted), "typed: DequeueByPriority gives the smallest first");
     }
 
     private void TestHeapWithNumberInFront()
@@ -80,12 +132,12 @@ public partial class Test : FeatureTest
         var orc = new RefCounted();
         var goblin = new RefCounted();
         var turns = new Array<Array>();
-        turns.HeapPush(value: new Array { 15, orc });
-        turns.HeapPush(value: new Array { 12, goblin });
-        turns.HeapPush(value: new Array { 15, goblin });
-        Expect(turns.HeapPop().RecursiveEqual(new Array { 12, goblin }), "[12, unit] comes before [15, unit]");
-        ExpectEqual(turns.HeapPop()[0].AsInt32(), 15, "equal numbers both come out");
-        ExpectEqual(turns.HeapPop()[0].AsInt32(), 15, "equal numbers both come out");
+        turns.EnqueueByPriority(value: new Array { 15, orc });
+        turns.EnqueueByPriority(value: new Array { 12, goblin });
+        turns.EnqueueByPriority(value: new Array { 15, goblin });
+        Expect(turns.DequeueByPriority().RecursiveEqual(new Array { 12, goblin }), "[12, unit] comes before [15, unit]");
+        ExpectEqual(turns.DequeueByPriority()[0].AsInt32(), 15, "equal numbers both come out");
+        ExpectEqual(turns.DequeueByPriority()[0].AsInt32(), 15, "equal numbers both come out");
     }
 
     private void TestHeapCustom()
@@ -95,13 +147,13 @@ public partial class Test : FeatureTest
         var typed = new Array<int>();
         foreach (int number in new[] { 3, 7, 5 })
         {
-            heap.HeapPushCustom(value: number, func: larger);
-            typed.HeapPushCustom(value: number, func: larger);
+            heap.EnqueueByPriorityCustom(value: number, func: larger);
+            typed.EnqueueByPriorityCustom(value: number, func: larger);
         }
-        ExpectEqual(heap.HeapPopCustom(func: larger).AsInt32(), 7, "untyped: the largest first");
-        ExpectEqual(typed.HeapPopCustom(func: larger), 7, "typed: the largest first");
-        ExpectEqual(heap.HeapPopCustom(func: larger).AsInt32(), 5, "untyped: then the next one");
-        ExpectEqual(typed.HeapPopCustom(func: larger), 5, "typed: then the next one");
+        ExpectEqual(heap.DequeueByPriorityCustom(func: larger).AsInt32(), 7, "untyped: the largest first");
+        ExpectEqual(typed.DequeueByPriorityCustom(func: larger), 7, "typed: the largest first");
+        ExpectEqual(heap.DequeueByPriorityCustom(func: larger).AsInt32(), 5, "untyped: then the next one");
+        ExpectEqual(typed.DequeueByPriorityCustom(func: larger), 5, "typed: then the next one");
     }
 
     private void TestInsertSorted()
@@ -123,8 +175,8 @@ public partial class Test : FeatureTest
     {
         var numbers = new Array<int> { 5, 1, 3 };
         numbers.Sort();
-        numbers.HeapPush(value: 2);
-        ExpectEqual(numbers.HeapPop(), 1, "a sorted array works as a heap");
+        numbers.EnqueueByPriority(value: 2);
+        ExpectEqual(numbers.DequeueByPriority(), 1, "a sorted array works as a heap");
     }
 
     private void TestEmpty()
@@ -132,24 +184,39 @@ public partial class Test : FeatureTest
         var larger = Callable.From(func: (int a, int b) => a > b);
         var untyped = new Array();
         ExpectNull(untyped.Dequeue(), "untyped: Dequeue on empty gives null");
-        ExpectNull(untyped.HeapPop(), "untyped: HeapPop on empty gives null");
-        ExpectNull(untyped.HeapPopCustom(func: larger), "untyped: HeapPopCustom on empty gives null");
-        ExpectNull(untyped.HeapPeek(), "untyped: HeapPeek on empty gives null");
+        ExpectNull(untyped.DequeueByPriority(), "untyped: DequeueByPriority on empty gives null");
+        ExpectNull(untyped.DequeueByPriorityCustom(func: larger), "untyped: DequeueByPriorityCustom on empty gives null");
+        ExpectNull(untyped.PeekByPriority(), "untyped: PeekByPriority on empty gives null");
+        ExpectNull(untyped.RemoveFront(), "untyped: RemoveFront on empty gives null");
+        ExpectNull(untyped.RemoveBack(), "untyped: RemoveBack on empty gives null");
+        ExpectNull(untyped.Pop(), "untyped: Pop on empty gives null");
+        ExpectNull(untyped.PeekFront(), "untyped: PeekFront on empty gives null");
+        ExpectNull(untyped.PeekBack(), "untyped: PeekBack on empty gives null");
 
         var numbers = new Array<int>();
         ExpectEqual(numbers.Dequeue(), 0, "Array<int>: Dequeue on empty gives 0");
-        ExpectEqual(numbers.HeapPop(), 0, "Array<int>: HeapPop on empty gives 0");
-        ExpectEqual(numbers.HeapPopCustom(func: larger), 0, "Array<int>: HeapPopCustom on empty gives 0");
-        ExpectEqual(numbers.HeapPeek(), 0, "Array<int>: HeapPeek on empty gives 0");
+        ExpectEqual(numbers.RemoveFront(), 0, "Array<int>: RemoveFront on empty gives 0");
+        ExpectEqual(numbers.RemoveBack(), 0, "Array<int>: RemoveBack on empty gives 0");
+        ExpectEqual(numbers.Pop(), 0, "Array<int>: Pop on empty gives 0");
+        ExpectEqual(numbers.PeekFront(), 0, "Array<int>: PeekFront on empty gives 0");
+        ExpectEqual(numbers.PeekBack(), 0, "Array<int>: PeekBack on empty gives 0");
+        ExpectEqual(numbers.DequeueByPriority(), 0, "Array<int>: DequeueByPriority on empty gives 0");
+        ExpectEqual(numbers.DequeueByPriorityCustom(func: larger), 0, "Array<int>: DequeueByPriorityCustom on empty gives 0");
+        ExpectEqual(numbers.PeekByPriority(), 0, "Array<int>: PeekByPriority on empty gives 0");
 
         var names = new Array<string>();
         Expect(names.Dequeue() == null, "Array<string>: Dequeue on empty gives null");
-        Expect(names.HeapPop() == null, "Array<string>: HeapPop on empty gives null");
-        Expect(names.HeapPopCustom(func: larger) == null, "Array<string>: HeapPopCustom on empty gives null");
-        Expect(names.HeapPeek() == null, "Array<string>: HeapPeek on empty gives null");
+        Expect(names.RemoveFront() == null, "Array<string>: RemoveFront on empty gives null");
+        Expect(names.RemoveBack() == null, "Array<string>: RemoveBack on empty gives null");
+        Expect(names.Pop() == null, "Array<string>: Pop on empty gives null");
+        Expect(names.PeekFront() == null, "Array<string>: PeekFront on empty gives null");
+        Expect(names.PeekBack() == null, "Array<string>: PeekBack on empty gives null");
+        Expect(names.DequeueByPriority() == null, "Array<string>: DequeueByPriority on empty gives null");
+        Expect(names.DequeueByPriorityCustom(func: larger) == null, "Array<string>: DequeueByPriorityCustom on empty gives null");
+        Expect(names.PeekByPriority() == null, "Array<string>: PeekByPriority on empty gives null");
 
         var turns = new Array<Array>();
-        Expect(turns.HeapPop() == null, "Array<Array>: HeapPop on empty gives null");
+        Expect(turns.DequeueByPriority() == null, "Array<Array>: DequeueByPriority on empty gives null");
     }
 
     private void TestReadOnly()
@@ -159,33 +226,52 @@ public partial class Test : FeatureTest
         array.MakeReadOnly();
         ExpectReadOnly(() => array.Enqueue(value: 4), "untyped, read-only: Enqueue throws");
         ExpectReadOnly(() => array.Dequeue(), "untyped, read-only: Dequeue throws");
-        ExpectReadOnly(() => array.HeapPush(value: 0), "untyped, read-only: HeapPush throws");
-        ExpectReadOnly(() => array.HeapPushCustom(value: 9, func: larger), "untyped, read-only: HeapPushCustom throws");
-        ExpectReadOnly(() => array.HeapPop(), "untyped, read-only: HeapPop throws");
-        ExpectReadOnly(() => array.HeapPopCustom(func: larger), "untyped, read-only: HeapPopCustom throws");
+        ExpectReadOnly(() => array.AddBack(value: 4), "untyped, read-only: AddBack throws");
+        ExpectReadOnly(() => array.AddFront(value: 0), "untyped, read-only: AddFront throws");
+        ExpectReadOnly(() => array.Push(value: 4), "untyped, read-only: Push throws");
+        ExpectReadOnly(() => array.RemoveFront(), "untyped, read-only: RemoveFront throws");
+        ExpectReadOnly(() => array.RemoveBack(), "untyped, read-only: RemoveBack throws");
+        ExpectReadOnly(() => array.Pop(), "untyped, read-only: Pop throws");
+        ExpectReadOnly(() => array.EnqueueByPriority(value: 0), "untyped, read-only: EnqueueByPriority throws");
+        ExpectReadOnly(() => array.EnqueueByPriorityCustom(value: 9, func: larger), "untyped, read-only: EnqueueByPriorityCustom throws");
+        ExpectReadOnly(() => array.DequeueByPriority(), "untyped, read-only: DequeueByPriority throws");
+        ExpectReadOnly(() => array.DequeueByPriorityCustom(func: larger), "untyped, read-only: DequeueByPriorityCustom throws");
         ExpectReadOnly(() => array.InsertSorted(value: 2), "untyped, read-only: InsertSorted throws");
         ExpectReadOnly(() => array.InsertSortedCustom(value: 2, func: larger), "untyped, read-only: InsertSortedCustom throws");
-        ExpectEqual(array.HeapPeek().AsInt32(), 1, "untyped, read-only: HeapPeek works");
+        ExpectEqual(array.PeekByPriority().AsInt32(), 1, "untyped, read-only: PeekByPriority works");
+        ExpectEqual(array.PeekFront().AsInt32(), 1, "untyped, read-only: PeekFront works");
+        ExpectEqual(array.PeekBack().AsInt32(), 3, "untyped, read-only: PeekBack works");
         Expect(array.RecursiveEqual(new Array { 1, 2, 3 }), "untyped, read-only: the array stays as it is");
 
         var typed = new Array<int> { 1, 2, 3 };
         typed.MakeReadOnly();
         ExpectReadOnly(() => typed.Enqueue(value: 4), "typed, read-only: Enqueue throws");
         ExpectReadOnly(() => typed.Dequeue(), "typed, read-only: Dequeue throws");
-        ExpectReadOnly(() => typed.HeapPush(value: 0), "typed, read-only: HeapPush throws");
-        ExpectReadOnly(() => typed.HeapPushCustom(value: 9, func: larger), "typed, read-only: HeapPushCustom throws");
-        ExpectReadOnly(() => typed.HeapPop(), "typed, read-only: HeapPop throws");
-        ExpectReadOnly(() => typed.HeapPopCustom(func: larger), "typed, read-only: HeapPopCustom throws");
+        ExpectReadOnly(() => typed.AddBack(value: 4), "typed, read-only: AddBack throws");
+        ExpectReadOnly(() => typed.AddFront(value: 0), "typed, read-only: AddFront throws");
+        ExpectReadOnly(() => typed.Push(value: 4), "typed, read-only: Push throws");
+        ExpectReadOnly(() => typed.RemoveFront(), "typed, read-only: RemoveFront throws");
+        ExpectReadOnly(() => typed.RemoveBack(), "typed, read-only: RemoveBack throws");
+        ExpectReadOnly(() => typed.Pop(), "typed, read-only: Pop throws");
+        ExpectReadOnly(() => typed.EnqueueByPriority(value: 0), "typed, read-only: EnqueueByPriority throws");
+        ExpectReadOnly(() => typed.EnqueueByPriorityCustom(value: 9, func: larger), "typed, read-only: EnqueueByPriorityCustom throws");
+        ExpectReadOnly(() => typed.DequeueByPriority(), "typed, read-only: DequeueByPriority throws");
+        ExpectReadOnly(() => typed.DequeueByPriorityCustom(func: larger), "typed, read-only: DequeueByPriorityCustom throws");
         ExpectReadOnly(() => typed.InsertSorted(value: 2), "typed, read-only: InsertSorted throws");
         ExpectReadOnly(() => typed.InsertSortedCustom(value: 2, func: larger), "typed, read-only: InsertSortedCustom throws");
-        ExpectEqual(typed.HeapPeek(), 1, "typed, read-only: HeapPeek works");
+        ExpectEqual(typed.PeekByPriority(), 1, "typed, read-only: PeekByPriority works");
+        ExpectEqual(typed.PeekFront(), 1, "typed, read-only: PeekFront works");
+        ExpectEqual(typed.PeekBack(), 3, "typed, read-only: PeekBack works");
         Expect(typed.RecursiveEqual(new Array<int> { 1, 2, 3 }), "typed, read-only: the array stays as it is");
 
         var empty = new Array<int>();
         empty.MakeReadOnly();
         ExpectReadOnly(() => empty.Dequeue(), "typed, read-only and empty: Dequeue throws");
-        ExpectReadOnly(() => empty.HeapPop(), "typed, read-only and empty: HeapPop throws");
-        ExpectReadOnly(() => empty.HeapPopCustom(func: larger), "typed, read-only and empty: HeapPopCustom throws");
+        ExpectReadOnly(() => empty.RemoveFront(), "typed, read-only and empty: RemoveFront throws");
+        ExpectReadOnly(() => empty.RemoveBack(), "typed, read-only and empty: RemoveBack throws");
+        ExpectReadOnly(() => empty.Pop(), "typed, read-only and empty: Pop throws");
+        ExpectReadOnly(() => empty.DequeueByPriority(), "typed, read-only and empty: DequeueByPriority throws");
+        ExpectReadOnly(() => empty.DequeueByPriorityCustom(func: larger), "typed, read-only and empty: DequeueByPriorityCustom throws");
     }
 
     private void TestWrongType()
@@ -195,8 +281,11 @@ public partial class Test : FeatureTest
         // The same array without its type in C#, so that the check happens while the game runs.
         var wrong = (Array)numbers;
         Quietly(() => wrong.Enqueue(value: "Orc"));
-        Quietly(() => wrong.HeapPush(value: "Orc"));
-        Quietly(() => wrong.HeapPushCustom(value: "Orc", func: larger));
+        Quietly(() => wrong.AddBack(value: "Orc"));
+        Quietly(() => wrong.AddFront(value: "Orc"));
+        Quietly(() => wrong.Push(value: "Orc"));
+        Quietly(() => wrong.EnqueueByPriority(value: "Orc"));
+        Quietly(() => wrong.EnqueueByPriorityCustom(value: "Orc", func: larger));
         ExpectEqual(Quietly(() => wrong.InsertSorted(value: "Orc")), -1, "wrong type: InsertSorted gives -1");
         ExpectEqual(Quietly(() => wrong.InsertSortedCustom(value: "Orc", func: larger)), -1, "wrong type: InsertSortedCustom gives -1");
         Expect(numbers.RecursiveEqual(new Array<int> { 1, 2, 3 }), "wrong type: the array stays as it is");
@@ -205,16 +294,16 @@ public partial class Test : FeatureTest
     private void TestCannotCompare()
     {
         var units = new Array<RefCounted>();
-        units.HeapPush(value: new RefCounted());
+        units.EnqueueByPriority(value: new RefCounted());
         ExpectEqual(units.Count, 1, "the first unit is always added");
-        Quietly(() => units.HeapPush(value: new RefCounted()));
+        Quietly(() => units.EnqueueByPriority(value: new RefCounted()));
         ExpectEqual(units.Count, 1, "the second unit without a number is not added");
         ExpectEqual(Quietly(() => units.InsertSorted(value: new RefCounted())), -1, "InsertSorted of a unit gives -1");
         var others = new Array { new RefCounted(), new RefCounted(), new RefCounted() };
         int taken = 0;
         while (others.Count > 0 && taken < 4)
         {
-            Quietly(() => others.HeapPop());
+            Quietly(() => others.DequeueByPriority());
             taken++;
         }
         ExpectEqual(taken, 3, "a loop over units without a number ends");
@@ -223,8 +312,8 @@ public partial class Test : FeatureTest
     private void TestNoHeap()
     {
         var numbers = new Array { 5, 1, 3 };
-        ExpectEqual(Quietly(() => numbers.HeapPop()).AsInt32(), 5, "no heap: HeapPop gives the first element");
-        ExpectEqual(numbers.Count, 2, "no heap: HeapPop removes it");
+        ExpectEqual(Quietly(() => numbers.DequeueByPriority()).AsInt32(), 5, "no heap: DequeueByPriority gives the first element");
+        ExpectEqual(numbers.Count, 2, "no heap: DequeueByPriority removes it");
     }
 
     private void TestWrongFunction()
@@ -233,33 +322,33 @@ public partial class Test : FeatureTest
         foreach (Callable function in new[] { noBool, default(Callable) })
         {
             var array = new Array { 1, 2, 3 };
-            Quietly(() => array.HeapPushCustom(value: 0, func: function));
+            Quietly(() => array.EnqueueByPriorityCustom(value: 0, func: function));
             ExpectEqual(Quietly(() => array.InsertSortedCustom(value: 0, func: function)), -1, "wrong function: InsertSortedCustom gives -1");
             Expect(array.RecursiveEqual(new Array { 1, 2, 3 }), "wrong function: nothing is added");
-            ExpectEqual(Quietly(() => array.HeapPopCustom(func: function)).AsInt32(), 1, "wrong function: HeapPopCustom gives the first element");
-            ExpectEqual(array.Count, 2, "wrong function: HeapPopCustom removes it");
+            ExpectEqual(Quietly(() => array.DequeueByPriorityCustom(func: function)).AsInt32(), 1, "wrong function: DequeueByPriorityCustom gives the first element");
+            ExpectEqual(array.Count, 2, "wrong function: DequeueByPriorityCustom removes it");
 
             var typed = new Array<int> { 1, 2, 3 };
-            Quietly(() => typed.HeapPushCustom(value: 0, func: function));
+            Quietly(() => typed.EnqueueByPriorityCustom(value: 0, func: function));
             ExpectEqual(Quietly(() => typed.InsertSortedCustom(value: 0, func: function)), -1, "typed, wrong function: InsertSortedCustom gives -1");
             Expect(typed.RecursiveEqual(new Array<int> { 1, 2, 3 }), "typed, wrong function: nothing is added");
-            ExpectEqual(Quietly(() => typed.HeapPopCustom(func: function)), 1, "typed, wrong function: HeapPopCustom gives the first element");
-            ExpectEqual(typed.Count, 2, "typed, wrong function: HeapPopCustom removes it");
+            ExpectEqual(Quietly(() => typed.DequeueByPriorityCustom(func: function)), 1, "typed, wrong function: DequeueByPriorityCustom gives the first element");
+            ExpectEqual(typed.Count, 2, "typed, wrong function: DequeueByPriorityCustom removes it");
         }
 
         // With nothing to compare: a function that cannot be called is an error all the same.
         foreach (Callable function in new[] { default(Callable), new Callable(this, "MissingMethod") })
         {
             var empty = new Array();
-            Quietly(() => empty.HeapPushCustom(value: 7, func: function));
-            ExpectEqual(empty.Count, 0, "no function, empty array: HeapPushCustom adds nothing");
+            Quietly(() => empty.EnqueueByPriorityCustom(value: 7, func: function));
+            ExpectEqual(empty.Count, 0, "no function, empty array: EnqueueByPriorityCustom adds nothing");
             ExpectEqual(Quietly(() => empty.InsertSortedCustom(value: 7, func: function)), -1, "no function, empty array: InsertSortedCustom gives -1");
             ExpectEqual(empty.Count, 0, "no function, empty array: InsertSortedCustom adds nothing");
             var single = new Array<int> { 7 };
-            ExpectEqual(Quietly(() => single.HeapPopCustom(func: function)), 7, "no function, one element: HeapPopCustom gives it");
-            ExpectEqual(single.Count, 0, "no function, one element: HeapPopCustom removes it");
-            ExpectEqual(Quietly(() => single.HeapPopCustom(func: function)), 0, "no function, typed empty array: HeapPopCustom gives the default");
-            ExpectEqual(single.Count, 0, "no function, typed empty array: HeapPopCustom leaves it empty");
+            ExpectEqual(Quietly(() => single.DequeueByPriorityCustom(func: function)), 7, "no function, one element: DequeueByPriorityCustom gives it");
+            ExpectEqual(single.Count, 0, "no function, one element: DequeueByPriorityCustom removes it");
+            ExpectEqual(Quietly(() => single.DequeueByPriorityCustom(func: function)), 0, "no function, typed empty array: DequeueByPriorityCustom gives the default");
+            ExpectEqual(single.Count, 0, "no function, typed empty array: DequeueByPriorityCustom leaves it empty");
         }
     }
 
@@ -269,12 +358,12 @@ public partial class Test : FeatureTest
     {
         var smaller = new Callable(GetScript().As<Script>(), nameof(Smaller));
         var array = new Array();
-        array.HeapPushCustom(value: 3, func: smaller);
-        ExpectEqual(array.Count, 1, "static function of a script, empty array: HeapPushCustom adds the value");
-        array.HeapPushCustom(value: 1, func: smaller);
-        array.HeapPushCustom(value: 2, func: smaller);
-        Expect(array.RecursiveEqual(new Array { 1, 3, 2 }), "static function of a script: HeapPushCustom keeps the smallest in front");
-        ExpectEqual(array.HeapPopCustom(func: smaller).AsInt32(), 1, "static function of a script: HeapPopCustom gives the smallest");
+        array.EnqueueByPriorityCustom(value: 3, func: smaller);
+        ExpectEqual(array.Count, 1, "static function of a script, empty array: EnqueueByPriorityCustom adds the value");
+        array.EnqueueByPriorityCustom(value: 1, func: smaller);
+        array.EnqueueByPriorityCustom(value: 2, func: smaller);
+        Expect(array.RecursiveEqual(new Array { 1, 3, 2 }), "static function of a script: EnqueueByPriorityCustom keeps the smallest in front");
+        ExpectEqual(array.DequeueByPriorityCustom(func: smaller).AsInt32(), 1, "static function of a script: DequeueByPriorityCustom gives the smallest");
         ExpectEqual(array.InsertSortedCustom(value: 4, func: smaller), 2, "static function of a script: InsertSortedCustom gives the place");
         Expect(array.RecursiveEqual(new Array { 2, 3, 4 }), "static function of a script: InsertSortedCustom adds the value");
     }
@@ -288,13 +377,13 @@ public partial class Test : FeatureTest
         _locked = new Array { 1, 3 };
         _lockedTyped = new Array<int>();
         _refused = 0;
-        _locked.HeapPushCustom(value: 2, func: smallerAndPush);
-        ExpectRefused("HeapPushCustom");
-        Expect(_locked.RecursiveEqual(new Array { 1, 3, 2 }), "the function cannot add while HeapPushCustom compares");
+        _locked.EnqueueByPriorityCustom(value: 2, func: smallerAndPush);
+        ExpectRefused("EnqueueByPriorityCustom");
+        Expect(_locked.RecursiveEqual(new Array { 1, 3, 2 }), "the function cannot add while EnqueueByPriorityCustom compares");
         _refused = 0;
-        ExpectEqual(_locked.HeapPopCustom(func: smallerAndPush).AsInt32(), 1, "HeapPopCustom gives the smallest");
-        ExpectRefused("HeapPopCustom");
-        Expect(_locked.RecursiveEqual(new Array { 2, 3 }), "the function cannot add while HeapPopCustom compares");
+        ExpectEqual(_locked.DequeueByPriorityCustom(func: smallerAndPush).AsInt32(), 1, "DequeueByPriorityCustom gives the smallest");
+        ExpectRefused("DequeueByPriorityCustom");
+        Expect(_locked.RecursiveEqual(new Array { 2, 3 }), "the function cannot add while DequeueByPriorityCustom compares");
         _refused = 0;
         ExpectEqual(_locked.InsertSortedCustom(value: 4, func: smallerAndPush), 2, "InsertSortedCustom gives the place");
         ExpectRefused("InsertSortedCustom");
@@ -304,13 +393,13 @@ public partial class Test : FeatureTest
         _locked = new Array();
         _lockedTyped = new Array<int> { 1, 3 };
         _refused = 0;
-        _lockedTyped.HeapPushCustom(value: 2, func: smallerAndPush);
-        ExpectRefused("typed: HeapPushCustom");
-        Expect(_lockedTyped.RecursiveEqual(new Array<int> { 1, 3, 2 }), "typed: the function cannot add while HeapPushCustom compares");
+        _lockedTyped.EnqueueByPriorityCustom(value: 2, func: smallerAndPush);
+        ExpectRefused("typed: EnqueueByPriorityCustom");
+        Expect(_lockedTyped.RecursiveEqual(new Array<int> { 1, 3, 2 }), "typed: the function cannot add while EnqueueByPriorityCustom compares");
         _refused = 0;
-        ExpectEqual(_lockedTyped.HeapPopCustom(func: smallerAndPush), 1, "typed: HeapPopCustom gives the smallest");
-        ExpectRefused("typed: HeapPopCustom");
-        Expect(_lockedTyped.RecursiveEqual(new Array<int> { 2, 3 }), "typed: the function cannot add while HeapPopCustom compares");
+        ExpectEqual(_lockedTyped.DequeueByPriorityCustom(func: smallerAndPush), 1, "typed: DequeueByPriorityCustom gives the smallest");
+        ExpectRefused("typed: DequeueByPriorityCustom");
+        Expect(_lockedTyped.RecursiveEqual(new Array<int> { 2, 3 }), "typed: the function cannot add while DequeueByPriorityCustom compares");
         _refused = 0;
         ExpectEqual(_lockedTyped.InsertSortedCustom(value: 4, func: smallerAndPush), 2, "typed: InsertSortedCustom gives the place");
         ExpectRefused("typed: InsertSortedCustom");
@@ -326,9 +415,9 @@ public partial class Test : FeatureTest
             Quietly(() => array.MakeReadOnly());
             return a < b;
         });
-        array.HeapPushCustom(value: 2, func: smallerAndLock);
-        Expect(array.RecursiveEqual(new Array { 1, 3, 2 }), "the function cannot lock while HeapPushCustom compares");
-        ExpectEqual(array.HeapPopCustom(func: smallerAndLock).AsInt32(), 1, "HeapPopCustom gives the smallest although the function tries to lock");
+        array.EnqueueByPriorityCustom(value: 2, func: smallerAndLock);
+        Expect(array.RecursiveEqual(new Array { 1, 3, 2 }), "the function cannot lock while EnqueueByPriorityCustom compares");
+        ExpectEqual(array.DequeueByPriorityCustom(func: smallerAndLock).AsInt32(), 1, "DequeueByPriorityCustom gives the smallest although the function tries to lock");
         ExpectEqual(array.InsertSortedCustom(value: 4, func: smallerAndLock), 2, "InsertSortedCustom gives the place although the function tries to lock");
         Expect(!array.IsReadOnly, "the array is not locked afterwards");
     }
