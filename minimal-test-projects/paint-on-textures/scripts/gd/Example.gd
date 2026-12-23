@@ -66,8 +66,8 @@ func _ready() -> void:
 	grass.tip = load("res://paint-on-textures/resources/grass.png")
 	grass.size = 48
 	grass.spacing = 0.8
-	editor.get_canvas().brush = grass
-	print("Own brush shape: ", editor.get_canvas().brush.tip.get_size())
+	editor.get_paint_canvas().brush = grass
+	print("Own brush shape: ", editor.get_paint_canvas().brush.tip.get_size())
 
 	# 9. Save and load the drawing
 	ResourceSaver.save(editor.picture, "user://shield.res")
@@ -94,7 +94,7 @@ func open(selected: Sprite2D) -> void:
 	var texture: DrawableTexture2D = shield.texture
 	editor.picture = texture.picture.duplicate(true)
 	%Menu.show()
-	editor.get_canvas().grab_focus()
+	editor.get_paint_canvas().grab_focus()
 
 
 func _on_cancel_pressed() -> void:

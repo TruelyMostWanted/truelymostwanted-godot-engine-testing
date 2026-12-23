@@ -77,8 +77,8 @@ public partial class Example : Control
         grass.Tip = GD.Load<Texture2D>(path: "res://paint-on-textures/resources/grass.png");
         grass.Size = 48;
         grass.Spacing = 0.8f;
-        _editor.GetCanvas().Brush = grass;
-        GD.Print($"Own brush shape: {_editor.GetCanvas().Brush.Tip.GetSize()}");
+        _editor.GetPaintCanvas().Brush = grass;
+        GD.Print($"Own brush shape: {_editor.GetPaintCanvas().Brush.Tip.GetSize()}");
 
         // 9. Save and load the drawing
         ResourceSaver.Save(resource: _editor.Picture, path: "user://shield.res");
@@ -109,7 +109,7 @@ public partial class Example : Control
         var texture = (DrawableTexture2D)_shield.Texture;
         _editor.Picture = (PaintPicture)texture.Picture.Duplicate(deep: true);
         _menu.Show();
-        _editor.GetCanvas().GrabFocus();
+        _editor.GetPaintCanvas().GrabFocus();
     }
 
     private void OnCancelPressed()

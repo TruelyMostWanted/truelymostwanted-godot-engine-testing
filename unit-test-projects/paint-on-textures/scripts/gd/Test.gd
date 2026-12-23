@@ -140,8 +140,8 @@ func _test_wrong_input() -> void:
 	expect_equal(float_texture.picture, null, "a float texture takes no picture")
 	editor.undo_memory_limit = -1
 	expect_equal(editor.undo_memory_limit, 67108864, "a negative memory limit is refused")
-	editor.get_canvas().active_layer = 3
-	expect_equal(editor.get_canvas().active_layer, 0, "a missing layer cannot be chosen")
+	editor.get_paint_canvas().active_layer = 3
+	expect_equal(editor.get_paint_canvas().active_layer, 0, "a missing layer cannot be chosen")
 	Engine.print_error_messages = true
 	editor.free()
 
@@ -196,7 +196,7 @@ func _test_editor() -> void:
 	editor.picture = PaintPicture.create(Vector2i(16, 16), BLUE)
 	_steps.clear()
 	editor.step_finished.connect(func(step: PaintStep) -> void: _steps.append(step))
-	var canvas: PaintCanvas = editor.get_canvas()
+	var canvas: PaintCanvas = editor.get_paint_canvas()
 	canvas.tool = PaintCanvas.TOOL_FILL
 	canvas.color = RED
 	await get_tree().process_frame

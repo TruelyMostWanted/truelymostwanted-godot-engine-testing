@@ -159,8 +159,8 @@ public partial class Test : FeatureTest
         ExpectEqual(floatTexture.Picture, null, "a float texture takes no picture");
         editor.UndoMemoryLimit = -1;
         ExpectEqual(editor.UndoMemoryLimit, 67108864, "a negative memory limit is refused");
-        editor.GetCanvas().ActiveLayer = 3;
-        ExpectEqual(editor.GetCanvas().ActiveLayer, 0, "a missing layer cannot be chosen");
+        editor.GetPaintCanvas().ActiveLayer = 3;
+        ExpectEqual(editor.GetPaintCanvas().ActiveLayer, 0, "a missing layer cannot be chosen");
         Engine.PrintErrorMessages = true;
         editor.Free();
     }
@@ -220,7 +220,7 @@ public partial class Test : FeatureTest
         editor.Picture = PaintPicture.Create(new Vector2I(16, 16), Blue);
         _steps.Clear();
         editor.StepFinished += step => _steps.Add(step);
-        PaintCanvas canvas = editor.GetCanvas();
+        PaintCanvas canvas = editor.GetPaintCanvas();
         canvas.Tool = PaintCanvas.ToolEnum.Fill;
         canvas.Color = Red;
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
