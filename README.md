@@ -126,6 +126,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `resource-database/` | [Resource-Database](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Resource-Database) | #9 |
 | `resource-format-limits/` | [Resource-Format-Limits](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Resource-Format-Limits) | #2 |
 | `resource-paths/` | [Resource-Paths](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Resource-Paths) | #367 |
+| `saved-http-responses/` | [Saved-HTTP-Responses](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Saved-HTTP-Responses) | #925 |
 | `scene-formats/` | [Scene-Formats](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Scene-Formats) | #95 |
 | `screenshots/` | [Screenshots](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Screenshots) | #237 |
 | `seeds/` | [Seeds](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Seeds) | #11 |
