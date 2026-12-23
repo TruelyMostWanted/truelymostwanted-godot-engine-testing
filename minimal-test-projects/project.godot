@@ -47,6 +47,13 @@ fire={
 
 locale/translations=PackedStringArray("res://language-settings/resources/hello_de.translation", "res://language-settings/resources/hello_fr.translation")
 
+[layer_names]
+
+node_tags/layer_1="enemy"
+node_tags/layer_2="flying"
+node_tags/layer_3="burning"
+node_tags/layer_4="boss"
+
 [filesystem]
 
 streaming_assets/enabled=true

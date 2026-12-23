@@ -1,0 +1,16 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://node-tags/scripts/cs/Example.cs" id="1"]
+
+[node name="ExampleCs" type="Node2D"]
+script = ExtResource("1")
+Targets = 6
+
+[node name="Knight" type="Node2D" parent="."]
+node_tags = 1
+
+[node name="Bat" type="Node2D" parent="."]
+node_tags = 3
+
+[node name="Dragon" type="Node2D" parent="."]
+node_tags = 11

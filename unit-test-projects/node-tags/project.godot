@@ -1,0 +1,26 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="node-tags"
+config/description="Unit tests of the guide node-tags, in GDScript and C#."
+config/features=PackedStringArray("4.8", "C#", "Forward Plus")
+
+[dotnet]
+
+project/assembly_name="NodeTagsTests"
+
+[layer_names]
+
+node_tags/layer_1="enemy"
+node_tags/layer_2="flying"
+node_tags/layer_3="burning"
+node_tags/layer_4="boss"
