@@ -1,0 +1,241 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://audio-commands-on-players/scripts/gd/Example.gd" id="1"]
+[ext_resource type="Script" path="res://audio-commands-on-players/scripts/gd/Car.gd" id="2"]
+[ext_resource type="AudioStreamPlaylist" path="res://audio-commands-on-players/resources/radio.tres" id="3"]
+[ext_resource type="AudioCommands" path="res://audio-commands-on-players/resources/jukebox_commands.tres" id="4"]
+
+[sub_resource type="StyleBoxFlat" id="Dark"]
+bg_color = Color(0.114, 0.133, 0.161, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="BarBack"]
+bg_color = Color(0.09, 0.098, 0.11, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="BarFill"]
+bg_color = Color(0.557, 0.714, 0.976, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="CarBody"]
+bg_color = Color(0.545, 0.18, 0.18, 1)
+corner_radius_top_left = 36
+corner_radius_top_right = 80
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="CarWindow"]
+bg_color = Color(0.627, 0.769, 0.918, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="ExampleGd" type="Node3D"]
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 6)
+
+[node name="Jukebox" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1, 0)
+stream = ExtResource("3")
+bus = &"Radio"
+script = ExtResource("1")
+commands = ExtResource("4")
+
+[node name="Car" type="Node3D" parent="."]
+script = ExtResource("2")
+commands = ExtResource("4")
+
+[node name="Radio" type="AudioStreamPlayer3D" parent="Car"]
+stream = ExtResource("3")
+autoplay = true
+bus = &"Radio"
+
+[node name="Outside" type="AudioSpeaker3D" parent="Car"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+bus = &"Radio"
+
+[node name="Inside" type="AudioSpeaker" parent="Car"]
+bus = &"Radio"
+volume_db = -80.0
+
+[node name="View" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Sky" type="ColorRect" parent="View"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.169, 0.239, 0.333, 1)
+
+[node name="Ground" type="ColorRect" parent="View"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 286.0
+color = Color(0.29, 0.29, 0.29, 1)
+
+[node name="Door" type="Button" parent="View"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 180.0
+offset_top = 220.0
+offset_right = 580.0
+offset_bottom = 360.0
+tooltip_text = "Get in or out"
+theme_override_styles/normal = SubResource("CarBody")
+theme_override_styles/hover = SubResource("CarBody")
+theme_override_styles/pressed = SubResource("CarBody")
+toggle_mode = true
+
+[node name="Window" type="Panel" parent="View/Door"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 20.0
+offset_right = 180.0
+offset_bottom = 72.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("CarWindow")
+
+[node name="Volumes" type="Panel" parent="View"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 28.0
+offset_right = 688.0
+offset_bottom = 188.0
+theme_override_styles/panel = SubResource("Dark")
+
+[node name="OutsideLabel" type="Label" parent="View/Volumes"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 14.0
+offset_right = 150.0
+offset_bottom = 48.0
+theme_override_font_sizes/font_size = 24
+text = "Outside"
+
+[node name="OutsideBar" type="ProgressBar" parent="View/Volumes"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 164.0
+offset_top = 22.0
+offset_right = 508.0
+offset_bottom = 42.0
+theme_override_styles/background = SubResource("BarBack")
+theme_override_styles/fill = SubResource("BarFill")
+min_value = -80.0
+max_value = 20.0
+step = 0.01
+value = 0.0
+show_percentage = false
+
+[node name="OutsideValue" type="Label" parent="View/Volumes"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 520.0
+offset_top = 14.0
+offset_right = 636.0
+offset_bottom = 48.0
+theme_override_font_sizes/font_size = 24
+text = "0 dB"
+horizontal_alignment = 2
+
+[node name="InsideLabel" type="Label" parent="View/Volumes"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 62.0
+offset_right = 150.0
+offset_bottom = 96.0
+theme_override_font_sizes/font_size = 24
+text = "Inside"
+
+[node name="InsideBar" type="ProgressBar" parent="View/Volumes"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 164.0
+offset_top = 70.0
+offset_right = 508.0
+offset_bottom = 90.0
+theme_override_styles/background = SubResource("BarBack")
+theme_override_styles/fill = SubResource("BarFill")
+min_value = -80.0
+max_value = 20.0
+step = 0.01
+value = -80.0
+show_percentage = false
+
+[node name="InsideValue" type="Label" parent="View/Volumes"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 520.0
+offset_top = 62.0
+offset_right = 636.0
+offset_bottom = 96.0
+theme_override_font_sizes/font_size = 24
+text = "-80 dB"
+horizontal_alignment = 2
+
+[node name="Caption" type="Label" parent="View/Volumes"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 24.0
+offset_top = 112.0
+offset_right = 636.0
+offset_bottom = 146.0
+theme_override_font_sizes/font_size = 22
+text = "The song comes from the speaker on the roof."
+
+[node name="Jukebox" type="Panel" parent="View"]
+layout_mode = 0
+offset_left = 780.0
+offset_top = 28.0
+offset_right = 1120.0
+offset_bottom = 230.0
+theme_override_styles/panel = SubResource("Dark")
+
+[node name="Buttons" type="VBoxContainer" parent="View/Jukebox"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 14.0
+offset_right = 320.0
+offset_bottom = 188.0
+
+[node name="Title" type="Label" parent="View/Jukebox/Buttons"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Jukebox"
+
+[node name="Song" type="Label" parent="View/Jukebox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "No song yet"
+
+[node name="Next" type="Button" parent="View/Jukebox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Next song"
+
+[node name="Coin" type="Button" parent="View/Jukebox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Insert a coin"
+
+[node name="AllRadios" type="Button" parent="View/Jukebox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Next song on all radios"
