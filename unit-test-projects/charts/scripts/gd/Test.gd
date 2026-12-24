@@ -1,6 +1,6 @@
-extends FeatureTest
+extends "res://scripts/gd/TestNative.gd"
 ## Checks of the charts, one line per requirement of #1295 with the proof "project", then every public name.
-## Same tests as scripts/cs/Test.cs. Each "ERROR" in the console belongs to a line "expected error": the last check counts them.
+## Then the C++ code of the guide (scripts/gd/TestNative.gd). Without it, the same tests as scripts/cs/Test.cs. Each "ERROR" in the console belongs to a line "expected error": the last check counts them.
 
 var _errors := ErrorCounter.new()
 var _expected_errors: int = 0
@@ -39,6 +39,7 @@ func _run_tests() -> void:
 	_test_kinds_api()
 	await _test_legend()
 	_test_platform()
+	await _run_native_tests()
 	await get_tree().process_frame
 	expect_equal(_errors.count, _expected_errors, "no other error in the console")
 	OS.remove_logger(_errors)
