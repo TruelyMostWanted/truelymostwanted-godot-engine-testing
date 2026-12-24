@@ -158,6 +158,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `truely-version/` | Releases | #265 |
 | `tts-persona-settings/` | [TTS-Persona-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/TTS-Persona-Settings) | #29 |
 | `tween-transitions/` | [Tween-Transitions](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Tween-Transitions) | #963 |
+| `video-commands/` | [Video-Commands](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Video-Commands) | #1602 |
 | `video-files/` | [Video-Files](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Video-Files) | #105, #200 |
 | `video-on-many-surfaces/` | [Video-On-Many-Surfaces](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Video-On-Many-Surfaces) | #951, #1925, #1929 |
 | `viewport-registry/` | [Viewport-Registry](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Viewport-Registry) | #251 |

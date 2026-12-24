@@ -1,0 +1,8 @@
+[gd_resource type="VideoStreamPlaylist" load_steps=4 format=3]
+
+[ext_resource type="VideoStream" path="res://resources/film_a.webm" id="1"]
+[ext_resource type="VideoStream" path="res://resources/film_b.webm" id="2"]
+[ext_resource type="VideoStream" path="res://resources/film_c.ogv" id="3"]
+
+[resource]
+streams = Array[VideoStream]([ExtResource("1"), ExtResource("2"), ExtResource("3")])

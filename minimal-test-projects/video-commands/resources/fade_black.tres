@@ -1,0 +1,6 @@
+[gd_resource type="VideoStreamTransition" format=3]
+
+[resource]
+mode = 2
+fade_out_duration = 0.5
+fade_in_duration = 0.5
