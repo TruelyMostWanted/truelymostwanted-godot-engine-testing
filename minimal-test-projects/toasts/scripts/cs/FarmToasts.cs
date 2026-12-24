@@ -5,7 +5,7 @@ namespace TruelyInteractive.Toasts;
 /// <summary>10. Give it your look: the carrot scene for information, the usual look for the rest. Same as scripts/gd/farm_toasts.gd.</summary>
 public partial class FarmToasts : ToastView
 {
-    private static readonly PackedScene CarrotToast = GD.Load<PackedScene>(path: "res://toasts/ui/carrot_toast.tscn");
+    private static readonly PackedScene CarrotScene = GD.Load<PackedScene>(path: "res://toasts/ui/carrot_toast_cs.tscn");
 
     public override Control _CreateToastControl(ToastMessage toast)
     {
@@ -13,8 +13,8 @@ public partial class FarmToasts : ToastView
         {
             return null;  // the usual look
         }
-        var control = CarrotToast.Instantiate<Control>();
-        control.GetNode<Label>(path: "Text").Text = toast.Text;
+        var control = CarrotScene.Instantiate<CarrotToast>();
+        control.Toast = toast;
         return control;
     }
 }

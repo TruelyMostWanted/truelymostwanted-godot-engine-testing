@@ -8,5 +8,5 @@ func _create_toast_control(toast: ToastMessage) -> Control:
 	if toast.kind != ToastMessage.KIND_INFO:
 		return null  # the usual look
 	var control := CARROT_TOAST.instantiate()
-	control.get_node("Text").text = toast.text
+	control.toast = toast
 	return control

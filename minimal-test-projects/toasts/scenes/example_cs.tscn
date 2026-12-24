@@ -111,6 +111,18 @@ layout_mode = 2
 text = "Coins 340
 Storage 92 / 100"
 
+[node name="Storage" type="PanelContainer" parent="Farm/HUD"]
+visible = false
+offset_left = 228.0
+offset_top = 20.0
+offset_right = 390.0
+offset_bottom = 67.0
+theme_override_styles/panel = SubResource("block")
+
+[node name="Text" type="Label" parent="Farm/HUD/Storage"]
+layout_mode = 2
+text = "92 / 100"
+
 [node name="Map" type="PanelContainer" parent="Farm/HUD"]
 anchors_preset = 1
 anchor_left = 1.0
@@ -137,12 +149,14 @@ offset_left = -250.0
 offset_top = -67.0
 offset_right = 250.0
 offset_bottom = -20.0
+grow_vertical = 0
 theme_override_styles/panel = SubResource("block")
 
 [node name="Text" type="Label" parent="Farm/HUD/Subtitles"]
 layout_mode = 2
 text = "Mia: Do you have seeds for me?"
 horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="Left" type="VBoxContainer" parent="Farm/HUD"]
 offset_left = 20.0
@@ -212,6 +226,20 @@ text = "10 Own look"
 layout_mode = 2
 text = "12 Load in a thread"
 
+[node name="Steps" type="Button" parent="Farm/HUD"]
+visible = false
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -90.0
+offset_top = -143.0
+offset_right = -10.0
+offset_bottom = -112.0
+toggle_mode = true
+text = "Steps"
+
 [node name="Toasts" type="ToastView" parent="Farm/HUD"]
 anchors_preset = 10
 anchor_right = 1.0
@@ -265,3 +293,4 @@ text = "11 Show them longer"
 [connection signal="pressed" from="Farm/HUD/Right/Achievement" to="Farm/HUD/AchievementPopup" method="show_achievement" binds= [&"farm/green_thumb"]]
 [connection signal="toggled" from="Farm/HUD/Right/OwnLook" to="Farm/HUD/FarmToasts" method="set_visible"]
 [connection signal="pressed" from="Farm/HUD/Right/Level" to="." method="OnLevelPressed"]
+[connection signal="toggled" from="Farm/HUD/Steps" to="." method="UpdateLayout" unbinds=1]
