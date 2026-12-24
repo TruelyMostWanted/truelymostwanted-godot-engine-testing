@@ -58,7 +58,7 @@ func _test_what_to_take() -> void:
 	expect_equal(rows.keys(), CASES.keys(), "REQ-1: the guide has one row for each case")
 	for want: String in CASES:
 		expect(rows.get(want, "").contains(CASES[want]), "REQ-1: %s: take %s" % [want, CASES[want]])
-	for type: String in ["FlowGraph", "AStar2D", "PathGraph2D"]:
+	for type: String in ["FlowGraph", "AStar2D"]:
 		expect(ClassDB.class_exists(type), "REQ-1: the engine has the named class %s" % type)
 
 

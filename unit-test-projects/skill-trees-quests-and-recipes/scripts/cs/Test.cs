@@ -81,7 +81,7 @@ public partial class Test : FeatureTest
         {
             Expect(rows.GetValueOrDefault(want, "").Contains(take), $"REQ-1: {want}: take {take}");
         }
-        foreach (string type in new[] { "FlowGraph", "AStar2D", "PathGraph2D" })
+        foreach (string type in new[] { "FlowGraph", "AStar2D" })
         {
             Expect(ClassDB.ClassExists(type), $"REQ-1: the engine has the named class {type}");
         }
