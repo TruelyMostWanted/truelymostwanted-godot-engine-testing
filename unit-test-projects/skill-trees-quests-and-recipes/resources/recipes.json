@@ -1,0 +1,6 @@
+[
+	{ "id": "ore", "materials": {} },
+	{ "id": "wood", "materials": {} },
+	{ "id": "iron", "materials": { "ore": 3 } },
+	{ "id": "sword", "materials": { "iron": 2, "wood": 1 } }
+]
