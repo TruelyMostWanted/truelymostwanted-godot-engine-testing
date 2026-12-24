@@ -1,0 +1,815 @@
+extends FeatureTest
+## Changes between films (#1417): VideoStreamTransition and VideoStreamPlayer.transition_to(). Same tests as scripts/cs/Test.cs.
+## A headless run checks state, signals, sound and errors, then starts this scene in a window once per renderer to check the pixels.
+## Each film has its own tone, so the sound says which films are audible and how loud.
+## Each "ERROR" in the console belongs to a line "expected error"; the last check finds any other one.
+
+const LIST_SETTING := "video/transitions/default_list"
+const SCENE := "res://scenes/test_gd.tscn"
+const RENDERERS: Array[String] = ["forward_plus", "mobile", "gl_compatibility"]
+const FILM_A := "res://resources/film_a.webm"
+const FILM_B := "res://resources/film_b.webm"
+const FILM_WIDE := "res://resources/film_wide.webm"
+const FILM_OGV := "res://resources/film_a.ogv"
+const SUBTITLE := "res://resources/film_b.srt"
+## The tones of film_a, film_b and film_wide in Hz.
+const TONES: Array[float] = [440.0, 1000.0, 1700.0]
+const NULL_ERROR := "Cannot change to a null stream; use stop() to end the video."
+const OPEN_ERROR := "The film res://resources/missing.webm cannot be opened. The old film goes on."
+const SHADER_ERROR := "The material of the transition is missing or has no texture_blit shader. A crossfade is used."
+
+var _log: ErrorLog = ErrorLog.new()
+var _time: float = 0.0
+var _capture: AudioEffectCapture = AudioEffectCapture.new()
+## The strength of one tone at full volume.
+var _full: float = 1.0
+
+
+## Keeps the text of every error and warning.
+class ErrorLog extends Logger:
+	var _lines: Array[String] = []
+	var _mutex: Mutex = Mutex.new()
+
+	func _log_error(_function: String, _file: String, _line: int, code: String, rationale: String, _editor_notify: bool, _error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		_mutex.lock()
+		_lines.append(code if rationale.is_empty() else rationale)
+		_mutex.unlock()
+
+	func take() -> String:
+		_mutex.lock()
+		var text: String = "\n".join(_lines)
+		_lines.clear()
+		_mutex.unlock()
+		return text
+
+
+## Writes down what the signals of one player say.
+class Watch extends RefCounted:
+	var events: Array[String] = []
+	var streams: Array[VideoStream] = []
+	var finished: int = 0
+	var playing_changes: int = 0
+
+	func _init(player: VideoStreamPlayer) -> void:
+		player.stream_changed.connect(_on_stream_changed)
+		player.transition_finished.connect(func() -> void: events.append("transition_finished"))
+		player.finished.connect(func() -> void: finished += 1)
+		player.playing_changed.connect(func(_playing: bool) -> void: playing_changes += 1)
+
+	func _on_stream_changed(stream: VideoStream) -> void:
+		streams.append(stream)
+		events.append("stream_changed")
+
+
+## A format of an extension: one green picture, no sound.
+class SolidStream extends VideoStream:
+	func _instantiate_playback() -> VideoStreamPlayback:
+		return SolidPlayback.new()
+
+
+class SolidPlayback extends VideoStreamPlayback:
+	var _texture: ImageTexture
+	var _playing: bool = false
+	var _paused: bool = false
+	var _position: float = 0.0
+
+	func _init() -> void:
+		var image: Image = Image.create_empty(320, 180, false, Image.FORMAT_RGBA8)
+		image.fill(Color.GREEN)
+		_texture = ImageTexture.create_from_image(image)
+
+	func _play() -> void:
+		_playing = true
+
+	func _stop() -> void:
+		_playing = false
+		_position = 0.0
+
+	func _is_playing() -> bool:
+		return _playing
+
+	func _set_paused(paused: bool) -> void:
+		_paused = paused
+
+	func _is_paused() -> bool:
+		return _paused
+
+	func _get_length() -> float:
+		return 30.0
+
+	func _get_playback_position() -> float:
+		return _position
+
+	func _seek(time: float) -> void:
+		_position = time
+
+	func _set_audio_track(_idx: int) -> void:
+		pass
+
+	func _get_texture() -> Texture2D:
+		return _texture
+
+	func _update(delta: float) -> void:
+		if _playing and not _paused:
+			_position += delta
+
+	func _get_channels() -> int:
+		return 0
+
+	func _get_mix_rate() -> int:
+		return 0
+
+
+func _process(delta: float) -> void:
+	_time += delta
+
+
+func _run_tests() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS # Goes on while a test pauses the game.
+	OS.add_logger(_log)
+	ProjectSettings.set_setting(LIST_SETTING, "")
+	if DisplayServer.get_name() != "headless":
+		print("  renderer: %s" % RenderingServer.get_current_rendering_method())
+		await _test_picture_in_every_frame()
+		await _test_picture_through_color()
+		await _test_shader_pictures()
+		await _test_no_jump()
+		await _test_old_picture_stays()
+	else:
+		_add_bus()
+		await _measure_full_volume()
+		_test_files()
+		await _test_call()
+		await _test_cut()
+		await _test_sound_of_a_change()
+		await _test_through_color()
+		await _test_same_film()
+		await _test_third_film()
+		await _test_turned_around()
+		await _test_pause()
+		await _test_other_calls()
+		await _test_old_film_ends_early()
+		await _test_nothing_plays()
+		await _test_signals()
+		await _test_subtitles()
+		await _test_size()
+		await _test_errors()
+		await _test_formats()
+		_test_in_windows()
+		AudioServer.remove_bus(AudioServer.get_bus_index("Film"))
+	expect_equal(_log.take(), "", "no other error or warning")
+	OS.remove_logger(_log)
+
+
+# REQ-47
+func _test_files() -> void:
+	var modes: Dictionary[String, VideoStreamTransition.Mode] = {
+		"cut": VideoStreamTransition.MODE_CUT,
+		"crossfade": VideoStreamTransition.MODE_CROSSFADE,
+		"black": VideoStreamTransition.MODE_FADE_OUT_IN,
+		"wipe": VideoStreamTransition.MODE_SHADER,
+	}
+	for file_name: String in modes:
+		expect_equal(_file(file_name).mode, modes[file_name], "REQ-47: %s.tres loads with its mode" % file_name)
+	var material: ShaderMaterial = _file("wipe").material
+	expect(material != null and material.shader.get_mode() == Shader.MODE_TEXTURE_BLIT, "REQ-47: wipe.tres has a texture_blit shader")
+
+
+# REQ-15, REQ-16
+func _test_call() -> void:
+	var player: VideoStreamPlayer = _add_player(FILM_A)
+	var watch := Watch.new(player)
+	var film: VideoStream = load(FILM_B)
+	var ticks: int = Time.get_ticks_msec()
+	var start: float = _time
+	player.transition_to(film)
+	expect(Time.get_ticks_msec() - ticks < 500, "REQ-15: one line changes the film, the script does not wait")
+	expect(player.is_transitioning(), "REQ-15: the change runs after the call")
+	await _wait_until(func() -> bool: return not player.is_transitioning())
+	var seconds: float = _time - start
+	expect(seconds > 0.8 and seconds < 1.4, "REQ-16: without a transition and a list it takes one second (measured %.2f)" % seconds)
+	expect(player.stream == film and watch.events.has("transition_finished"), "REQ-15: the new film is there at the end")
+	player.stream = load(FILM_A)
+	player.play()
+	player.transition_to(film)
+	await _wait(0.45)
+	var tones: Array[float] = await _tones()
+	expect(_is_crossfade(tones[0], tones[1]), "REQ-16: it is a crossfade (%.2f and %.2f in the middle)" % [tones[0], tones[1]])
+	player.free()
+
+
+# REQ-10
+func _test_cut() -> void:
+	var player: VideoStreamPlayer = _add_player(FILM_A)
+	var watch := Watch.new(player)
+	var film: VideoStream = load(FILM_B)
+	await _wait(0.2)
+	player.transition_to(film, _file("cut"))
+	expect(player.stream == film and player.is_playing(), "REQ-10: a cut starts the new film at once")
+	await _wait(0.2)
+	expect(not player.is_transitioning(), "REQ-10: and is over at once")
+	expect_equal(watch.events.count("transition_finished"), 1, "REQ-10: transition_finished comes once")
+	var tones: Array[float] = await _tones()
+	expect(tones[0] < 0.1 and tones[1] > 0.8, "REQ-10: only the new film is heard, at full volume (%.2f and %.2f)" % [tones[0], tones[1]])
+	player.free()
+
+
+# REQ-11, REQ-13
+func _test_sound_of_a_change() -> void:
+	for file_name: String in ["crossfade", "wipe"]:
+		var requirement: String = "REQ-11" if file_name == "crossfade" else "REQ-13"
+		var player: VideoStreamPlayer = _add_player(FILM_A)
+		await _wait(0.2)
+		var start: float = _time
+		player.transition_to(load(FILM_B), _transition(_file(file_name), 1.0))
+		var tones: Array[float] = await _tones()
+		expect(tones[0] > 0.8 and tones[1] < 0.35, "%s: %s, the old film is loud at the start (%.2f and %.2f)" % [requirement, file_name, tones[0], tones[1]])
+		await _wait(0.45 - (_time - start))
+		tones = await _tones()
+		expect(_is_crossfade(tones[0], tones[1]), "%s: %s, both sounds are equally loud together in the middle (%.2f and %.2f)" % [requirement, file_name, tones[0], tones[1]])
+		await _wait_until(func() -> bool: return not player.is_transitioning())
+		var seconds: float = _time - start
+		expect(seconds > 0.8 and seconds < 1.4, "%s: %s, picture and sound take the duration (measured %.2f)" % [requirement, file_name, seconds])
+		await _wait(0.15)
+		tones = await _tones()
+		expect(tones[0] < 0.1 and tones[1] > 0.8, "%s: %s, only the new film is heard at the end (%.2f and %.2f)" % [requirement, file_name, tones[0], tones[1]])
+		player.free()
+
+
+# REQ-12
+func _test_through_color() -> void:
+	var player: VideoStreamPlayer = _add_player(FILM_A)
+	var old: VideoStream = player.stream
+	var watch := Watch.new(player)
+	var film: VideoStream = load(FILM_B)
+	await _wait(0.2)
+	var start: float = _time
+	player.transition_to(film, _file("black"))
+	expect(player.stream == old and watch.streams.is_empty(), "REQ-12: the old film goes on until only the color is visible")
+	var together: int = 0
+	var changed_after: float = -1.0
+	while player.is_transitioning() and _time - start < 3.0:
+		var tones: Array[float] = await _tones(0.05)
+		if tones[0] > 0.25 and tones[1] > 0.25:
+			together += 1
+		if changed_after < 0.0 and not watch.streams.is_empty():
+			changed_after = _time - start
+	expect_equal(together, 0, "REQ-12: both films are never heard together")
+	expect(changed_after > 0.35 and changed_after < 0.8, "REQ-12: the new film starts after the fade out (measured %.2f)" % changed_after)
+	var seconds: float = _time - start
+	expect(seconds > 0.8 and seconds < 1.6, "REQ-12: then it comes out of the color (measured %.2f)" % seconds)
+	expect(player.stream == film, "REQ-12: the new film is there at the end")
+	player.free()
+
+
+# REQ-17
+func _test_same_film() -> void:
+	var player: VideoStreamPlayer = _add_player(FILM_A)
+	var watch := Watch.new(player)
+	await _wait(0.5)
+	var position_before: float = player.stream_position
+	player.transition_to(player.stream)
+	expect(not player.is_transitioning(), "REQ-17: the same film again is no change")
+	await _wait(0.2)
+	expect(player.stream_position > position_before, "REQ-17: it goes on and does not start again")
+	expect(watch.events.is_empty(), "REQ-17: no signal comes")
+	var film: VideoStream = load(FILM_B)
+	player.transition_to(film, _transition(_file("crossfade"), 1.0))
+	await _wait(0.5)
+	position_before = player.stream_position
+	player.transition_to(film, _transition(_file("crossfade"), 1.0))
+	await _wait(0.1)
+	expect(player.stream_position > position_before, "REQ-17: asked for twice, the new film does not start again")
+	await _wait_until(func() -> bool: return not player.is_transitioning(), 0.7)
+	expect(not player.is_transitioning(), "REQ-17: and the change does not start again")
+	expect_equal(watch.streams.size(), 1, "REQ-17: stream_changed came once")
+	player.free()
+
+
+# REQ-18
+func _test_third_film() -> void:
+	var player: VideoStreamPlayer = _add_player(FILM_A)
+	var third: VideoStream = load(FILM_WIDE)
+	await _wait(0.2)
+	player.transition_to(load(FILM_B), _transition(_file("crossfade"), 1.0))
+	await _wait(0.4)
+	player.transition_to(third, _transition(_file("crossfade"), 1.0))
+	expect(player.stream == third and player.is_transitioning(), "REQ-18: a third film starts a new change")
+	await _wait(0.2)
+	var tones: Array[float] = await _tones()
+	expect(tones[0] < 0.1 and tones[1] < 0.1, "REQ-18: both films before are silent (%.2f and %.2f)" % [tones[0], tones[1]])
+	expect(tones[2] > 0.15, "REQ-18: the third film is heard (%.2f)" % tones[2])
+	await _wait_until(func() -> bool: return not player.is_transitioning())
+	expect(player.stream == third and not player.is_transitioning(), "REQ-18: the change ends at the third film")
+	player.free()
+
+
+# REQ-19
+func _test_turned_around() -> void:
+	var player: VideoStreamPlayer = _add_player(FILM_A)
+	var old: VideoStream = player.stream
+	await _wait(0.2)
+	player.transition_to(load(FILM_B), _transition(_file("crossfade"), 1.0))
+	await _wait(0.6)
+	var start: float = _time
+	player.transition_to(old, _transition(_file("crossfade"), 1.0))
+	var tones: Array[float] = await _tones(0.05)
+	expect(tones[0] < 0.85 and tones[1] > 0.5, "REQ-19: the sound goes back from where it is (%.2f and %.2f)" % [tones[0], tones[1]])
+	await _wait_until(func() -> bool: return not player.is_transitioning())
+	var seconds: float = _time - start
+	expect(seconds > 0.35 and seconds < 0.85, "REQ-19: it runs backwards as long as it ran (measured %.2f)" % seconds)
+	expect(player.stream == old and player.stream_position > 0.9, "REQ-19: the old film was never stopped (at %.2f s)" % player.stream_position)
+	player.free()
+
+
+# REQ-20
+func _test_pause() -> void:
+	for kind: String in ["the player", "the game"]:
+		var player: VideoStreamPlayer = _add_player(FILM_A)
+		await _wait(0.2)
+		player.transition_to(load(FILM_B), _transition(_file("crossfade"), 1.0))
+		await _wait(0.4)
+		_pause(player, kind, true)
+		await _wait(0.2)
+		var position_paused: float = player.stream_position
+		await _wait(0.6)
+		var tones: Array[float] = await _tones()
+		expect(player.is_transitioning(), "REQ-20: the change stands still while %s is paused" % kind)
+		expect_equal(player.stream_position, position_paused, "REQ-20: the film too, %s" % kind)
+		expect(tones[0] < 0.05 and tones[1] < 0.05, "REQ-20: and both sounds, %s" % kind)
+		var start: float = _time
+		_pause(player, kind, false)
+		await _wait(0.1)
+		tones = await _tones(0.05)
+		expect(tones[0] > 0.3 and tones[1] > 0.3, "REQ-20: both sounds go on, %s (%.2f and %.2f)" % [kind, tones[0], tones[1]])
+		await _wait_until(func() -> bool: return not player.is_transitioning())
+		var seconds: float = _time - start
+		expect(seconds > 0.35 and seconds < 0.9, "REQ-20: the change goes on from the same point, %s (rest %.2f s)" % [kind, seconds])
+		player.free()
+	var always: VideoStreamPlayer = _add_player(FILM_A)
+	always.process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().paused = true
+	always.transition_to(load(FILM_B), _transition(_file("crossfade"), 0.5))
+	await _wait(0.8)
+	expect(not always.is_transitioning(), "REQ-20: a player that always runs plays on in a paused game")
+	get_tree().paused = false
+	always.free()
+
+
+# REQ-22
+func _test_other_calls() -> void:
+	for call_name: String in ["stop()", "play()", "stream_position", "stream", "leaving the scene"]:
+		var player: VideoStreamPlayer = _add_player(FILM_A)
+		await _wait(0.2)
+		player.transition_to(load(FILM_B), _transition(_file("crossfade"), 1.0))
+		await _wait(0.3)
+		match call_name:
+			"stop()":
+				player.stop()
+			"play()":
+				player.play()
+			"stream_position":
+				player.stream_position = 0.5
+			"stream":
+				player.stream = load(FILM_WIDE)
+			"leaving the scene":
+				remove_child(player)
+		await _wait(0.2)
+		var tones: Array[float] = await _tones()
+		expect(not player.is_transitioning(), "REQ-22: %s ends the change" % call_name)
+		expect(tones[0] < 0.05, "REQ-22: after %s no sound of the old film stays (%.2f)" % [call_name, tones[0]])
+		if call_name == "play()" or call_name == "stream_position":
+			expect(tones[1] > 0.8, "REQ-22: after %s only the new film counts, at full volume (%.2f)" % [call_name, tones[1]])
+		else:
+			expect(tones[1] < 0.05, "REQ-22: after %s no sound of the new film stays (%.2f)" % [call_name, tones[1]])
+		player.free()
+
+
+# REQ-23
+func _test_old_film_ends_early() -> void:
+	var player: VideoStreamPlayer = _add_player(FILM_A)
+	player.loop = false
+	var watch := Watch.new(player)
+	await _wait_until(func() -> bool: return player.stream_position >= 1.7)
+	var start: float = _time
+	player.transition_to(load(FILM_B), _transition(_file("crossfade"), 1.0))
+	await _wait(0.6)
+	expect(player.is_transitioning() and player.is_playing(), "REQ-23: the change goes on after the old film ended")
+	await _wait_until(func() -> bool: return not player.is_transitioning())
+	var seconds: float = _time - start
+	expect(seconds > 0.8 and seconds < 1.4, "REQ-23: it takes its whole duration (measured %.2f)" % seconds)
+	expect_equal(watch.finished, 0, "REQ-23: finished is not emitted for the old film")
+	player.free()
+
+
+# REQ-24
+func _test_nothing_plays() -> void:
+	var player: VideoStreamPlayer = _add_player("")
+	var watch := Watch.new(player)
+	var film: VideoStream = load(FILM_B)
+	player.transition_to(film, _file("black"))
+	expect(player.stream == film and player.is_playing(), "REQ-24: with nothing playing the new film starts without a wait")
+	expect_equal(watch.streams, [film], "REQ-24: stream_changed comes at once")
+	await _wait_until(func() -> bool: return not player.is_transitioning())
+	expect(not player.is_transitioning(), "REQ-24: the change ends")
+	player.free()
+
+
+# REQ-25
+func _test_signals() -> void:
+	for file_name: String in ["cut", "crossfade", "black"]:
+		var player: VideoStreamPlayer = _add_player(FILM_A)
+		var watch := Watch.new(player)
+		await _wait(0.2)
+		player.transition_to(load(FILM_B), _file(file_name))
+		var always_playing: bool = player.is_playing()
+		var end: float = _time + 3.0
+		while player.is_transitioning() and _time < end:
+			await get_tree().process_frame
+			always_playing = always_playing and player.is_playing()
+		await _wait(0.1)
+		expect_equal(watch.events, ["stream_changed", "transition_finished"], "REQ-25: %s, the start of the new film and the end of the change, once each" % file_name)
+		expect(always_playing and watch.playing_changes == 0 and watch.finished == 0, "REQ-25: %s, the player counts as playing all the time" % file_name)
+		player.free()
+
+
+# REQ-7
+func _test_subtitles() -> void:
+	var film: VideoStream = load(FILM_B)
+	film.subtitle_path = SUBTITLE
+	var player: VideoStreamPlayer = _add_player(FILM_A)
+	var texts: Array[String] = []
+	var subtitles := SubtitlePlayer.new()
+	subtitles.segment_started.connect(func(segment: SubtitleSegment) -> void: texts.append(segment.text))
+	add_child(subtitles)
+	subtitles.sync_node = subtitles.get_path_to(player)
+	await _wait(0.2)
+	player.transition_to(film, _file("black"))
+	await _wait(0.2)
+	expect(texts.is_empty(), "REQ-7: no subtitle of the new film during the fade out")
+	await _wait_until(func() -> bool: return player.stream == film)
+	await _wait(0.1)
+	expect(player.is_transitioning(), "REQ-7: the change is still running")
+	expect_equal(texts, ["Film B"], "REQ-7: from the start of the new film on, its subtitles are shown")
+	film.subtitle_path = ""
+	subtitles.free()
+	player.free()
+
+
+# REQ-37
+func _test_size() -> void:
+	var screen := DrawableTexture2D.new()
+	var player: VideoStreamPlayer = _add_player(FILM_A)
+	player.target_texture = screen
+	await _wait(0.2)
+	expect_equal(player.get_combined_minimum_size(), Vector2(320, 180), "REQ-37: the size of the old film")
+	player.transition_to(load(FILM_WIDE), _transition(_file("crossfade"), 1.0))
+	await _wait(0.3)
+	expect(player.is_transitioning(), "REQ-37: the change is running")
+	expect_equal(player.get_combined_minimum_size(), Vector2(320, 136), "REQ-37: the size of the new film counts for the player")
+	expect_equal(screen.get_size(), Vector2(320, 136), "REQ-37: and for the texture")
+	player.free()
+
+
+# REQ-39
+func _test_errors() -> void:
+	var player: VideoStreamPlayer = _add_player(FILM_A)
+	var old: VideoStream = player.stream
+	await _wait(0.2)
+	expect_equal(_log.take(), "", "no error until here")
+
+	_announce_error("a null stream")
+	player.transition_to(null)
+	expect(_log.take().contains(NULL_ERROR), "REQ-39: no film gives its error")
+	expect(player.stream == old and player.is_playing() and not player.is_transitioning(), "REQ-39: the old film goes on without a film")
+
+	_announce_error("a film that cannot be opened")
+	var broken := VideoStreamWebm.new()
+	broken.file = "res://resources/missing.webm"
+	player.transition_to(broken)
+	expect(_log.take().contains(OPEN_ERROR), "REQ-39: a broken file gives its error")
+	var position_before: float = player.stream_position
+	await _wait(0.2)
+	expect(player.stream == old and not player.is_transitioning() and player.stream_position > position_before, "REQ-39: the old film goes on with a broken file")
+
+	var canvas_shader := Shader.new()
+	canvas_shader.code = "shader_type canvas_item;"
+	var canvas_material := ShaderMaterial.new()
+	canvas_material.shader = canvas_shader
+	for material: ShaderMaterial in [null, canvas_material]:
+		var kind: String = "without a material" if material == null else "with a canvas_item shader"
+		var wrong: VideoStreamTransition = _transition(_file("wipe"), 1.0)
+		wrong.material = material
+		player.stream = old
+		player.play()
+		await _wait(0.2)
+		_announce_error("a shader transition " + kind)
+		player.transition_to(load(FILM_B), wrong)
+		expect(_log.take().contains(SHADER_ERROR), "REQ-39: %s gives its error" % kind)
+		await _wait(0.45)
+		var tones: Array[float] = await _tones()
+		expect(player.is_transitioning() and _is_crossfade(tones[0], tones[1]), "REQ-39: %s a crossfade is used (%.2f and %.2f)" % [kind, tones[0], tones[1]])
+		await _wait_until(func() -> bool: return not player.is_transitioning())
+
+	var transition := VideoStreamTransition.new()
+	for property: String in ["duration", "fade_in_duration", "fade_out_duration"]:
+		for value: float in [-1.0, NAN]:
+			_announce_error("%s = %s" % [property, value])
+			transition.set(property, value)
+			expect(not _log.take().is_empty() and transition.get(property) == 1.0, "REQ-39: %s = %s gives an error and changes nothing" % [property, value])
+	_announce_error("mode = 99")
+	transition.set("mode", 99)
+	expect(not _log.take().is_empty() and transition.mode == VideoStreamTransition.MODE_CROSSFADE, "REQ-39: an unknown mode gives an error and changes nothing")
+	player.free()
+
+
+# REQ-48
+func _test_formats() -> void:
+	var solid := SolidStream.new()
+	var changes: Array[Array] = [
+		[load(FILM_A), load(FILM_OGV), "WebM to Ogg Theora"],
+		[load(FILM_OGV), load(FILM_B), "Ogg Theora to WebM"],
+		[load(FILM_A), solid, "WebM to a format of an extension"],
+		[solid, load(FILM_B), "a format of an extension to WebM"],
+	]
+	for change: Array in changes:
+		var player: VideoStreamPlayer = _add_player("")
+		player.stream = change[0]
+		player.play()
+		await _wait(0.2)
+		player.transition_to(change[1], _transition(_file("crossfade"), 0.5))
+		var started: bool = player.is_transitioning()
+		await _wait_until(func() -> bool: return not player.is_transitioning())
+		expect(started and not player.is_transitioning() and player.stream == change[1] and player.is_playing(), "REQ-48: %s" % change[2])
+		player.free()
+	expect_equal(_log.take(), "", "REQ-48: no error with another format")
+
+
+# REQ-2, REQ-12, REQ-13, REQ-18, REQ-19, REQ-23, REQ-37
+func _test_in_windows() -> void:
+	for renderer: String in RENDERERS:
+		var args: PackedStringArray = ["--rendering-method", renderer, "--audio-driver", "Dummy", "--path", ProjectSettings.globalize_path("res://"), SCENE]
+		var output: Array = []
+		var code: int = OS.execute(OS.get_executable_path(), args, output, true)
+		var text: String = output[0]
+		print(text)
+		expect_equal(code, 0, "REQ-2: all picture checks pass in a window with %s" % renderer)
+		expect(text.contains("renderer: " + renderer), "REQ-2: the window uses %s" % renderer)
+		expect(not text.contains("ERROR:"), "REQ-2: %s, no error in the console of the window" % renderer)
+
+
+# REQ-2
+func _test_picture_in_every_frame() -> void:
+	for file_name: String in ["cut", "crossfade", "black", "wipe"]:
+		for pair: Array in [[FILM_A, FILM_B], [FILM_B, FILM_OGV]]:
+			var screen := DrawableTexture2D.new()
+			var player: VideoStreamPlayer = await _add_shown_player(pair[0], screen)
+			player.transition_to(load(pair[1]), _transition(_file(file_name), 0.2))
+			var frames: int = 0
+			var empty: int = 0
+			var after: int = 0
+			var end: float = _time + 3.0
+			while after < 5 and _time < end:
+				var image: Image = await _next_picture(screen)
+				frames += 1
+				if not _is_opaque(image):
+					empty += 1
+				if not player.is_transitioning():
+					after += 1
+			expect(after == 5 and empty == 0, "REQ-2: %s to %s, %s: a picture in every frame (%d of %d empty)" % [pair[0].get_file(), pair[1].get_file(), file_name, empty, frames])
+			player.free()
+
+
+# REQ-12
+func _test_picture_through_color() -> void:
+	var screen := DrawableTexture2D.new()
+	var player: VideoStreamPlayer = await _add_shown_player(FILM_A, screen)
+	var through_red: VideoStreamTransition = _transition(_file("black"), 0.8)
+	through_red.color = Color.RED
+	player.transition_to(load(FILM_B), through_red)
+	var red_at_start: bool = _is_red(await _next_picture(screen))
+	var red_frames: int = 0
+	var end: float = _time + 3.0
+	while player.is_transitioning() and _time < end:
+		if _is_red(await _next_picture(screen)):
+			red_frames += 1
+	expect(not red_at_start and red_frames > 0, "REQ-12: the old picture turns into the color (%d frames of only the color)" % red_frames)
+	expect(not _is_red(await _next_picture(screen)), "REQ-12: the new film comes out of it")
+	player.free()
+
+
+# REQ-13
+func _test_shader_pictures() -> void:
+	var screen := DrawableTexture2D.new()
+	var player: VideoStreamPlayer = await _add_shown_player(FILM_A, screen)
+	# Left half: the progress. Right half: how much both pictures differ.
+	var probe: VideoStreamTransition = _probe("UV.x < 0.5 ? vec4(progress, 0.0, 0.0, 1.0) : vec4(abs(texture(old_picture, UV).rgb - texture(new_picture, UV).rgb), 1.0)", 1.0)
+	player.transition_to(load(FILM_B), probe)
+	var values: Array[float] = []
+	var difference: float = 0.0
+	var end: float = _time + 3.0
+	while player.is_transitioning() and _time < end:
+		var image: Image = await _next_picture(screen)
+		if not player.is_transitioning():
+			break
+		values.append(image.get_pixel(10, 90).r)
+		for x: int in range(170, 320, 10):
+			difference = maxf(difference, image.get_pixel(x, 90).get_luminance())
+	var sorted: Array[float] = values.duplicate()
+	sorted.sort()
+	expect(values.size() > 5 and values == sorted and values[0] < 0.35 and values[-1] > 0.65, "REQ-13: the shader gets a progress that rises from 0 to 1")
+	expect(difference > 0.2, "REQ-13: the shader gets two different pictures (%.2f)" % difference)
+	player.free()
+
+
+# REQ-18, REQ-19
+func _test_no_jump() -> void:
+	for kind: String in ["a third film", "turned around"]:
+		var screen := DrawableTexture2D.new()
+		var player: VideoStreamPlayer = await _add_shown_player(FILM_A, screen)
+		var old: VideoStream = player.stream
+		player.transition_to(load(FILM_B), _transition(_file("crossfade"), 1.0))
+		await _wait(0.5)
+		player.speed_scale = 0.0 # Films and change stand still: only a jump can change the picture.
+		await _next_picture(screen)
+		var before: Image = await _next_picture(screen)
+		var next: VideoStream = old if kind == "turned around" else load(FILM_WIDE)
+		player.transition_to(next, _transition(_file("crossfade"), 1.0))
+		for _i: int in 3:
+			await _next_picture(screen)
+		var after: Image = await _next_picture(screen)
+		if after.get_size() != before.get_size():
+			after.resize(before.get_width(), before.get_height())
+		var difference: float = _difference(before, after)
+		var requirement: String = "REQ-19" if kind == "turned around" else "REQ-18"
+		expect(difference < 0.05, "%s: %s, the picture does not jump (difference %.3f)" % [requirement, kind, difference])
+		player.free()
+
+
+# REQ-23, REQ-37
+func _test_old_picture_stays() -> void:
+	var screen := DrawableTexture2D.new()
+	var player: VideoStreamPlayer = await _add_shown_player(FILM_A, screen)
+	player.loop = false
+	await _wait_until(func() -> bool: return player.stream_position >= 1.7)
+	player.transition_to(load(FILM_WIDE), _probe("texture(old_picture, UV)", 1.0))
+	await _wait(0.7)
+	var image: Image = await _next_picture(screen)
+	expect(player.is_transitioning() and _colors(image) > 3, "REQ-23: the last picture of the old film stays")
+	expect(image.get_size() == Vector2i(320, 136) and _is_opaque(image), "REQ-37: the old picture is stretched to the size of the new film")
+	player.free()
+
+
+func _add_bus() -> void:
+	AudioServer.add_bus()
+	var bus: int = AudioServer.bus_count - 1
+	AudioServer.set_bus_name(bus, "Film")
+	AudioServer.add_bus_effect(bus, _capture)
+
+
+func _measure_full_volume() -> void:
+	var player: VideoStreamPlayer = _add_player(FILM_A)
+	await _wait(0.4)
+	var tones: Array[float] = await _tones()
+	_full = tones[0]
+	expect(_full > 0.02, "the sound of the films can be measured (%.3f)" % _full)
+	player.free()
+
+
+## The strength of the three tones on the bus of the films, 1.0 is full volume.
+func _tones(seconds: float = 0.1) -> Array[float]:
+	_capture.clear_buffer()
+	await _wait(seconds)
+	var frames: PackedVector2Array = _capture.get_buffer(_capture.get_frames_available())
+	var result: Array[float] = []
+	for tone: float in TONES:
+		var step: float = TAU * tone / AudioServer.get_mix_rate()
+		var real: float = 0.0
+		var imaginary: float = 0.0
+		for i: int in frames.size():
+			real += frames[i].x * cos(step * i)
+			imaginary += frames[i].x * sin(step * i)
+		result.append(2.0 * sqrt(real * real + imaginary * imaginary) / maxi(frames.size(), 1) / _full)
+	return result
+
+
+## Equal loudness: both are audible, and their powers add up to one film. A linear fade gives 0.5 in the middle.
+func _is_crossfade(old: float, new: float) -> bool:
+	var power: float = old * old + new * new
+	return old > 0.4 and new > 0.4 and power > 0.75 and power < 1.25
+
+
+func _file(file_name: String) -> VideoStreamTransition:
+	return load("res://resources/%s.tres" % file_name)
+
+
+## A copy of a transition that takes the given seconds in every mode.
+func _transition(source: VideoStreamTransition, seconds: float) -> VideoStreamTransition:
+	var transition: VideoStreamTransition = source.duplicate()
+	transition.duration = seconds
+	transition.fade_out_duration = seconds / 2.0
+	transition.fade_in_duration = seconds / 2.0
+	return transition
+
+
+## A shader transition that writes the given color.
+func _probe(color: String, seconds: float) -> VideoStreamTransition:
+	var shader := Shader.new()
+	shader.code = "shader_type texture_blit;\nrender_mode blend_disabled;\nuniform sampler2D old_picture : hint_blit_source0;\nuniform sampler2D new_picture : hint_blit_source1;\nuniform float progress;\nvoid blit() {\n\tCOLOR0 = %s;\n}\n" % color
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	var transition := VideoStreamTransition.new()
+	transition.mode = VideoStreamTransition.MODE_SHADER
+	transition.material = material
+	transition.duration = seconds
+	return transition
+
+
+## A looping player of a film. An empty path is a player without a film.
+func _add_player(path: String) -> VideoStreamPlayer:
+	var player := VideoStreamPlayer.new()
+	player.process_mode = Node.PROCESS_MODE_PAUSABLE
+	player.loop = true
+	player.bus = "Film"
+	add_child(player)
+	if not path.is_empty():
+		player.stream = load(path)
+		player.play()
+	return player
+
+
+## A player whose film is already in its texture.
+func _add_shown_player(path: String, screen: DrawableTexture2D) -> VideoStreamPlayer:
+	var player: VideoStreamPlayer = _add_player("")
+	player.target_texture = screen
+	player.stream = load(path)
+	player.play()
+	await _wait(0.3)
+	return player
+
+
+func _next_picture(screen: DrawableTexture2D) -> Image:
+	await RenderingServer.frame_post_draw
+	return screen.get_image()
+
+
+func _is_opaque(image: Image) -> bool:
+	if image == null or image.is_empty():
+		return false
+	var last: Vector2i = image.get_size() - Vector2i.ONE
+	for pixel: Vector2i in [Vector2i.ZERO, Vector2i(last.x, 0), Vector2i(0, last.y), last, last / 2]:
+		if image.get_pixelv(pixel).a < 0.99:
+			return false
+	return true
+
+
+func _is_red(image: Image) -> bool:
+	for x: int in range(0, image.get_width(), 8):
+		for y: int in range(0, image.get_height(), 8):
+			var color: Color = image.get_pixel(x, y)
+			if color.r < 0.95 or color.g > 0.05 or color.b > 0.05:
+				return false
+	return true
+
+
+## The number of different colors in a grid of pixels.
+func _colors(image: Image) -> int:
+	var colors: Dictionary[Color, bool] = {}
+	for x: int in range(0, image.get_width(), 8):
+		for y: int in range(0, image.get_height(), 8):
+			colors[image.get_pixel(x, y)] = true
+	return colors.size()
+
+
+## The mean difference of two pictures of one size, 0 to 1.
+func _difference(first: Image, second: Image) -> float:
+	var sum: float = 0.0
+	var count: int = 0
+	for x: int in range(0, first.get_width(), 4):
+		for y: int in range(0, first.get_height(), 4):
+			sum += absf(first.get_pixel(x, y).get_luminance() - second.get_pixel(x, y).get_luminance())
+			count += 1
+	return sum / count
+
+
+func _pause(player: VideoStreamPlayer, kind: String, paused: bool) -> void:
+	if kind == "the game":
+		get_tree().paused = paused
+	else:
+		player.paused = paused
+
+
+func _announce_error(cause: String) -> void:
+	print("  The next ERROR is an expected error: %s" % cause)
+
+
+func _wait(seconds: float) -> void:
+	var end: float = _time + seconds
+	while _time < end:
+		await get_tree().process_frame
+
+
+func _wait_until(condition: Callable, seconds: float = 5.0) -> void:
+	var end: float = _time + seconds
+	while _time < end and not condition.call():
+		await get_tree().process_frame
