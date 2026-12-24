@@ -1,18 +1,21 @@
 extends Node2D
-## Minimal example of Texture Paths: the factory of the wiki guide, steps 1 to 3. The valley (step 4) is Valley.gd.
+## Minimal example of Texture Paths: the factory of the wiki guide, steps 1 to 3. The first box is moved by Belt.gd. The valley (step 4) is Valley.gd.
 ## Wiki: https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Texture-Paths
 
 var band: TexturePath2D
 var starts: Dictionary[PathFollow2D, float] = {}
 
 
-func _ready() -> void:
-	# 1. Draw the belt
+func _enter_tree() -> void:
+	# 1. Draw the belt. Belt.gd needs it in its _ready().
 	band = add_band($Belt)
+	band.name = "Band"
 
-	# 2. Let the belt run
+
+func _ready() -> void:
+	# 2. Let the belt run. Belt.gd moves the first box, this script the other four.
 	band.autoscroll = 64.0
-	for box: PathFollow2D in $Belt.find_children("Box*", "PathFollow2D", false):
+	for box: PathFollow2D in $Belt.find_children("Box?", "PathFollow2D", false):
 		starts[box] = box.progress
 	$Switch.toggled.connect(_on_switch_toggled)
 
@@ -21,6 +24,7 @@ func _ready() -> void:
 		await get_tree().create_timer(0.2).timeout
 		print("The band has the points of the path: ", band.points == $Belt.curve.get_baked_points())
 		print("The belt runs: ", band.scroll_offset > 0.0)
+		print("The box moves with the belt: ", is_equal_approx($Belt/Box.progress, $Belt.start + band.scroll_offset))
 		get_tree().quit()
 
 

@@ -1,7 +1,8 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://texture-paths/scripts/cs/Example.cs" id="1"]
 [ext_resource type="Texture2D" path="res://texture-paths/textures/belt.png" id="2"]
+[ext_resource type="Script" path="res://texture-paths/scripts/cs/Belt.cs" id="3"]
 
 [sub_resource type="Shader" id="floor_shader"]
 code = "shader_type canvas_item;
@@ -46,6 +47,8 @@ color = Color(0.4824, 0.5059, 0.5333, 1)
 
 [node name="Belt" type="Path2D" parent="."]
 curve = SubResource("belt")
+script = ExtResource("3")
+Start = 130.0
 
 [node name="Box" type="PathFollow2D" parent="Belt"]
 z_index = 1

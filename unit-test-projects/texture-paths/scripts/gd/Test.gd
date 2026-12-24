@@ -176,7 +176,10 @@ func _test_several_bands() -> void: # REQ-4
 	path.add_child(gravel)
 	await _wait_for_draw()
 	expect(not _get_mesh_arrays(rails).is_empty() and not _get_mesh_arrays(gravel).is_empty(), "one path has two bands")
-	expect(is_equal_approx(rails.global_position.y, 0.03), "a band is moved up from the ground")
+	var rails_box := rails.global_transform * rails.get_aabb()
+	var gravel_box := gravel.global_transform * gravel.get_aabb()
+	expect(is_equal_approx(rails_box.size.z, 10.0) and is_equal_approx(rails_box.position.y, 0.03) and is_equal_approx(rails_box.end.y, 0.03), "the picture of a band is moved up from the ground (%s)" % rails_box)
+	expect(is_equal_approx(gravel_box.size.z, 10.0) and is_zero_approx(gravel_box.position.y) and is_zero_approx(gravel_box.end.y), "the other band stays on the ground (%s)" % gravel_box)
 	path.free()
 
 

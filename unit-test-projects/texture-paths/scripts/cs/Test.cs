@@ -211,7 +211,10 @@ public partial class Test : FeatureTest
         path.AddChild(node: gravel);
         await WaitForDraw();
         Expect(GetMeshArrays(rails).Count > 0 && GetMeshArrays(gravel).Count > 0, "one path has two bands");
-        Expect(Mathf.IsEqualApprox(rails.GlobalPosition.Y, 0.03f), "a band is moved up from the ground");
+        Aabb railsBox = rails.GlobalTransform * rails.GetAabb();
+        Aabb gravelBox = gravel.GlobalTransform * gravel.GetAabb();
+        Expect(Mathf.IsEqualApprox(railsBox.Size.Z, 10.0f) && Mathf.IsEqualApprox(railsBox.Position.Y, 0.03f) && Mathf.IsEqualApprox(railsBox.End.Y, 0.03f), $"the picture of a band is moved up from the ground ({railsBox})");
+        Expect(Mathf.IsEqualApprox(gravelBox.Size.Z, 10.0f) && Mathf.IsZeroApprox(gravelBox.Position.Y) && Mathf.IsZeroApprox(gravelBox.End.Y), $"the other band stays on the ground ({gravelBox})");
         path.Free();
     }
 
