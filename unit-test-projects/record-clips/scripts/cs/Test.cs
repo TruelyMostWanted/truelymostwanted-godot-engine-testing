@@ -78,6 +78,7 @@ public partial class Test : FeatureTest
         _tone.Play();
         await TestWindowClip();
         await TestViewClip();
+        await TestLastPictures();
         await TestSilentClip();
         await TestChosenOptions();
         await TestLongestTime();
@@ -87,6 +88,7 @@ public partial class Test : FeatureTest
         await TestWindowSize();
         TestUnwritableFile();
         await TestRemovedView();
+        await TestQuit();
         await TestWrongStart();
         await TestRecordKey();
         Expect(_failedPaths.Count == 0, "REQ-11: no clip failed");
@@ -218,6 +220,30 @@ public partial class Test : FeatureTest
         Expect(_picture != null, "REQ-22: the WebM plays in the engine");
     }
 
+    private async Task TestLastPictures()
+    {
+        for (int frames = 0; frames < 3; frames++)
+        {
+            string shortPath = Folder.PathJoin($"short {frames}.gif");
+            int count = _savedPaths.Count;
+            ClipRecorderServer.StartRecording(viewport: _view, path: shortPath);
+            for (int i = 0; i < frames; i++)
+            {
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            }
+            ClipRecorderServer.StopRecording();
+            ExpectEqual(await WaitSaved(count), shortPath, $"REQ-1: a clip that stops after {frames} frames is saved");
+            Expect(CountGifPictures(shortPath) >= 1, $"REQ-1: a clip that stops after {frames} frames has a picture");
+        }
+        var options = new ClipRecordingOptions { Format = ClipRecordingOptions.FormatEnum.Gif, FramesPerSecond = 10 };
+        int maxFps = Engine.MaxFps;
+        Engine.MaxFps = 5;
+        string path = await Record(_view, options);
+        Engine.MaxFps = maxFps;
+        // 5 frames in 1 s, each with another picture. The graphics card gives a picture back 2 to 3 frames later.
+        Expect(CountGifPictures(path) >= 4, "REQ-1: the pictures before the stop are in the clip");
+    }
+
     private async Task TestSilentClip()
     {
         string path = await Record(_view, GD.Load<ClipRecordingOptions>("res://resources/silent_webm.tres"));
@@ -291,7 +317,7 @@ public partial class Test : FeatureTest
         Engine.MaxFps = maxFps;
         double length = ClipRecorderServer.GetRecordingLength();
         Expect(Math.Abs(length - _seconds) < 0.4, "REQ-13: a slow game gives a clip of the real time");
-        Expect(ClipRecorderServer.GetDroppedFrameCount() >= 0, "REQ-13: left out pictures are counted");
+        ExpectEqual(ClipRecorderServer.GetDroppedFrameCount(), 0, "REQ-13: a slow game alone leaves no picture out");
         await Play(path);
         Expect(Math.Abs(_length - length) < 0.4, "REQ-13: the saved clip keeps its speed");
         Expect(_peak > 0.05f, "REQ-13: the sound is in the clip");
@@ -314,19 +340,24 @@ public partial class Test : FeatureTest
         Window window = GetWindow();
         Vector2I sizeBefore = window.Size;
         var options = new ClipRecordingOptions { MaxHeight = 4320 };
+        var square = new ColorRect { Position = new Vector2(270.0f, 200.0f), Size = new Vector2(100.0f, 100.0f) };
+        AddChild(square);
         window.Size = new Vector2I(640, 360);
         await Wait(0.2);
         Vector2I clipSize = window.Size;
         int count = _savedPaths.Count;
         ClipRecorderServer.StartRecording(options: options);
-        await Wait(0.5);
+        await Wait(0.2);
         window.Size = new Vector2I(640, 640);
-        await Wait(0.5);
+        await Wait(1.0);
         ClipRecorderServer.StopRecording();
         string path = await WaitSaved(count);
         window.Size = sizeBefore;
+        square.QueueFree();
         await Play(path);
         Expect(_picture != null && (_picture.GetSize() - clipSize).Length() <= 2.0, "REQ-16: the clip keeps its own size");
+        Rect2I white = FindWhite(_picture);
+        Expect(white.Size.X > 80 && Math.Abs(white.Size.X - white.Size.Y) <= 4, $"REQ-16: the picture is cut, not stretched: a square stays a square ({white.Size})");
     }
 
     private void TestUnwritableFile()
@@ -352,6 +383,35 @@ public partial class Test : FeatureTest
         await Play(path);
         Expect(_length > 0.5, "REQ-18: the clip up to the removed view is saved");
         ClipRecorderServer.CancelRecording();
+    }
+
+    private async Task TestQuit()
+    {
+        string path = Folder.PathJoin("quit.webm");
+        string method = RenderingServer.GetCurrentRenderingMethod();
+        string[] arguments = ["--path", ProjectSettings.GlobalizePath("res://"), "--rendering-method", method, "res://scenes/quit_while_recording.tscn"];
+        int process = OS.CreateProcess(OS.GetExecutablePath(), arguments);
+        Expect(process > 0, "REQ-18: a second game starts");
+        if (process <= 0)
+        {
+            return;
+        }
+        ulong end = Time.GetTicksMsec() + 30000;
+        while (OS.IsProcessRunning(process) && Time.GetTicksMsec() < end)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+        if (OS.IsProcessRunning(process))
+        {
+            OS.Kill(process);
+        }
+        ExpectEqual(OS.GetProcessExitCode(process), 0, "REQ-18: the game quits during a clip");
+        Expect(FileAccess.FileExists(path) && !HasPartFile(), "REQ-18: the clip up to there is saved");
+        if (FileAccess.FileExists(path))
+        {
+            await Play(path);
+            Expect(_picture != null && _length > 0.5, "REQ-18: the clip of the game that quit plays");
+        }
     }
 
     private async Task TestWrongStart()
@@ -452,6 +512,35 @@ public partial class Test : FeatureTest
         _picture = _player.GetVideoTexture()?.GetImage();
         _player.Stop();
         _player.Stream = null;
+    }
+
+    /// <summary>Every picture of a GIF starts with the same three bytes.</summary>
+    private static int CountGifPictures(string path)
+    {
+        return Regex.Matches(Convert.ToHexString(FileAccess.GetFileAsBytes(path)), "21F904").Count;
+    }
+
+    /// <summary>The area of the white pixels.</summary>
+    private static Rect2I FindWhite(Image picture)
+    {
+        var area = new Rect2I();
+        if (picture == null)
+        {
+            return area;
+        }
+        for (int y = 0; y < picture.GetHeight(); y++)
+        {
+            for (int x = 0; x < picture.GetWidth(); x++)
+            {
+                Color color = picture.GetPixel(x, y);
+                if (color.R > 0.8f && color.G > 0.8f && color.B > 0.8f)
+                {
+                    var pixel = new Rect2I(x, y, 1, 1);
+                    area = area.HasArea() ? area.Merge(pixel) : pixel;
+                }
+            }
+        }
+        return area;
     }
 
     /// <summary>A clip that is being written ends with .part.</summary>

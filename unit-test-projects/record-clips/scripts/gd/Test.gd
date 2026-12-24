@@ -57,6 +57,7 @@ func _test_clips() -> void:
 	_tone.play()
 	await _test_window_clip()
 	await _test_view_clip()
+	await _test_last_pictures()
 	await _test_silent_clip()
 	await _test_chosen_options()
 	await _test_longest_time()
@@ -66,6 +67,7 @@ func _test_clips() -> void:
 	await _test_window_size()
 	_test_unwritable_file()
 	await _test_removed_view()
+	await _test_quit()
 	await _test_wrong_start()
 	await _test_record_key()
 	expect(_failed_paths.is_empty(), "REQ-11: no clip failed")
@@ -193,6 +195,27 @@ func _test_view_clip() -> void:
 	expect(_picture != null, "REQ-22: the WebM plays in the engine")
 
 
+func _test_last_pictures() -> void:
+	for frames: int in 3:
+		var short_path: String = FOLDER.path_join("short %d.gif" % frames)
+		var count: int = _saved_paths.size()
+		ClipRecorderServer.start_recording(_view, null, short_path)
+		for i in frames:
+			await get_tree().process_frame
+		ClipRecorderServer.stop_recording()
+		expect_equal(await _wait_saved(count), short_path, "REQ-1: a clip that stops after %d frames is saved" % frames)
+		expect(_count_gif_pictures(short_path) >= 1, "REQ-1: a clip that stops after %d frames has a picture" % frames)
+	var options := ClipRecordingOptions.new()
+	options.format = ClipRecordingOptions.FORMAT_GIF
+	options.frames_per_second = 10
+	var max_fps: int = Engine.max_fps
+	Engine.max_fps = 5
+	var path: String = await _record(_view, options)
+	Engine.max_fps = max_fps
+	# 5 frames in 1 s, each with another picture. The graphics card gives a picture back 2 to 3 frames later.
+	expect(_count_gif_pictures(path) >= 4, "REQ-1: the pictures before the stop are in the clip")
+
+
 func _test_silent_clip() -> void:
 	var path: String = await _record(_view, load("res://resources/silent_webm.tres"))
 	await _play(path)
@@ -258,7 +281,7 @@ func _test_slow_game() -> void:
 	Engine.max_fps = max_fps
 	var length: float = ClipRecorderServer.get_recording_length()
 	expect(absf(length - _seconds) < 0.4, "REQ-13: a slow game gives a clip of the real time")
-	expect(ClipRecorderServer.get_dropped_frame_count() >= 0, "REQ-13: left out pictures are counted")
+	expect_equal(ClipRecorderServer.get_dropped_frame_count(), 0, "REQ-13: a slow game alone leaves no picture out")
 	await _play(path)
 	expect(absf(_length - length) < 0.4, "REQ-13: the saved clip keeps its speed")
 	expect(_peak > 0.05, "REQ-13: the sound is in the clip")
@@ -280,19 +303,26 @@ func _test_window_size() -> void:
 	var size_before: Vector2i = window.size
 	var options := ClipRecordingOptions.new()
 	options.max_height = 4320
+	var square := ColorRect.new()
+	square.position = Vector2(270.0, 200.0)
+	square.size = Vector2(100.0, 100.0)
+	add_child(square)
 	window.size = Vector2i(640, 360)
 	await _wait(0.2)
 	var clip_size: Vector2i = window.size
 	var count: int = _saved_paths.size()
 	ClipRecorderServer.start_recording(null, options)
-	await _wait(0.5)
+	await _wait(0.2)
 	window.size = Vector2i(640, 640)
-	await _wait(0.5)
+	await _wait(1.0)
 	ClipRecorderServer.stop_recording()
 	var path: String = await _wait_saved(count)
 	window.size = size_before
+	square.queue_free()
 	await _play(path)
 	expect(_picture != null and (_picture.get_size() - clip_size).length() <= 2.0, "REQ-16: the clip keeps its own size")
+	var white: Rect2i = _find_white(_picture)
+	expect(white.size.x > 80 and absi(white.size.x - white.size.y) <= 4, "REQ-16: the picture is cut, not stretched: a square stays a square (%s)" % white.size)
 
 
 func _test_unwritable_file() -> void:
@@ -316,6 +346,26 @@ func _test_removed_view() -> void:
 	await _play(path)
 	expect(_length > 0.5, "REQ-18: the clip up to the removed view is saved")
 	ClipRecorderServer.cancel_recording()
+
+
+func _test_quit() -> void:
+	var path: String = FOLDER.path_join("quit.webm")
+	var method: String = RenderingServer.get_current_rendering_method()
+	var arguments: PackedStringArray = ["--path", ProjectSettings.globalize_path("res://"), "--rendering-method", method, "res://scenes/quit_while_recording.tscn"]
+	var process: int = OS.create_process(OS.get_executable_path(), arguments)
+	expect(process > 0, "REQ-18: a second game starts")
+	if process <= 0:
+		return
+	var end: int = Time.get_ticks_msec() + 30000
+	while OS.is_process_running(process) and Time.get_ticks_msec() < end:
+		await get_tree().process_frame
+	if OS.is_process_running(process):
+		OS.kill(process)
+	expect_equal(OS.get_process_exit_code(process), 0, "REQ-18: the game quits during a clip")
+	expect(FileAccess.file_exists(path) and not _has_part_file(), "REQ-18: the clip up to there is saved")
+	if FileAccess.file_exists(path):
+		await _play(path)
+		expect(_picture != null and _length > 0.5, "REQ-18: the clip of the game that quit plays")
 
 
 func _test_wrong_start() -> void:
@@ -394,6 +444,25 @@ func _play(path: String) -> void:
 		_picture = texture.get_image()
 	_player.stop()
 	_player.stream = null
+
+
+## Every picture of a GIF starts with the same three bytes.
+func _count_gif_pictures(path: String) -> int:
+	return FileAccess.get_file_as_bytes(path).hex_encode().count("21f904")
+
+
+## The area of the white pixels.
+func _find_white(picture: Image) -> Rect2i:
+	var area := Rect2i()
+	if picture == null:
+		return area
+	for y in picture.get_height():
+		for x in picture.get_width():
+			var color: Color = picture.get_pixel(x, y)
+			if color.r > 0.8 and color.g > 0.8 and color.b > 0.8:
+				var pixel := Rect2i(x, y, 1, 1)
+				area = area.merge(pixel) if area.has_area() else pixel
+	return area
 
 
 ## A clip that is being written ends with .part.
