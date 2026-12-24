@@ -1,0 +1,18 @@
+[gd_resource type="AudioStreamTransitions" format=3]
+
+[ext_resource type="AudioStreamTransition" path="res://stream-transitions/resources/to_fight.tres" id="1"]
+[ext_resource type="AudioStreamTransition" path="res://stream-transitions/resources/to_calm.tres" id="2"]
+[ext_resource type="AudioStreamTransition" path="res://stream-transitions/resources/gentle.tres" id="3"]
+
+[sub_resource type="AudioStreamTransitionRule" id="rule_1"]
+from_path = "uid://cuk8r0qahrg8q"
+to_path = "uid://2vb8vy6o0mj1"
+transition = ExtResource("1")
+
+[sub_resource type="AudioStreamTransitionRule" id="rule_2"]
+to_path = "uid://cuk8r0qahrg8q"
+transition = ExtResource("2")
+
+[resource]
+rules = Array[AudioStreamTransitionRule]([SubResource("rule_1"), SubResource("rule_2")])
+default_transition = ExtResource("3")
