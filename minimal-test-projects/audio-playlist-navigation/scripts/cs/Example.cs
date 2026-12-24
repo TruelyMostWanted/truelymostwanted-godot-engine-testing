@@ -16,11 +16,12 @@ public partial class Example : VBoxContainer
     {
         _music = GetNode<AudioStreamPlayer>(path: "Music");
         _songs = (AudioStreamPlaylist)_music.Stream;
-        GetNode<Button>(path: "Next").Pressed += () => _music.PlayNextTrack();
-        GetNode<Button>(path: "Previous").Pressed += () => _music.PlayPreviousTrack();
-        GetNode<Button>(path: "Restart").Pressed += () => _music.RestartTrack();
-        GetNode<Button>(path: "Finish").Pressed += () => _music.FinishTrack();
+        GetNode<Button>(path: "Buttons/Next").Pressed += () => _music.PlayNextTrack();
+        GetNode<Button>(path: "Buttons/Previous").Pressed += () => _music.PlayPreviousTrack();
+        GetNode<Button>(path: "Buttons/Restart").Pressed += () => _music.RestartTrack();
+        GetNode<Button>(path: "Buttons/Finish").Pressed += () => _music.FinishTrack();
         _music.TrackChanged += OnTrackChanged;
+        _music.PositionChanged += position => GetNode<ProgressBar>(path: "Progress").Value = position;
         FillSongs();
 
         // Without a window: press Next, click a song, switch all radios, then quit.
@@ -28,7 +29,7 @@ public partial class Example : VBoxContainer
         {
             await ToSignal(_music, AudioStreamPlayer.SignalName.TrackChanged);
             GD.Print("Playing: ", GetNode<Label>(path: "Title").Text);
-            GetNode<Button>(path: "Next").EmitSignal(BaseButton.SignalName.Pressed);
+            GetNode<Button>(path: "Buttons/Next").EmitSignal(BaseButton.SignalName.Pressed);
             await ToSignal(_music, AudioStreamPlayer.SignalName.TrackChanged);
             GD.Print("After Next: ", GetNode<Label>(path: "Title").Text);
             GetNode<ItemList>(path: "Songs").EmitSignal(ItemList.SignalName.ItemSelected, 3);
@@ -43,6 +44,8 @@ public partial class Example : VBoxContainer
     {
         GetNode<Label>(path: "Title").Text = _songs.GetStreamName(index: (int)index);
         GetNode<ItemList>(path: "Songs").Select((int)index);
+        GetNode<ProgressBar>(path: "Progress").MaxValue = _songs.GetStreamLength(index: (int)index);
+        GetNode<ProgressBar>(path: "Progress").Value = 0.0;
     }
 
     // Step 3: let the player choose a song.

@@ -8,18 +8,19 @@ extends VBoxContainer
 @onready var songs := music.stream as AudioStreamPlaylist
 
 func _ready() -> void:
-	$Next.pressed.connect(func() -> void: music.play_next_track())
-	$Previous.pressed.connect(func() -> void: music.play_previous_track())
-	$Restart.pressed.connect(func() -> void: music.restart_track())
-	$Finish.pressed.connect(func() -> void: music.finish_track())
+	$Buttons/Next.pressed.connect(func() -> void: music.play_next_track())
+	$Buttons/Previous.pressed.connect(func() -> void: music.play_previous_track())
+	$Buttons/Restart.pressed.connect(func() -> void: music.restart_track())
+	$Buttons/Finish.pressed.connect(func() -> void: music.finish_track())
 	music.track_changed.connect(_on_track_changed)
+	music.position_changed.connect(func(position: float) -> void: $Progress.value = position)
 	fill_songs()
 
 	# Without a window: press Next, click a song, switch all radios, then quit.
 	if DisplayServer.get_name() == "headless":
 		await music.track_changed
 		print("Playing: ", $Title.text)
-		$Next.pressed.emit()
+		$Buttons/Next.pressed.emit()
 		await music.track_changed
 		print("After Next: ", $Title.text)
 		$Songs.item_selected.emit(3)
@@ -31,6 +32,8 @@ func _ready() -> void:
 func _on_track_changed(index: int, _stream: AudioStream) -> void:
 	$Title.text = songs.get_stream_name(index)
 	$Songs.select(index)
+	$Progress.max_value = songs.get_stream_length(index)
+	$Progress.value = 0.0
 
 # Step 3: let the player choose a song.
 func fill_songs() -> void:

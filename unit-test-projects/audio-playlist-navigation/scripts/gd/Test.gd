@@ -202,8 +202,9 @@ func _test_change() -> void:
 	transition.fade_in_duration = 0.0
 	var list := AudioStreamTransitions.new()
 	list.default_transition = transition
-	radio = await _start(AudioStreamPlayer.new(), playlist)
-	radio.player.transitions = list
+	var player := AudioStreamPlayer.new()
+	player.transitions = list # Read when the playlist starts.
+	radio = await _start(player, playlist)
 	start = Time.get_ticks_msec()
 	radio.player.play_next_track()
 	await _wait_change(radio, 1)

@@ -254,8 +254,9 @@ public partial class Test : FeatureTest
             FadeInDuration = 0.0f,
         };
         radio = Plain(playlist);
-        await Start(radio);
+        // Read when the playlist starts.
         ((AudioStreamPlayer)radio.Node).Transitions = new AudioStreamTransitions { DefaultTransition = transition };
+        await Start(radio);
         start = Time.GetTicksMsec();
         radio.Next(1);
         await WaitChange(radio, 1);

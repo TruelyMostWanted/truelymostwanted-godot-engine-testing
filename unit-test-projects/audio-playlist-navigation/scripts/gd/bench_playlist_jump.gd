@@ -23,7 +23,9 @@ func _initialize() -> void:
 func _run() -> void:
 	for _run_number: int in RUNS:
 		await _measure_mix()
+		await _measure_gap("silence at the change between two songs without a fade", false)
 		if _has_calls:
+			await _measure_gap("silence when one song repeats", true)
 			await _measure_cut()
 			await _measure_call()
 	print("| REQ-25 row | Median (us) | Minimum (us) | Maximum (us) |")
@@ -65,6 +67,26 @@ func _measure_mix() -> void:
 	player.free()
 
 
+## Silence at the end of a loud song of one second, counted in the mixed samples. One sample is 22.7 us at 44100 Hz.
+func _measure_gap(row: String, repeat: bool) -> void:
+	var playlist: AudioStreamPlaylist = _playlist(2, false, 1, 100)
+	if repeat:
+		playlist.set("loop_track", true)
+	var player: AudioStreamPlayer = await _play(playlist)
+	player.stream_paused = true
+	await create_timer(0.2).timeout
+	var playback: AudioStreamPlayback = player.get_stream_playback()
+	var quiet: int = 0
+	var mixed: int = 0
+	while mixed < AudioServer.get_mix_rate(): # One second: exactly one end of a song.
+		for frame: Vector2 in playback.mix_audio(1.0, BLOCK_FRAMES):
+			if absf(frame.x) < 0.1:
+				quiet += 1
+		mixed += BLOCK_FRAMES
+	_add_time(row, quiet * 1000000.0 / AudioServer.get_mix_rate())
+	player.free()
+
+
 func _measure_call() -> void:
 	var player: AudioStreamPlayer = await _play(_playlist(TRACKS, true))
 	var start: int = Time.get_ticks_usec()
@@ -82,7 +104,8 @@ func _play(playlist: AudioStreamPlaylist) -> AudioStreamPlayer:
 	return player
 
 
-func _playlist(tracks: int, shuffle: bool) -> AudioStreamPlaylist:
+## Songs of one value: 0 is silence, 100 is loud.
+func _playlist(tracks: int, shuffle: bool, seconds: int = 30, value: int = 0) -> AudioStreamPlaylist:
 	var playlist := AudioStreamPlaylist.new()
 	playlist.fade_time = 0.0
 	playlist.shuffle = shuffle
@@ -90,7 +113,8 @@ func _playlist(tracks: int, shuffle: bool) -> AudioStreamPlaylist:
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
 	wav.mix_rate = 44100
 	var data := PackedByteArray()
-	data.resize(30 * 44100 * 2)
+	data.resize(seconds * 44100 * 2)
+	data.fill(value) # Both bytes of a sample: 100 gives 25700 of 32767.
 	wav.data = data
 	for i: int in tracks:
 		playlist.add_stream(wav)
