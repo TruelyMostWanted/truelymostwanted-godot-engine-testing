@@ -3,6 +3,14 @@ extends FeatureTest
 
 const EDITED_PATH := "user://skills_edited.json"
 const QUEST_PATH := "user://royal_sword.tres"
+## REQ-1: what I want -> what the guide must name for it.
+const CASES := {
+	"Things that need other things: skills, quests, technologies, recipes": "A data file",
+	"A story that goes on step by step, waits and branches": "[[Class-FlowGraph]]",
+	"The cheapest way on a map without positions": "`AStar2D` with your own costs",
+	"Roads drawn in a 2D scene": "[[Class-PathGraph2D]]",
+	"Ways on painted tiles": "(Tile-Map-Pathfinding)",
+}
 
 
 ## Writes down the errors, so that a test can expect exactly the ones it causes.
@@ -24,6 +32,7 @@ var _errors := ErrorLog.new()
 
 func _run_tests() -> void:
 	OS.add_logger(_errors)
+	_test_what_to_take()
 	_test_missing()
 	_test_open()
 	_test_quest_list()
@@ -36,6 +45,21 @@ func _run_tests() -> void:
 	_test_star_map()
 	expect_equal(_errors.take(), [], "no other error in the console")
 	OS.remove_logger(_errors)
+
+
+# what_to_take.md is the section "What to take" of the guide, unchanged.
+func _test_what_to_take() -> void:
+	var rows := {}
+	for line in FileAccess.get_file_as_string("res://resources/what_to_take.md").split("\n"):
+		if line.begins_with("| "):
+			var cells := line.split("|")
+			rows[cells[1].strip_edges()] = cells[2].strip_edges()
+	rows.erase("You want")
+	expect_equal(rows.keys(), CASES.keys(), "REQ-1: the guide has one row for each case")
+	for want: String in CASES:
+		expect(rows.get(want, "").contains(CASES[want]), "REQ-1: %s: take %s" % [want, CASES[want]])
+	for type: String in ["FlowGraph", "AStar2D", "PathGraph2D"]:
+		expect(ClassDB.class_exists(type), "REQ-1: the engine has the named class %s" % type)
 
 
 func _test_missing() -> void:

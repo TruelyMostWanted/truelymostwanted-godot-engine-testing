@@ -13,6 +13,16 @@ public partial class Test : FeatureTest
     private const string EditedPath = "user://skills_edited.json";
     private const string QuestPath = "user://royal_sword.tres";
 
+    /// <summary>REQ-1: what I want, and what the guide must name for it.</summary>
+    private static readonly Dictionary<string, string> Cases = new()
+    {
+        ["Things that need other things: skills, quests, technologies, recipes"] = "A data file",
+        ["A story that goes on step by step, waits and branches"] = "[[Class-FlowGraph]]",
+        ["The cheapest way on a map without positions"] = "`AStar2D` with your own costs",
+        ["Roads drawn in a 2D scene"] = "[[Class-PathGraph2D]]",
+        ["Ways on painted tiles"] = "(Tile-Map-Pathfinding)",
+    };
+
     private readonly ErrorLog _errors = new();
 
     /// <summary>Writes down the errors, so that a test can expect exactly the ones it causes.</summary>
@@ -37,6 +47,7 @@ public partial class Test : FeatureTest
     protected override Task RunTests()
     {
         OS.AddLogger(_errors);
+        TestWhatToTake();
         TestMissing();
         TestOpen();
         TestQuestList();
@@ -50,6 +61,30 @@ public partial class Test : FeatureTest
         ExpectEqual(_errors.Take(), "", "no other error in the console");
         OS.RemoveLogger(_errors);
         return Task.CompletedTask;
+    }
+
+    // what_to_take.md is the section "What to take" of the guide, unchanged.
+    private void TestWhatToTake()
+    {
+        var rows = new Dictionary<string, string>();
+        foreach (string line in FileAccess.GetFileAsString("res://resources/what_to_take.md").Split('\n'))
+        {
+            if (line.StartsWith("| "))
+            {
+                string[] cells = line.Split('|');
+                rows[cells[1].Trim()] = cells[2].Trim();
+            }
+        }
+        rows.Remove("You want");
+        ExpectEqual(Join(rows.Keys), Join(Cases.Keys), "REQ-1: the guide has one row for each case");
+        foreach ((string want, string take) in Cases)
+        {
+            Expect(rows.GetValueOrDefault(want, "").Contains(take), $"REQ-1: {want}: take {take}");
+        }
+        foreach (string type in new[] { "FlowGraph", "AStar2D", "PathGraph2D" })
+        {
+            Expect(ClassDB.ClassExists(type), $"REQ-1: the engine has the named class {type}");
+        }
     }
 
     private void TestMissing()
