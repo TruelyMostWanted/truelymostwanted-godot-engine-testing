@@ -98,6 +98,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `dates-and-times/` | [Dates-And-Times](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Dates-And-Times) | #920 |
 | `dialogue-graphs/` | [Dialogue-Graphs](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Dialogue-Graphs) | #259 |
 | `engine-settings/` | [Engine-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Engine-Settings) | #26 |
+| `event-boards/` | [Event-Boards](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Event-Boards) | #1239 |
 | `file-manifests/` | [File-Manifests](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/File-Manifests) | #7, #8 |
 | `flow-graph-debugger/` | [Flow-Graph-Debugger](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Flow-Graph-Debugger) | #276 |
 | `flow-graph-formats/` | [Flow-Graph-Formats](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Flow-Graph-Formats) | #258 |

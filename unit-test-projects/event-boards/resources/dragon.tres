@@ -1,0 +1,12 @@
+[gd_resource type="NamedEvents" format=3]
+
+[sub_resource type="NamedEvent" id="1_dragon"]
+event_name = &"dragon/appears"
+payload = 2
+
+[sub_resource type="NamedEvent" id="2_message"]
+event_name = &"message/shown"
+payload = "A dragon appears!"
+
+[resource]
+events = Array[NamedEvent]([SubResource("1_dragon"), SubResource("2_message")])
