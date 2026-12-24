@@ -1,10 +1,11 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
 using TruelyInteractive.Checks;
 
 namespace TruelyInteractive.SqliteDatabaseDock;
 
-/// <summary>Cases O6 and P4 of the SQLite Database dock (#878): the database file on disk against what SQLiteDatabase reports. Same tests as scripts/gd/Test.gd.</summary>
+/// <summary>Cases O6 and P4 of the SQLite Database dock (#878): the database file on disk against what SQLiteDatabase reports. REQ-7 and REQ-9 of the Create Table window (#1627): the table made from a class. Same tests as scripts/gd/Test.gd.</summary>
 public partial class Test : FeatureTest
 {
     private const string Path = "user://sqlite_database_dock_checks.db";
@@ -17,6 +18,8 @@ public partial class Test : FeatureTest
         Remove();
         TestCreateInsertRetypeRead();
         Remove();
+        TestOwnProperties();
+        TestSaveIntoClassTable();
         return Task.CompletedTask;
     }
 
@@ -101,4 +104,69 @@ public partial class Test : FeatureTest
         reader.Close();
         Expect(FileText().Contains("staff"), "P4: the row text is in the file bytes");
     }
+
+    // The columns saving an empty list of swords makes: `name type`, sorted.
+    private string GetSwordColumns(SQLiteOptions options)
+    {
+        var db = new SQLiteDatabase();
+        db.Open(path: ":memory:");
+        var result = SQLiteSerializer.TrySerializeToTable(db: db, table: "swords", value: new Godot.Collections.Array<Sword>(), options: options);
+        Expect(result.IsOk(), "REQ-7: an empty list makes the table");
+        var names = new List<string>();
+        foreach (SQLiteColumn column in db.GetColumns("swords"))
+        {
+            names.Add($"{column.Name} {column.DeclaredType}");
+        }
+        names.Sort(string.CompareOrdinal);
+        db.Close();
+        return string.Join(", ", names);
+    }
+
+    // REQ-7: all properties, or only those of the chosen class.
+    private void TestOwnProperties()
+    {
+        var options = SQLiteOptions.CreateFromProjectSettings();
+        ExpectEqual(GetSwordColumns(options), "id INTEGER, kind TEXT enum, name TEXT, pos.x REAL vector2, pos.y REAL vector2, sharp INTEGER bool, shop_id INTEGER", "REQ-7: with inherited properties");
+        options.Mapping.Selection = new PropertySelection { Properties = ["shop_id", "kind", "sharp", "pos"] };
+        ExpectEqual(GetSwordColumns(options), "kind TEXT enum, pos.x REAL vector2, pos.y REAL vector2, sharp INTEGER bool, shop_id INTEGER", "REQ-7: only the properties of Sword");
+    }
+
+    // REQ-9: an object saves into the unchanged table made from its class.
+    private void TestSaveIntoClassTable()
+    {
+        var db = new SQLiteDatabase();
+        db.Open(path: ":memory:");
+        ExpectEqual(db.Execute("CREATE TABLE swords (shop_id INTEGER, kind TEXT enum, sharp INTEGER bool, \"pos.x\" REAL vector2, \"pos.y\" REAL vector2, id INTEGER PRIMARY KEY NOT NULL, name TEXT);"), Error.Ok, "REQ-9: create the table");
+        var sword = new Sword { Id = 1, Name = "Dawn", Kind = Sword.KindType.Axe, Sharp = true, Pos = new Vector2(1, 2) };
+        var result = SQLiteSerializer.TrySerializeToTable(db: db, table: "swords", value: new Godot.Collections.Array<Sword> { sword });
+        Expect(result.IsOk(), "REQ-9: saving gives no error");
+        ExpectEqual(result.GetWarnings().Length, 0, "REQ-9: saving gives no warning");
+        ExpectEqual(db.GetColumnCount("swords"), 7, "REQ-9: no column is added");
+        var rows = db.Query("SELECT * FROM swords;");
+        ExpectEqual(rows.Count, 1, "REQ-9: one row");
+        if (rows.Count == 1)
+        {
+            ExpectEqual((string)rows[0]["kind"], "axe", "REQ-9: the enum is its name");
+            ExpectEqual((int)rows[0]["sharp"], 1, "REQ-9: the bool is 1");
+            ExpectEqual((double)rows[0]["pos.y"], 2.0, "REQ-9: the Vector2 is in two columns");
+        }
+        db.Close();
+    }
+}
+
+/// <summary>The base class of the checks REQ-7 and REQ-9.</summary>
+public partial class BaseItem : Resource
+{
+    [Export] public int Id { get; set; }
+    [Export] public string Name { get; set; }
+}
+
+/// <summary>The class a table is made from.</summary>
+public partial class Sword : BaseItem
+{
+    public enum KindType { Blade, Axe }
+    [Export] public int ShopId { get; set; }
+    [Export] public KindType Kind { get; set; }
+    [Export] public bool Sharp { get; set; }
+    [Export] public Vector2 Pos { get; set; }
 }
