@@ -162,6 +162,7 @@ public partial class Test : FeatureTest
         {
             GD.Print($"  renderer: {RenderingServer.GetCurrentRenderingMethod()}");
             await TestPictureInEveryFrame();
+            await TestPictureOfAFilmThatStartsAgain();
         }
         else
         {
@@ -178,10 +179,23 @@ public partial class Test : FeatureTest
             await TestMissingFilm();
             await TestPause();
             await TestEndOfTheList();
+            await TestAnyFilm();
+            await TestForwardAndBack();
+            await TestEndsWithoutARepeat();
+            await TestBackInARandomOrder();
+            await TestQuickCalls();
+            await TestStartAgain();
+            await TestEndAFilm();
+            await TestCallsWhileAFilmRepeats();
+            await TestCallsIfNothingPlays();
+            await TestCallsDuringAChange();
             await TestJumpInTime();
             await TestSubtitles();
             await TestCutscene();
-            TestInWindows();
+            if (OS.HasFeature(tagName: "pc")) // A phone or the web cannot start the project a second time.
+            {
+                TestInWindows();
+            }
             AudioServer.RemoveBus(AudioServer.GetBusIndex("Film"));
         }
         ExpectEqual(_log.Take(), "", "no other error or warning");
@@ -471,6 +485,217 @@ public partial class Test : FeatureTest
         }
     }
 
+    // REQ-6
+    private async Task TestAnyFilm()
+    {
+        VideoStreamPlayer player = AddPlayer(ListFile("gallery"));
+        player.Transitions = Transitions(null, Crossfade);
+        var watch = new Watch(player);
+        player.PlayTrack(index: 1);
+        await ChangeOver(player);
+        ExpectEqual(watch.Order, "1", "REQ-6: if nothing plays, the list starts with the chosen film");
+        await Wait(0.2);
+        player.PlayTrack(index: 0);
+        await Wait(0.1);
+        Expect(player.IsTransitioning(), "REQ-6: a call changes with the transition of the lists");
+        await ChangeOver(player);
+        ExpectEqual(watch.Order, "1 0", "REQ-6: the chosen film plays");
+        ExpectEqual(player.GetCurrentTrackStream(), Film(Studio), "REQ-6: and is the current one");
+        player.Free();
+    }
+
+    // REQ-7, REQ-8
+    private async Task TestForwardAndBack()
+    {
+        VideoStreamPlayer player = AddPlayer(ListFile("gallery"));
+        player.Play();
+        (int Amount, int Index, string Name)[] steps =
+        [
+            (1, 1, "REQ-7: one film forward"),
+            (-1, 0, "REQ-7: one film back"),
+            (2, 2, "REQ-7: two films forward"),
+            (1, 0, "REQ-8: forward from the last film leads to the first one"),
+            (-1, 2, "REQ-8: back from the first film leads to the last one"),
+            (7, 0, "REQ-8: forward by more films than the list has"),
+            (-8, 1, "REQ-8: back by more films than the list has"),
+        ];
+        foreach (var (amount, index, name) in steps)
+        {
+            await Go(player, amount);
+            ExpectEqual(player.GetCurrentTrackIndex(), index, name);
+        }
+        player.Free();
+    }
+
+    // REQ-9
+    private async Task TestEndsWithoutARepeat()
+    {
+        VideoStreamPlayer player = AddPlayer(ListFile("intro"));
+        var watch = new Watch(player);
+        player.Play();
+        await Go(player, 2);
+        await Go(player, -5);
+        ExpectEqual(watch.Order, "0 2 0", "REQ-9: back stops at the first film");
+        await Wait(0.3);
+        await Go(player, -1);
+        Expect(watch.Tracks.Count == 3 && player.StreamPosition > 0.1, "REQ-9: back at the first film lets it go on");
+        await Go(player, 2);
+        await Go(player, 1);
+        Expect(watch.Finished == 1 && !player.IsPlaying(), "REQ-9: forward from the last film ends the list");
+        ExpectEqual(watch.Order, "0 2 0 2", "REQ-9: and no other film starts");
+        player.Free();
+    }
+
+    // REQ-10
+    private async Task TestBackInARandomOrder()
+    {
+        GD.Seed(seed: 1564);
+        var list = (VideoStreamPlaylist)ListFile("gallery").Duplicate();
+        list.Shuffle = true;
+        VideoStreamPlayer player = AddPlayer(list);
+        var watch = new Watch(player);
+        player.Play();
+        for (int i = 0; i < 5; i++) // Into the second round.
+        {
+            await Go(player, 1);
+        }
+        long[] forward = watch.Tracks.ToArray();
+        watch.Tracks.Clear();
+        for (int i = 0; i < 5; i++)
+        {
+            await Go(player, -1);
+        }
+        ExpectEqual(watch.Order, string.Join(" ", Enumerable.Reverse(forward).Skip(1)), "REQ-10: back leads through the films that were shown, also from the last round");
+        watch.Tracks.Clear();
+        for (int i = 0; i < 5; i++)
+        {
+            await Go(player, 1);
+        }
+        ExpectEqual(watch.Order, string.Join(" ", forward.Skip(1)), "REQ-10: forward leads through the same films again");
+        player.Free();
+    }
+
+    // REQ-12
+    private async Task TestQuickCalls()
+    {
+        foreach (bool withCrossfade in new[] { false, true })
+        {
+            string kind = withCrossfade ? "with a crossfade" : "with a cut";
+            VideoStreamPlayer player = AddPlayer(ListFile("gallery"));
+            if (withCrossfade)
+            {
+                player.Transitions = Transitions(null, Crossfade);
+            }
+            player.Play();
+            await Wait(0.1);
+            player.PlayNextTrack();
+            player.PlayNextTrack();
+            await ChangeOver(player);
+            ExpectEqual(player.GetCurrentTrackIndex(), 2, $"REQ-12: two quick calls lead two films further, {kind}");
+            player.Free();
+        }
+    }
+
+    // REQ-32
+    private async Task TestStartAgain()
+    {
+        VideoStreamPlayer player = AddPlayer(ListFile("gallery"));
+        var watch = new Watch(player);
+        player.Play();
+        await Go(player, 1);
+        await Wait(0.5);
+        player.RestartTrack();
+        Expect(player.IsPlaying() && player.StreamPosition < 0.2, $"REQ-32: the film starts again (at {player.StreamPosition:F2} s)");
+        await ChangeOver(player);
+        ExpectEqual(watch.Order, "0 1 1", "REQ-32: TrackChanged names the same film again");
+        await Go(player, 1);
+        ExpectEqual(watch.Order, "0 1 1 2", "REQ-32: the order stays");
+        player.Free();
+    }
+
+    // REQ-33
+    private async Task TestEndAFilm()
+    {
+        VideoStreamPlayer player = AddPlayer(ListFile("intro"));
+        player.Transitions = Transitions(Crossfade, null);
+        var watch = new Watch(player);
+        player.Play();
+        await Wait(0.1);
+        player.FinishTrack();
+        await Wait(0.1);
+        Expect(player.IsTransitioning(), "REQ-33: the change is the same as at the end of the film");
+        await ChangeOver(player);
+        player.FinishTrack();
+        await ChangeOver(player);
+        ExpectEqual(watch.Order, "0 1 2", "REQ-33: the next film comes");
+        player.FinishTrack();
+        Expect(watch.Finished == 1 && !player.IsPlaying(), "REQ-33: ending the last film ends the list");
+        player.Stream = ListFile("gallery");
+        player.PlayTrack(index: 2);
+        player.FinishTrack();
+        await ChangeOver(player);
+        ExpectEqual(player.GetCurrentTrackIndex(), 0, "REQ-33: if the list repeats, the first film comes");
+        player.Free();
+    }
+
+    // REQ-34, REQ-38
+    private async Task TestCallsWhileAFilmRepeats()
+    {
+        var list = (VideoStreamPlaylist)ListFile("gallery").Duplicate();
+        list.LoopTrack = true;
+        VideoStreamPlayer player = AddPlayer(list, 4f);
+        var watch = new Watch(player);
+        player.Play();
+        await Go(player, 1);
+        ExpectEqual(watch.Order, "0 1", "REQ-34: forward leads to the next film, also while a film repeats");
+        await WaitUntil(() => watch.Tracks.Count >= 4);
+        ExpectEqual(watch.Order, "0 1 1 1", "REQ-34: then this one repeats");
+        await Wait(0.1);
+        watch.Tracks.Clear();
+        player.FinishTrack();
+        Expect(player.IsPlaying() && player.StreamPosition < 0.2, $"REQ-38: ending the film starts it again (at {player.StreamPosition:F2} s)");
+        await ChangeOver(player);
+        ExpectEqual(watch.Order, "1", "REQ-38: the same film, once");
+        player.Free();
+    }
+
+    // REQ-37
+    private async Task TestCallsIfNothingPlays()
+    {
+        (string Name, Action<VideoStreamPlayer> Call)[] calls = [("RestartTrack", p => p.RestartTrack()), ("FinishTrack", p => p.FinishTrack())];
+        foreach (var (name, call) in calls)
+        {
+            VideoStreamPlayer player = AddPlayer(ListFile("intro"));
+            var watch = new Watch(player);
+            call(player);
+            await ChangeOver(player);
+            Expect(player.IsPlaying() && watch.Order == "0", $"REQ-37: if nothing plays, {name}() starts the list with its first film");
+            player.Free();
+        }
+    }
+
+    // REQ-37
+    private async Task TestCallsDuringAChange()
+    {
+        // The films that start: the first one, the one that comes in, and the one after the call.
+        (string Name, Action<VideoStreamPlayer> Call, string Order)[] calls = [("RestartTrack", p => p.RestartTrack(), "0 1 1"), ("FinishTrack", p => p.FinishTrack(), "0 1 2")];
+        foreach (var (name, call, order) in calls)
+        {
+            VideoStreamPlayer player = AddPlayer(ListFile("intro"));
+            player.Transitions = Transitions(null, Crossfade);
+            var watch = new Watch(player);
+            player.Play();
+            await Wait(0.1);
+            player.PlayNextTrack();
+            await Wait(0.2);
+            Expect(player.IsTransitioning(), $"REQ-37: a change runs before {name}()");
+            call(player);
+            await ChangeOver(player);
+            ExpectEqual(watch.Order, order, $"REQ-37: during a change, {name}() counts for the film that comes in");
+            player.Free();
+        }
+    }
+
     // REQ-25
     private async Task TestJumpInTime()
     {
@@ -609,6 +834,40 @@ public partial class Test : FeatureTest
         }
     }
 
+    // REQ-32, REQ-38
+    private async Task TestPictureOfAFilmThatStartsAgain()
+    {
+        (string Name, Action<VideoStreamPlayer> Call, string Requirement)[] calls = [("RestartTrack", p => p.RestartTrack(), "REQ-32"), ("FinishTrack", p => p.FinishTrack(), "REQ-38")];
+        foreach (var (name, call, requirement) in calls)
+        {
+            var screen = new DrawableTexture2D();
+            var list = (VideoStreamPlaylist)ListFile("gallery").Duplicate();
+            list.LoopTrack = true;
+            VideoStreamPlayer player = AddPlayer(list);
+            player.TargetTexture = screen;
+            player.OutputMode = VideoStreamPlayer.OutputModeEnum.DirectAndTexture;
+            var watch = new Watch(player);
+            player.Play();
+            await Wait(0.3);
+            int empty = 0;
+            for (int i = 0; i < 30; i++)
+            {
+                if (i % 10 == 0)
+                {
+                    call(player);
+                }
+                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                if (!IsOpaque(screen.GetImage()) || !IsShown(GetViewport().GetTexture().GetImage()))
+                {
+                    empty++;
+                }
+            }
+            ExpectEqual(watch.Order, "0 0 0 0", $"{requirement}: {name}() starts the film again");
+            ExpectEqual(empty, 0, $"{requirement}: {name}() shows no empty frame");
+            player.Free();
+        }
+    }
+
     private void AddBus()
     {
         AudioServer.AddBus();
@@ -651,6 +910,8 @@ public partial class Test : FeatureTest
     }
 
     private static VideoStream Film(string path) => GD.Load<VideoStream>(path: path);
+
+    private static VideoStreamTransition Crossfade => GD.Load<VideoStreamTransition>(path: "res://resources/crossfade.tres");
 
     private static VideoStreamPlaylist ListFile(string fileName) => GD.Load<VideoStreamPlaylist>(path: $"res://resources/{fileName}.tres");
 
@@ -706,6 +967,22 @@ public partial class Test : FeatureTest
         }
         return false;
     }
+
+    /// <summary>Goes forward, or back with a negative amount.</summary>
+    private async Task Go(VideoStreamPlayer player, int amount)
+    {
+        if (amount > 0)
+        {
+            player.PlayNextTrack(amount: amount);
+        }
+        else
+        {
+            player.PlayPreviousTrack(amount: -amount);
+        }
+        await ChangeOver(player);
+    }
+
+    private Task ChangeOver(VideoStreamPlayer player) => WaitUntil(() => !player.IsTransitioning());
 
     private void Pause(VideoStreamPlayer player, string kind, bool paused)
     {

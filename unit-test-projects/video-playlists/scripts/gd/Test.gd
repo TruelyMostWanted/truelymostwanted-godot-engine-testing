@@ -135,6 +135,7 @@ func _run_tests() -> void:
 	if DisplayServer.get_name() != "headless":
 		print("  renderer: %s" % RenderingServer.get_current_rendering_method())
 		await _test_picture_in_every_frame()
+		await _test_picture_of_a_film_that_starts_again()
 	else:
 		_add_bus()
 		await _measure_full_volume()
@@ -149,10 +150,21 @@ func _run_tests() -> void:
 		await _test_missing_film()
 		await _test_pause()
 		await _test_end_of_the_list()
+		await _test_any_film()
+		await _test_forward_and_back()
+		await _test_ends_without_a_repeat()
+		await _test_back_in_a_random_order()
+		await _test_quick_calls()
+		await _test_start_again()
+		await _test_end_a_film()
+		await _test_calls_while_a_film_repeats()
+		await _test_calls_if_nothing_plays()
+		await _test_calls_during_a_change()
 		await _test_jump_in_time()
 		await _test_subtitles()
 		await _test_cutscene()
-		_test_in_windows()
+		if OS.has_feature("pc"): # A phone or the web cannot start the project a second time.
+			_test_in_windows()
 		AudioServer.remove_bus(AudioServer.get_bus_index("Film"))
 	expect_equal(_log.take(), "", "no other error or warning")
 	OS.remove_logger(_log)
@@ -401,6 +413,191 @@ func _test_end_of_the_list() -> void:
 		player.free()
 
 
+# REQ-6
+func _test_any_film() -> void:
+	var player: VideoStreamPlayer = _add_player(_list("gallery"))
+	player.transitions = _transitions(null, load("res://resources/crossfade.tres"))
+	var watch := Watch.new(player)
+	player.play_track(1)
+	await _change_over(player)
+	expect_equal(watch.tracks, [1], "REQ-6: if nothing plays, the list starts with the chosen film")
+	await _wait(0.2)
+	player.play_track(0)
+	await _wait(0.1)
+	expect(player.is_transitioning(), "REQ-6: a call changes with the transition of the lists")
+	await _change_over(player)
+	expect_equal(watch.tracks, [1, 0], "REQ-6: the chosen film plays")
+	expect_equal(player.get_current_track_stream(), load(STUDIO), "REQ-6: and is the current one")
+	player.free()
+
+
+# REQ-7, REQ-8
+func _test_forward_and_back() -> void:
+	var player: VideoStreamPlayer = _add_player(_list("gallery"))
+	player.play()
+	# The amount, the film it leads to, the name of the check.
+	for step: Array in [
+		[1, 1, "REQ-7: one film forward"],
+		[-1, 0, "REQ-7: one film back"],
+		[2, 2, "REQ-7: two films forward"],
+		[1, 0, "REQ-8: forward from the last film leads to the first one"],
+		[-1, 2, "REQ-8: back from the first film leads to the last one"],
+		[7, 0, "REQ-8: forward by more films than the list has"],
+		[-8, 1, "REQ-8: back by more films than the list has"],
+	]:
+		await _go(player, step[0])
+		expect_equal(player.get_current_track_index(), step[1], step[2])
+	player.free()
+
+
+# REQ-9
+func _test_ends_without_a_repeat() -> void:
+	var player: VideoStreamPlayer = _add_player(_list("intro"))
+	var watch := Watch.new(player)
+	player.play()
+	await _go(player, 2)
+	await _go(player, -5)
+	expect_equal(watch.tracks, [0, 2, 0], "REQ-9: back stops at the first film")
+	await _wait(0.3)
+	await _go(player, -1)
+	expect(watch.tracks.size() == 3 and player.stream_position > 0.1, "REQ-9: back at the first film lets it go on")
+	await _go(player, 2)
+	await _go(player, 1)
+	expect(watch.finished == 1 and not player.is_playing(), "REQ-9: forward from the last film ends the list")
+	expect_equal(watch.tracks, [0, 2, 0, 2], "REQ-9: and no other film starts")
+	player.free()
+
+
+# REQ-10
+func _test_back_in_a_random_order() -> void:
+	seed(1564)
+	var list: VideoStreamPlaylist = _list("gallery").duplicate()
+	list.shuffle = true
+	var player: VideoStreamPlayer = _add_player(list)
+	var watch := Watch.new(player)
+	player.play()
+	for i: int in 5: # Into the second round.
+		await _go(player, 1)
+	var forward: Array[int] = watch.tracks.duplicate()
+	var back: Array[int] = forward.duplicate()
+	back.reverse()
+	watch.tracks.clear()
+	for i: int in 5:
+		await _go(player, -1)
+	expect_equal(watch.tracks, back.slice(1), "REQ-10: back leads through the films that were shown, also from the last round")
+	watch.tracks.clear()
+	for i: int in 5:
+		await _go(player, 1)
+	expect_equal(watch.tracks, forward.slice(1), "REQ-10: forward leads through the same films again")
+	player.free()
+
+
+# REQ-12
+func _test_quick_calls() -> void:
+	for with_crossfade: bool in [false, true]:
+		var kind: String = "with a crossfade" if with_crossfade else "with a cut"
+		var player: VideoStreamPlayer = _add_player(_list("gallery"))
+		if with_crossfade:
+			player.transitions = _transitions(null, load("res://resources/crossfade.tres"))
+		player.play()
+		await _wait(0.1)
+		player.play_next_track()
+		player.play_next_track()
+		await _change_over(player)
+		expect_equal(player.get_current_track_index(), 2, "REQ-12: two quick calls lead two films further, %s" % kind)
+		player.free()
+
+
+# REQ-32
+func _test_start_again() -> void:
+	var player: VideoStreamPlayer = _add_player(_list("gallery"))
+	var watch := Watch.new(player)
+	player.play()
+	await _go(player, 1)
+	await _wait(0.5)
+	player.restart_track()
+	expect(player.is_playing() and player.stream_position < 0.2, "REQ-32: the film starts again (at %.2f s)" % player.stream_position)
+	await _change_over(player)
+	expect_equal(watch.tracks, [0, 1, 1], "REQ-32: track_changed names the same film again")
+	await _go(player, 1)
+	expect_equal(watch.tracks, [0, 1, 1, 2], "REQ-32: the order stays")
+	player.free()
+
+
+# REQ-33
+func _test_end_a_film() -> void:
+	var player: VideoStreamPlayer = _add_player(_list("intro"))
+	player.transitions = _transitions(load("res://resources/crossfade.tres"), null)
+	var watch := Watch.new(player)
+	player.play()
+	await _wait(0.1)
+	player.finish_track()
+	await _wait(0.1)
+	expect(player.is_transitioning(), "REQ-33: the change is the same as at the end of the film")
+	await _change_over(player)
+	player.finish_track()
+	await _change_over(player)
+	expect_equal(watch.tracks, [0, 1, 2], "REQ-33: the next film comes")
+	player.finish_track()
+	expect(watch.finished == 1 and not player.is_playing(), "REQ-33: ending the last film ends the list")
+	player.stream = _list("gallery")
+	player.play_track(2)
+	player.finish_track()
+	await _change_over(player)
+	expect_equal(player.get_current_track_index(), 0, "REQ-33: if the list repeats, the first film comes")
+	player.free()
+
+
+# REQ-34, REQ-38
+func _test_calls_while_a_film_repeats() -> void:
+	var list: VideoStreamPlaylist = _list("gallery").duplicate()
+	list.loop_track = true
+	var player: VideoStreamPlayer = _add_player(list, 4.0)
+	var watch := Watch.new(player)
+	player.play()
+	await _go(player, 1)
+	expect_equal(watch.tracks, [0, 1], "REQ-34: forward leads to the next film, also while a film repeats")
+	await _wait_until(func() -> bool: return watch.tracks.size() >= 4)
+	expect_equal(watch.tracks, [0, 1, 1, 1], "REQ-34: then this one repeats")
+	await _wait(0.1)
+	watch.tracks.clear()
+	player.finish_track()
+	expect(player.is_playing() and player.stream_position < 0.2, "REQ-38: ending the film starts it again (at %.2f s)" % player.stream_position)
+	await _change_over(player)
+	expect_equal(watch.tracks, [1], "REQ-38: the same film, once")
+	player.free()
+
+
+# REQ-37
+func _test_calls_if_nothing_plays() -> void:
+	for call_name: String in ["restart_track", "finish_track"]:
+		var player: VideoStreamPlayer = _add_player(_list("intro"))
+		var watch := Watch.new(player)
+		player.call(call_name)
+		await _change_over(player)
+		expect(player.is_playing() and watch.tracks == [0], "REQ-37: if nothing plays, %s() starts the list with its first film" % call_name)
+		player.free()
+
+
+# REQ-37
+func _test_calls_during_a_change() -> void:
+	# The films that start: the first one, the one that comes in, and the one after the call.
+	var expected: Dictionary[String, Array] = {"restart_track": [0, 1, 1], "finish_track": [0, 1, 2]}
+	for call_name: String in expected:
+		var player: VideoStreamPlayer = _add_player(_list("intro"))
+		player.transitions = _transitions(null, load("res://resources/crossfade.tres"))
+		var watch := Watch.new(player)
+		player.play()
+		await _wait(0.1)
+		player.play_next_track()
+		await _wait(0.2)
+		expect(player.is_transitioning(), "REQ-37: a change runs before %s()" % call_name)
+		player.call(call_name)
+		await _change_over(player)
+		expect_equal(watch.tracks, expected[call_name], "REQ-37: during a change, %s() counts for the film that comes in" % call_name)
+		player.free()
+
+
 # REQ-25
 func _test_jump_in_time() -> void:
 	var player: VideoStreamPlayer = _add_player(_list("intro"))
@@ -512,6 +709,31 @@ func _test_picture_in_every_frame() -> void:
 		player.free()
 
 
+# REQ-32, REQ-38
+func _test_picture_of_a_film_that_starts_again() -> void:
+	var calls: Dictionary[String, String] = {"restart_track": "REQ-32", "finish_track": "REQ-38"}
+	for call_name: String in calls:
+		var screen := DrawableTexture2D.new()
+		var list: VideoStreamPlaylist = _list("gallery").duplicate()
+		list.loop_track = true
+		var player: VideoStreamPlayer = _add_player(list)
+		player.target_texture = screen
+		player.output_mode = VideoStreamPlayer.OUTPUT_MODE_DIRECT_AND_TEXTURE
+		var watch := Watch.new(player)
+		player.play()
+		await _wait(0.3)
+		var empty: int = 0
+		for i: int in 30:
+			if i % 10 == 0:
+				player.call(call_name)
+			await RenderingServer.frame_post_draw
+			if not _is_opaque(screen.get_image()) or not _is_shown(get_viewport().get_texture().get_image()):
+				empty += 1
+		expect_equal(watch.tracks, [0, 0, 0, 0], "%s: %s() starts the film again" % [calls[call_name], call_name])
+		expect_equal(empty, 0, "%s: %s() shows no empty frame" % [calls[call_name], call_name])
+		player.free()
+
+
 func _add_bus() -> void:
 	AudioServer.add_bus()
 	var bus: int = AudioServer.bus_count - 1
@@ -592,6 +814,19 @@ func _is_shown(window: Image) -> bool:
 			if not window.get_pixel(x, y).is_equal_approx(background):
 				return true
 	return false
+
+
+## Goes forward, or back with a negative amount.
+func _go(player: VideoStreamPlayer, amount: int) -> void:
+	if amount > 0:
+		player.play_next_track(amount)
+	else:
+		player.play_previous_track(-amount)
+	await _change_over(player)
+
+
+func _change_over(player: VideoStreamPlayer) -> void:
+	await _wait_until(func() -> bool: return not player.is_transitioning())
 
 
 func _pause(player: VideoStreamPlayer, kind: String, paused: bool) -> void:
