@@ -53,7 +53,10 @@ public partial class Example : CenterContainer
             LogDrop(item: item);
         }
         EndLog();
-        GD.Print($"Written one by one: {ParquetReader.Open(path: "user://drops.parquet").GetRecordCount()} drops");
+        using (var written = ParquetReader.Open(path: "user://drops.parquet"))
+        {
+            GD.Print($"Written one by one: {written.GetRecordCount()} drops");
+        }
 
         // 7. Save in the background
         var request = ParquetSerializer.RequestSerializeToFile(path: "user://drops.parquet", value: Variant.From(from: _drops));
@@ -78,7 +81,10 @@ public partial class Example : CenterContainer
 
         // 9. Overwrite one value of a binary file
         SetPrice(layout: layout, index: 1, price: 20);
-        GD.Print($"New price: {BinaryRecordReader.Open(path: "user://drops.bin", layout: layout).ReadFieldValues(field: "price").AsInt64Array()[1]}");
+        using (var changed = BinaryRecordReader.Open(path: "user://drops.bin", layout: layout))
+        {
+            GD.Print($"New price: {changed.ReadFieldValues(field: "price").AsInt64Array()[1]}");
+        }
 
         // The four states of the chart
         for (int state = 1; state <= 4; state++)

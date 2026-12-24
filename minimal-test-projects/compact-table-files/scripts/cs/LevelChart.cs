@@ -34,7 +34,8 @@ public partial class LevelChart : PanelContainer
         DrawChart(levels: []);
         _headline.Hide();
         _newLog.Hide();
-        var reader = ParquetReader.Open(path: FilePath);
+        // `using` closes the file at the end. Without it the file stays open until the garbage collector runs, and Windows does not replace an open file.
+        using var reader = ParquetReader.Open(path: FilePath);
         if (reader.GetResult().GetError() == Error.FileNotFound || (reader.IsOpen() && reader.GetRecordCount() == 0))
         {
             ShowNote(text: "Your first drop shows up here.", centered: true);
