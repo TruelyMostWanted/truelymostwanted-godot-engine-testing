@@ -2,6 +2,7 @@ extends FeatureTest
 ## Test of Skill Trees Quests And Recipes: one check per requirement of #960, with the scripts of the wiki guide. Same tests as scripts/cs/Test.cs.
 
 const EDITED_PATH := "user://skills_edited.json"
+const QUEST_PATH := "user://royal_sword.tres"
 
 
 ## Writes down the errors, so that a test can expect exactly the ones it causes.
@@ -31,6 +32,8 @@ func _run_tests() -> void:
 	_test_wrong_id()
 	_test_fields()
 	_test_files()
+	_test_quest_steps()
+	_test_star_map()
 	expect_equal(_errors.take(), [], "no other error in the console")
 	OS.remove_logger(_errors)
 
@@ -95,6 +98,7 @@ func _test_fields() -> void:
 	expect_equal(_get_fields(Unlockable), { "id": "String", "title": "String", "needs": "PackedStringArray" }, "REQ-11: an Unlockable needs others by id")
 	expect_equal(_get_fields(Recipe), { "id": "String", "materials": "Dictionary" }, "REQ-11: a Recipe names its materials by id")
 	expect_equal(Recipe.new().materials.get_typed_key_builtin(), TYPE_STRING, "REQ-11: the materials are ids")
+	expect_equal(_get_fields(Jump), { "from": "String", "to": "String", "fuel": "float" }, "REQ-11: a Jump names its planets by id")
 
 
 func _test_files() -> void:
@@ -105,6 +109,49 @@ func _test_files() -> void:
 	file.close()
 	expect_equal(load_needs(EDITED_PATH)["charge"], PackedStringArray(["strike", "block"]), "REQ-12: a changed file changes the skill tree, without code")
 	DirAccess.remove_absolute(EDITED_PATH)
+
+
+func _test_quest_steps() -> void:
+	var steps: Array[String] = []
+	var ends: Array[int] = []
+	var playback := FlowGraphPlayback.new()
+	playback.node_waiting.connect(func(_node_id: int, step: FlowNode) -> void: steps.append("%s %s" % [step.text, ", ".join(step.exits)]))
+	playback.finished.connect(func(end_node_id: int) -> void: ends.append(end_node_id))
+	playback.start(load("res://resources/royal_sword.tres"))
+	expect_equal(steps, ["Find the sword done"], "REQ-5: the quest waits at its first step")
+	playback.advance_to_exit("done")
+	expect_equal(steps, ["Find the sword done", "Who gets the sword? king, thief"], "REQ-5: then at the step with two exits")
+	playback.advance_to_exit("king")
+	expect_equal(ends, [3], "REQ-5: king leads to the end of the king")
+
+	playback.start(load("res://resources/royal_sword.tres"))
+	playback.advance_to_exit("done")
+	expect_equal(ResourceSaver.save(playback.get_state(), QUEST_PATH), OK, "REQ-5: save the quest")
+	steps.clear()
+	ends.clear()
+	var loaded := FlowGraphPlayback.new()
+	loaded.node_waiting.connect(func(_node_id: int, step: FlowNode) -> void: steps.append("%s %s" % [step.text, ", ".join(step.exits)]))
+	loaded.finished.connect(func(end_node_id: int) -> void: ends.append(end_node_id))
+	expect_equal(loaded.set_state(ResourceLoader.load(QUEST_PATH, "", ResourceLoader.CACHE_MODE_IGNORE)), OK, "REQ-5: load the quest into a new playback")
+	expect_equal(steps, ["Who gets the sword? king, thief"], "REQ-5: the loaded quest waits at the same step")
+	loaded.advance_to_exit("thief")
+	expect_equal(ends, [4], "REQ-5: thief leads to the end of the thief")
+	DirAccess.remove_absolute(QUEST_PATH)
+
+
+func _test_star_map() -> void:
+	var jumps: Array[Jump] = []
+	JSONDeserializer.deserialize_from_file_into("res://resources/jumps.json", jumps)
+	var map := StarMap.new()
+	for jump in jumps:
+		map.add_jump(jump.from, jump.to, jump.fuel)
+	expect_equal(map.get_route("Sol", "Deneb"), ["Sol", "Vega", "Rigel", "Deneb"], "REQ-7: three cheap jumps win against two expensive ones")
+	map.remove_jump("Vega", "Rigel")
+	expect_equal(map.get_route("Sol", "Deneb"), ["Sol", "Altair", "Deneb"], "REQ-7: another way after a gate is closed")
+	map.remove_jump("Altair", "Deneb")
+	expect_equal(map.get_route("Sol", "Deneb"), [], "REQ-8: no way is left")
+	expect_equal(map.get_route("Sol", "Mars"), [], "REQ-8: a planet that is not on the map")
+	expect_equal(_errors.take(), [], "REQ-8: no error without a way")
 
 
 func _get_fields(script: GDScript) -> Dictionary:

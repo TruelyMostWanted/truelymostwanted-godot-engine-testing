@@ -11,6 +11,7 @@ namespace TruelyInteractive.SkillTreesQuestsAndRecipes;
 public partial class Test : FeatureTest
 {
     private const string EditedPath = "user://skills_edited.json";
+    private const string QuestPath = "user://royal_sword.tres";
 
     private readonly ErrorLog _errors = new();
 
@@ -44,6 +45,8 @@ public partial class Test : FeatureTest
         TestWrongId();
         TestFields();
         TestFiles();
+        TestQuestSteps();
+        TestStarMap();
         ExpectEqual(_errors.Take(), "", "no other error in the console");
         OS.RemoveLogger(_errors);
         return Task.CompletedTask;
@@ -121,6 +124,7 @@ public partial class Test : FeatureTest
         ExpectEqual(GetFields<Unlockable>(), "Id: String, Title: String, Needs: String[]", "REQ-11: an Unlockable needs others by id");
         ExpectEqual(GetFields<Recipe>(), "Id: String, Materials: Dictionary`2", "REQ-11: a Recipe names its materials by id");
         ExpectEqual(new Recipe().Materials.GetType().GetGenericArguments()[0], typeof(string), "REQ-11: the materials are ids");
+        ExpectEqual(GetFields<Jump>(), "From: String, To: String, Fuel: Single", "REQ-11: a Jump names its planets by id");
     }
 
     private void TestFiles()
@@ -133,6 +137,53 @@ public partial class Test : FeatureTest
         }
         ExpectEqual(Join(LoadNeeds(EditedPath)["charge"]), "strike, block", "REQ-12: a changed file changes the skill tree, without code");
         DirAccess.RemoveAbsolute(EditedPath);
+    }
+
+    private void TestQuestSteps()
+    {
+        var steps = new List<string>();
+        var ends = new List<long>();
+        var playback = new FlowGraphPlayback();
+        playback.NodeWaiting += (_, node) => steps.Add($"{((QuestStepCs)node).Text} {Join(((QuestStepCs)node).Exits)}");
+        playback.Finished += ends.Add;
+        playback.Start(GD.Load<FlowGraph>("res://resources/royal_sword_cs.tres"));
+        ExpectEqual(Join(steps), "Find the sword done", "REQ-5: the quest waits at its first step");
+        playback.AdvanceToExit("done");
+        ExpectEqual(Join(steps), "Find the sword done, Who gets the sword? king, thief", "REQ-5: then at the step with two exits");
+        playback.AdvanceToExit("king");
+        ExpectEqual(Join(ends), "3", "REQ-5: king leads to the end of the king");
+
+        playback.Start(GD.Load<FlowGraph>("res://resources/royal_sword_cs.tres"));
+        playback.AdvanceToExit("done");
+        ExpectEqual(ResourceSaver.Save(playback.GetState(), QuestPath), Error.Ok, "REQ-5: save the quest");
+        steps.Clear();
+        ends.Clear();
+        var loaded = new FlowGraphPlayback();
+        loaded.NodeWaiting += (_, node) => steps.Add($"{((QuestStepCs)node).Text} {Join(((QuestStepCs)node).Exits)}");
+        loaded.Finished += ends.Add;
+        ExpectEqual(loaded.SetState(ResourceLoader.Load<FlowGraphState>(QuestPath, "", ResourceLoader.CacheMode.Ignore)), Error.Ok, "REQ-5: load the quest into a new playback");
+        ExpectEqual(Join(steps), "Who gets the sword? king, thief", "REQ-5: the loaded quest waits at the same step");
+        loaded.AdvanceToExit("thief");
+        ExpectEqual(Join(ends), "4", "REQ-5: thief leads to the end of the thief");
+        DirAccess.RemoveAbsolute(QuestPath);
+    }
+
+    private void TestStarMap()
+    {
+        var jumps = new Godot.Collections.Array<Jump>();
+        JsonDeserializer.DeserializeFromFileInto("res://resources/jumps.json", jumps);
+        var map = new StarMap();
+        foreach (Jump jump in jumps)
+        {
+            map.AddJump(jump.From, jump.To, jump.Fuel);
+        }
+        ExpectEqual(Join(map.GetRoute("Sol", "Deneb")), "Sol, Vega, Rigel, Deneb", "REQ-7: three cheap jumps win against two expensive ones");
+        map.RemoveJump("Vega", "Rigel");
+        ExpectEqual(Join(map.GetRoute("Sol", "Deneb")), "Sol, Altair, Deneb", "REQ-7: another way after a gate is closed");
+        map.RemoveJump("Altair", "Deneb");
+        ExpectEqual(Join(map.GetRoute("Sol", "Deneb")), "", "REQ-8: no way is left");
+        ExpectEqual(Join(map.GetRoute("Sol", "Mars")), "", "REQ-8: a planet that is not on the map");
+        ExpectEqual(_errors.Take(), "", "REQ-8: no error without a way");
     }
 
     private static string Join<T>(IEnumerable<T> values) => string.Join(", ", values);
