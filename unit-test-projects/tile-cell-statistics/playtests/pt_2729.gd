@@ -266,6 +266,9 @@ func pt_2729() -> void:
 	check("REQ-11: the switch is off", button_named("Show tiles as names").disabled and button_named("Show tiles as pictures").disabled)
 	await shot("12_no_open_scene")
 
+	# For pt_2729_restart: the TileSet has the tile of REQ-12 again, saving the scene writes it too.
+	(forest.get_source(0) as TileSetAtlasSource).create_tile(Vector2i(2, 0))
+
 	# For pt_2729_restart: names and folded. Closing the editor writes the project metadata.
 	level = await open_scene(OWN_CELLS)
 	await select(level.get_node("Ground"))
