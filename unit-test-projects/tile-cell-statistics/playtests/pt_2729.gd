@@ -2,6 +2,7 @@
 extends "res://addons/playtest/section.gd"
 # #2729: the section "Cell Statistics" with the level of the requirements.
 
+const HOUSE := "res://scenes/house.tscn"
 const PICTURE_ROWS: PackedStringArray = [
 	"forest.png (ID: 0) | 900 | 72.0 %", "-  | 500 | 40.0 %", "-  | 300 | 24.0 %", "-  | 100 | 8.0 %",
 	"walls.png (ID: 1) | 350 | 28.0 %", "-  | 350 | 28.0 %",
@@ -30,7 +31,25 @@ func st_save(cells: TileMapCells) -> void:
 	ResourceSaver.save(cells, CELLS)
 	await frames(10)
 
+# A scene with a picture, saved by the editor, which makes its preview.
+func st_make_house() -> PackedScene:
+	write(HOUSE, """[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://resources/forest.png" id="1"]
+
+[node name="House" type="Sprite2D"]
+texture = ExtResource("1")
+""")
+	await rescan()
+	await open_scene(HOUSE)
+	EditorInterface.save_scene()
+	await wait(1.0)
+	EditorInterface.close_scene()
+	await frames(10)
+	return load(HOUSE)
+
 func pt_2729() -> void:
+	var house := await st_make_house()
 	var own := await open_scene(OWN_CELLS)
 	await select(own.get_node("Ground"))
 	await wait(0.7)
@@ -40,10 +59,12 @@ func pt_2729() -> void:
 	EditorInterface.close_scene()
 	await frames(10)
 
-	# The first save writes the files as this editor writes them. No statistics were shown for this level yet.
+	# The first two saves write the files as this editor writes them, the second one adds the uid of new files.
+	# No statistics were shown for this level yet.
 	var level := await open_scene(LEVEL)
 	var ground: TileMapLayer = level.get_node("Ground")
 	var cells := ground.shared_cells
+	await st_save(cells)
 	await st_save(cells)
 	var before := st_hashes()
 
@@ -57,7 +78,9 @@ func pt_2729() -> void:
 			for column in 3:
 				editable = editable or item.is_editable(column)
 	check("REQ-8: no cell of the list can be edited", not editable)
-	check("REQ-8: no field to type in", find_class(section(), "LineEdit").is_empty() and find_class(section(), "SpinBox").is_empty())
+	# The popup menu and the list have their own hidden fields.
+	var fields := (find_class(section(), "LineEdit") + find_class(section(), "SpinBox")).filter(func(c: Control) -> bool: return c.is_visible_in_tree())
+	check("REQ-8: no field to type in", fields.is_empty(), fields)
 	await shot("2_pictures")
 
 	await click_control(button_named("Show tiles as names"))
@@ -190,13 +213,45 @@ func pt_2729() -> void:
 	await wait(0.7)
 	check("REQ-19: 214 tiles", list().get_root().get_child(0).get_child_count() == 214)
 	var twelfth := list().get_root().get_child(0).get_child(10)
-	var end := list().get_item_area_rect(twelfth).end.y
+	var end := list().get_item_area_rect(twelfth).end.y + list().get_theme_stylebox("panel").get_margin(SIDE_BOTTOM)
 	check("REQ-19: the list is 12 rows high", absf(list().size.y - end) < 8.0, [list().size.y, end])
 	await shot("10_many_tiles")
 
+	await select(empty)
 	EditorInterface.get_selection().add_node(ground)
 	await wait(0.7)
+	var edited := EditorInterface.get_inspector().get_edited_object()
+	check("REQ-24: the inspector edits both layers", edited != null and edited.get_class() == "MultiNodeEdit", edited)
 	check("REQ-24: no section for several layers", section() == null)
+
+	# A scene tile. The second selection finds the preview that the first one asked for.
+	var houses := TileMapLayer.new()
+	houses.name = "Houses"
+	houses.tile_set = TileSet.new()
+	var scenes := TileSetScenesCollectionSource.new()
+	houses.tile_set.add_source(scenes, 0)
+	scenes.create_scene_tile(house, 1)
+	level.add_child(houses)
+	houses.owner = level
+	for x in 3:
+		houses.set_cell(Vector2i(x, 0), 0, Vector2i.ZERO, 1)
+	for i in 2:
+		await select(houses)
+		await wait(1.5)
+		expect_rows("REQ-4: a scene tile, selection %d" % (i + 1), ["Scene Collection Source (ID: 0) | 3 | 100.0 %", "-  | 3 | 100.0 %"])
+		await shot("11_scene_tile_%d" % (i + 1))
+		await select(ground)
+		await wait(0.7)
+	await select(houses)
+	await wait(0.7)
+	await click_control(button_named("Show tiles as names"))
+	await frames(5)
+	expect_rows("REQ-5: a scene tile has the name of its scene", ["Scene Collection Source (ID: 0) | 3 | 100.0 %", "- house.tscn | 3 | 100.0 %"])
+	await click_control(button_named("Show tiles as pictures"))
+	await frames(5)
+	await select(ground)
+	level.remove_child(houses)
+	houses.free()
 	level.remove_child(empty)
 	empty.free()
 
@@ -209,7 +264,7 @@ func pt_2729() -> void:
 	expect_rows("REQ-11: numbers only", NUMBER_ROWS)
 	check("REQ-11: the hint", hint() == "No open scene shows these cells. Open one to see pictures and names.", hint())
 	check("REQ-11: the switch is off", button_named("Show tiles as names").disabled and button_named("Show tiles as pictures").disabled)
-	await shot("11_no_open_scene")
+	await shot("12_no_open_scene")
 
 	# For pt_2729_restart: names and folded. Closing the editor writes the project metadata.
 	level = await open_scene(OWN_CELLS)

@@ -6,6 +6,13 @@ const LEVEL := "res://scenes/level.tscn"
 const OWN_CELLS := "res://scenes/level_own_cells.tscn"
 const CELLS := "res://resources/ground_cells.tres"
 
+# Without a window the root is 64 x 64, and buttons outside of it miss the mouse.
+func _run() -> void:
+	if DisplayServer.get_name() == "headless":
+		get_tree().root.size = Vector2i(1700, 1000)
+		await frames(10)
+	await super()
+
 func section() -> FoldableContainer:
 	for container: FoldableContainer in find_class(EditorInterface.get_inspector(), "FoldableContainer"):
 		if container.is_visible_in_tree() and container.title == "Cell Statistics":
