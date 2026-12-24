@@ -149,6 +149,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `text-insertion/` | [Text-Insertion](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Text-Insertion) | #342 |
 | `text-localization/` | [Text-Localization](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Text-Localization) | #343 |
 | `text-to-speech/` | [Text-to-Speech](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Text-to-Speech) | #12, #76 |
+| `texture-paths/` | [Texture-Paths](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Texture-Paths) | #954 |
 | `texture-settings/` | [Texture-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Texture-Settings) | #22 |
 | `texture-streaming-settings/` | [Texture-Streaming-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Texture-Streaming-Settings) | #22 |
 | `tile-map-path-graph-debug/` | [Tile-Map-Path-Graph-Debug](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Tile-Map-Path-Graph-Debug) | #283 |
