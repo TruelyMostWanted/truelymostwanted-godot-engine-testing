@@ -5,9 +5,10 @@ extends FeatureTest
 
 const BLOCK: PackedScene = preload("res://resources/block.tscn")
 const LEVEL: PackedScene = preload("res://resources/level.tscn")
-const ENGINE_SETTING: String = "physics/3d/physics_engine"
-const ENGINES: Array[String] = ["Jolt Physics", "GodotPhysics3D"]
-const ENGINE_FILE: String = "user://other_physics_engine.cfg" # The project settings name it as their override.
+const LEVEL_GROUPS: PackedScene = preload("res://resources/level_groups.tscn")
+const OtherEngine := preload("res://scripts/gd/OtherEngine.gd")
+const BLOCK_FILE: String = "user://chunk_block.tscn"
+const LEVEL_FILE: String = "user://chunk_level.tscn"
 const TOLERANCE: float = 0.001
 const NOTHING := Vector3(0, -100, 0)
 
@@ -15,9 +16,10 @@ var _level: Node3D
 
 
 func _run_tests() -> void:
-	print("== physics engine: %s" % ProjectSettings.get_setting(ENGINE_SETTING))
+	print("== physics engine: %s" % OtherEngine.get_current())
 	for test: Callable in [_test_properties, _test_level, _test_window, _test_kinds, _test_tagged, _test_exceptions, _test_shapes,
-			_test_two_areas, _test_never_missing, _test_same_hits, _test_parts_still_work, _test_threads]:
+			_test_two_areas, _test_never_missing, _test_changes, _test_new_wall, _test_same_hits, _test_parts_still_work,
+			_test_old_colliders, _test_threads, _test_groups, _test_group_reasons, _test_group_kinds, _test_freed_collider]:
 		await _start_level()
 		await test.call()
 	_level.free()
@@ -241,6 +243,39 @@ func _test_never_missing() -> void:
 	expect(is_solid, "REQ-10: solid in every step while the chunk is switched")
 
 
+# REQ-11
+func _test_changes() -> void:
+	var row: Array[StaticBody3D] = _add_row(0)
+	row.append(_add_block(Vector3(3, 0, 0)))
+	row.append(_add_block(Vector3(4, 0, 0)))
+	var chunk: CollisionChunk3D = _add_chunk()
+	await _settle()
+	row[4].position = Vector3(4, 5, 0)
+	row[2].queue_free()
+	await _settle()
+	expect_equal(_hit(Vector3(4.1, 0.1, 0.1)), null, "REQ-11: nothing is left where the moved wall was")
+	expect_equal(_hit(Vector3(4.1, 5.1, 0.1)), row[4], "REQ-11: the moved wall is solid at its new place")
+	expect_equal(chunk.get_skip_reason(row[4]), CollisionChunk3D.SKIP_REASON_CHANGED, "REQ-11: reason of the moved wall")
+	expect_equal(_cast(Vector3(2.1, 0.1, 5), Vector3(2.1, 0.1, -5)), NOTHING, "REQ-11: a ray flies through the hole of the freed wall")
+	expect_equal(_hit(Vector3(1.1, 0.1, 0.1)), chunk, "REQ-11: the neighbors stay merged")
+	expect_equal(_hit(Vector3(3.1, 0.1, 0.1)), row[3], "REQ-11: a wall without neighbors has its own collider again")
+
+
+# REQ-13
+func _test_new_wall() -> void:
+	_add_row(0)
+	var chunk: CollisionChunk3D = _add_chunk()
+	await _settle()
+	var block: StaticBody3D = _add_block(Vector3(3, 0, 0))
+	await _settle()
+	expect_equal(_hit(Vector3(3.1, 0.1, 0.1)), block, "REQ-13: a new wall works at once")
+	expect_equal(chunk.get_skip_reason(block), CollisionChunk3D.SKIP_REASON_OUTSIDE, "REQ-13: it is new since the last build")
+	chunk.bake()
+	await _settle()
+	expect_equal(_hit(Vector3(3.1, 0.1, 0.1)), chunk, "REQ-13: bake() merges it")
+	expect_equal(chunk.get_shape_count(), 1, "REQ-13: still one box")
+
+
 # REQ-14
 func _test_same_hits() -> void:
 	var level: Node = LEVEL.instantiate()
@@ -379,6 +414,47 @@ func _use_parts(is_merged: bool) -> Dictionary:
 	}
 
 
+# REQ-16
+func _test_old_colliders() -> void:
+	expect_equal(_save_block(0), OK, "REQ-16: save the wall scene")
+	for column: int in 3:
+		var block: Node3D = ResourceLoader.load(BLOCK_FILE).instantiate()
+		block.position = Vector3(column, 0, 0)
+		block.add_to_group(&"wood", true)
+		_level.add_child(block)
+		block.owner = _level
+	var chunk: CollisionChunk3D = _add_chunk([&"wood"])
+	chunk.name = "Chunk"
+	chunk.owner = _level
+	await _settle()
+	expect_equal(chunk.get_shape_count(), 1, "REQ-16: merged before the level is saved")
+	var packed := PackedScene.new()
+	expect_equal(packed.pack(_level), OK, "REQ-16: pack the running level")
+	expect_equal(packed.get_state().get_node_count(), 5, "REQ-16: the collider of the group is not saved")
+	expect_equal(ResourceSaver.save(packed, LEVEL_FILE), OK, "REQ-16: save the level")
+
+	expect_equal(_save_block(5), OK, "REQ-16: change the wall scene")
+	await _start_level()
+	var changed: PackedScene = ResourceLoader.load(LEVEL_FILE, "", ResourceLoader.CACHE_MODE_IGNORE_DEEP)
+	var level: Node = changed.instantiate()
+	_level.add_child(level)
+	await _settle()
+	expect_equal(_hit(Vector3(1.1, 0.1, 0.1)), null, "REQ-16: no old collider is left")
+	var collider := _hit(Vector3(1.1, 5.1, 0.1)) as Node
+	expect(collider != null and collider.get_parent() == level.get_node(^"Chunk"), "REQ-16: the changed wall is merged at its new place")
+	DirAccess.remove_absolute(LEVEL_FILE)
+	DirAccess.remove_absolute(BLOCK_FILE)
+
+
+func _save_block(shape_y: float) -> Error:
+	var block: Node = BLOCK.instantiate()
+	block.get_node(^"CollisionShape3D").position.y = shape_y
+	var packed := PackedScene.new()
+	packed.pack(block)
+	block.free()
+	return ResourceSaver.save(packed, BLOCK_FILE)
+
+
 # REQ-24
 func _test_threads() -> void:
 	_add_row(0)
@@ -389,22 +465,82 @@ func _test_threads() -> void:
 	expect_equal(chunk.get_shape_count(), 1, "REQ-24: merged on the main thread")
 
 
-# REQ-22. The physics engine is chosen before the project starts, so the other one needs a second process.
+# REQ-25
+func _test_groups() -> void:
+	var level: Node = LEVEL_GROUPS.instantiate()
+	_level.add_child(level)
+	var chunk: CollisionChunk3D = level.get_node(^"CollisionChunk3D")
+	await _settle()
+	var wood := _hit(Vector3(0.4, -0.1, 0.4)) as StaticBody3D
+	var stone := _hit(Vector3(0.4, 1.4, -2.4)) as StaticBody3D
+	if not expect(wood != null and stone != null, "REQ-25: a hit on a group returns a StaticBody3D"):
+		return
+	expect(wood.is_in_group(&"wood") and not wood.is_in_group(&"stone"), "REQ-25: a hit tells the group wood")
+	expect(stone.is_in_group(&"stone") and not stone.is_in_group(&"wood"), "REQ-25: a hit tells the group stone")
+	expect_equal(_hit(Vector3(2.4, -0.1, -2.4)), wood, "REQ-25: one collider for all walls of a group")
+	expect_equal(_hit(Vector3(-0.6, -0.1, 0.4)), chunk, "REQ-25: without a group, a hit returns the chunk")
+	expect_equal(wood.get_parent(), chunk, "REQ-25: the collider is below the chunk")
+	expect_equal(chunk.get_child_count(), 0, "REQ-25: but hidden")
+	expect_equal(get_tree().get_nodes_in_group(&"wood").size(), 19, "REQ-25: 18 plates and the collider are in the group")
+	expect_equal(chunk.get_merged_bodies().size(), 48, "REQ-25: merged walls of all groups")
+	expect_equal(chunk.get_shape_count(), 3, "REQ-25: shapes of all groups")
+	chunk.enabled = false
+	await _settle()
+	var plate := _hit(Vector3(0.4, -0.1, 0.4)) as StaticBody3D
+	expect(plate == level.get_node(^"Walls/Plate22") and plate.is_in_group(&"wood"), "REQ-25: a hit on a single wall tells the same group")
+
+
+# REQ-26
+func _test_group_reasons() -> void:
+	var wood: Array[StaticBody3D] = _add_row(0, &"wood")
+	wood[2].add_to_group(&"stone")
+	var chunk: CollisionChunk3D = _add_chunk()
+	await _settle()
+	expect_equal(chunk.get_skip_reason(wood[0]), CollisionChunk3D.SKIP_REASON_GROUP, "REQ-26: with an empty list, the group stays single")
+	expect_equal(_hit(Vector3(0.1, 0.1, 0.1)), wood[0], "REQ-26: it keeps its own collider")
+	chunk.collider_groups = [&"wood", &"stone"]
+	chunk.bake()
+	await _settle()
+	expect_equal(chunk.get_skip_reason(wood[0]), CollisionChunk3D.SKIP_REASON_NONE, "REQ-26: a listed group is merged")
+	expect_equal(chunk.get_skip_reason(wood[2]), CollisionChunk3D.SKIP_REASON_GROUP, "REQ-26: a wall in two listed groups stays single")
+	expect_equal(_hit(Vector3(2.1, 0.1, 0.1)), wood[2], "REQ-26: it keeps its own collider too")
+
+
+# REQ-27
+func _test_group_kinds() -> void:
+	_add_row(0, &"wood")
+	var ice := PhysicsMaterial.new()
+	ice.friction = 0.25
+	for block: StaticBody3D in _add_row(1, &"wood"):
+		block.collision_layer = 3
+		block.physics_material_override = ice
+	_add_chunk([&"wood"])
+	await _settle()
+	var plain := _hit(Vector3(0.1, 0.1, 0.1)) as StaticBody3D
+	var slippery := _hit(Vector3(0.1, 0.1, 1.1)) as StaticBody3D
+	if not expect(plain != null and slippery != null and plain != slippery, "REQ-27: one collider per kind"):
+		return
+	expect(plain.is_in_group(&"wood") and slippery.is_in_group(&"wood"), "REQ-27: both tell the group")
+	expect_equal(plain.collision_layer, 1, "REQ-27: layer of the first kind")
+	expect_equal(slippery.collision_layer, 3, "REQ-27: layer of the second kind")
+	expect_equal(slippery.physics_material_override, ice, "REQ-27: material of the second kind")
+
+
+# REQ-28
+func _test_freed_collider() -> void:
+	var wood: Array[StaticBody3D] = _add_row(0, &"wood")
+	var chunk: CollisionChunk3D = _add_chunk([&"wood"])
+	await _settle()
+	var collider := _hit(Vector3(1.1, 0.1, 0.1)) as StaticBody3D
+	if not expect(collider != null and collider != wood[1], "REQ-28: the group has a collider"):
+		return
+	collider.queue_free()
+	await _settle()
+	expect_equal(_hit(Vector3(1.1, 0.1, 0.1)), wood[1], "REQ-28: the wall is solid again")
+	expect_equal(chunk.get_skip_reason(wood[1]), CollisionChunk3D.SKIP_REASON_CHANGED, "REQ-28: reason of the wall")
+
+
+# REQ-22
 func _run_other_engine() -> void:
-	if OS.get_cmdline_user_args().has("--other-engine"):
-		return
-	if not OS.has_feature("pc"):
-		print("  SKIP  other physics engine (needs a desktop platform to start a second process)")
-		return
-	var other: String = ENGINES[1 - ENGINES.find(ProjectSettings.get_setting(ENGINE_SETTING))]
-	var file := ConfigFile.new()
-	file.set_value("physics", "3d/physics_engine", other)
-	expect_equal(file.save(ENGINE_FILE), OK, "REQ-22: choose %s" % other)
-	var output: Array = []
-	var args: PackedStringArray = ["--headless", "--path", ProjectSettings.globalize_path("res://"), scene_file_path, "--", "--other-engine"]
-	var code: int = OS.execute(OS.get_executable_path(), args, output, true)
-	DirAccess.remove_absolute(ENGINE_FILE)
-	var text: String = "".join(output)
-	print(text)
-	expect(text.contains("== physics engine: %s" % other), "REQ-22: the second run used %s" % other)
-	expect_equal(code, 0, "REQ-22: every check passes with %s" % other)
+	if OtherEngine.can_run():
+		expect_equal(OtherEngine.run(scene_file_path), 0, "REQ-22: every check passes with %s" % OtherEngine.get_other())

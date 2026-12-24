@@ -14,15 +14,16 @@ namespace TruelyInteractive.CollisionChunks3d;
 /// </summary>
 public partial class Test : FeatureTest
 {
-    private const string EngineSetting = "physics/3d/physics_engine";
-    private const string EngineFile = "user://other_physics_engine.cfg"; // The project settings name it as their override.
+    private const string BlockFile = "user://chunk_block_cs.tscn";
+    private const string LevelFile = "user://chunk_level_cs.tscn";
     private const float Tolerance = 0.001f;
 
-    private static readonly string[] Engines = ["Jolt Physics", "GodotPhysics3D"];
     private static readonly Vector3 Nothing = new Vector3(0, -100, 0);
 
     private readonly PackedScene _blockScene = GD.Load<PackedScene>("res://resources/block.tscn");
     private readonly PackedScene _levelScene = GD.Load<PackedScene>("res://resources/level.tscn");
+    private readonly PackedScene _levelGroupsScene = GD.Load<PackedScene>("res://resources/level_groups.tscn");
+    private readonly GDScript _otherEngine = GD.Load<GDScript>("res://scripts/gd/OtherEngine.gd");
     private Node3D _level;
 
     /// <summary>What the parts around the walls did.</summary>
@@ -30,11 +31,12 @@ public partial class Test : FeatureTest
 
     protected override async Task RunTests()
     {
-        GD.Print($"== physics engine: {ProjectSettings.GetSetting(EngineSetting)}");
+        GD.Print($"== physics engine: {_otherEngine.Call("get_current")}");
         Func<Task>[] tests =
         [
             TestProperties, TestLevel, TestWindow, TestKinds, TestTagged, TestExceptions, TestShapes,
-            TestTwoAreas, TestNeverMissing, TestSameHits, TestPartsStillWork, TestThreads,
+            TestTwoAreas, TestNeverMissing, TestChanges, TestNewWall, TestSameHits, TestPartsStillWork,
+            TestOldColliders, TestThreads, TestGroups, TestGroupReasons, TestGroupKinds, TestFreedCollider,
         ];
         foreach (Func<Task> test in tests)
         {
@@ -308,6 +310,41 @@ public partial class Test : FeatureTest
         Expect(isSolid, "REQ-10: solid in every step while the chunk is switched");
     }
 
+    // REQ-11
+    private async Task TestChanges()
+    {
+        List<StaticBody3D> row = AddRow(0);
+        row.Add(AddBlock(new Vector3(3, 0, 0)));
+        row.Add(AddBlock(new Vector3(4, 0, 0)));
+        CollisionChunk3D chunk = AddChunk();
+        await Settle();
+        row[4].Position = new Vector3(4, 5, 0);
+        row[2].QueueFree();
+        await Settle();
+        ExpectEqual(Hit(new Vector3(4.1f, 0.1f, 0.1f)), null, "REQ-11: nothing is left where the moved wall was");
+        ExpectEqual(Hit(new Vector3(4.1f, 5.1f, 0.1f)), row[4], "REQ-11: the moved wall is solid at its new place");
+        ExpectEqual(chunk.GetSkipReason(row[4]), CollisionChunk3D.SkipReason.Changed, "REQ-11: reason of the moved wall");
+        ExpectEqual(Cast(new Vector3(2.1f, 0.1f, 5), new Vector3(2.1f, 0.1f, -5)), Nothing, "REQ-11: a ray flies through the hole of the freed wall");
+        ExpectEqual(Hit(new Vector3(1.1f, 0.1f, 0.1f)), chunk, "REQ-11: the neighbors stay merged");
+        ExpectEqual(Hit(new Vector3(3.1f, 0.1f, 0.1f)), row[3], "REQ-11: a wall without neighbors has its own collider again");
+    }
+
+    // REQ-13
+    private async Task TestNewWall()
+    {
+        AddRow(0);
+        CollisionChunk3D chunk = AddChunk();
+        await Settle();
+        StaticBody3D block = AddBlock(new Vector3(3, 0, 0));
+        await Settle();
+        ExpectEqual(Hit(new Vector3(3.1f, 0.1f, 0.1f)), block, "REQ-13: a new wall works at once");
+        ExpectEqual(chunk.GetSkipReason(block), CollisionChunk3D.SkipReason.Outside, "REQ-13: it is new since the last build");
+        chunk.Bake();
+        await Settle();
+        ExpectEqual(Hit(new Vector3(3.1f, 0.1f, 0.1f)), chunk, "REQ-13: bake() merges it");
+        ExpectEqual(chunk.GetShapeCount(), 1, "REQ-13: still one box");
+    }
+
     // REQ-14
     private async Task TestSameHits()
     {
@@ -457,6 +494,51 @@ public partial class Test : FeatureTest
         return new PartsResult(chunk.GetMergedBodies().Count, string.Join(", ", clicks), lamp.Position, mesh.GetPolygonCount(), mesh.GetVertices());
     }
 
+    // REQ-16
+    private async Task TestOldColliders()
+    {
+        ExpectEqual(SaveBlock(0), Error.Ok, "REQ-16: save the wall scene");
+        for (int column = 0; column < 3; column++)
+        {
+            var block = ResourceLoader.Load<PackedScene>(BlockFile).Instantiate<Node3D>();
+            block.Position = new Vector3(column, 0, 0);
+            block.AddToGroup("wood", true);
+            _level.AddChild(block);
+            block.Owner = _level;
+        }
+        CollisionChunk3D chunk = AddChunk("wood");
+        chunk.Name = "Chunk";
+        chunk.Owner = _level;
+        await Settle();
+        ExpectEqual(chunk.GetShapeCount(), 1, "REQ-16: merged before the level is saved");
+        var packed = new PackedScene();
+        ExpectEqual(packed.Pack(_level), Error.Ok, "REQ-16: pack the running level");
+        ExpectEqual(packed.GetState().GetNodeCount(), 5, "REQ-16: the collider of the group is not saved");
+        ExpectEqual(ResourceSaver.Save(packed, LevelFile), Error.Ok, "REQ-16: save the level");
+
+        ExpectEqual(SaveBlock(5), Error.Ok, "REQ-16: change the wall scene");
+        await StartLevel();
+        var changed = ResourceLoader.Load<PackedScene>(LevelFile, "", ResourceLoader.CacheMode.IgnoreDeep);
+        Node level = changed.Instantiate();
+        _level.AddChild(level);
+        await Settle();
+        ExpectEqual(Hit(new Vector3(1.1f, 0.1f, 0.1f)), null, "REQ-16: no old collider is left");
+        var collider = Hit(new Vector3(1.1f, 5.1f, 0.1f)) as Node;
+        Expect(collider != null && collider.GetParent() == level.GetNode("Chunk"), "REQ-16: the changed wall is merged at its new place");
+        DirAccess.RemoveAbsolute(LevelFile);
+        DirAccess.RemoveAbsolute(BlockFile);
+    }
+
+    private Error SaveBlock(float shapeY)
+    {
+        Node block = _blockScene.Instantiate();
+        ShapeOf(block).Position = new Vector3(0, shapeY, 0);
+        var packed = new PackedScene();
+        packed.Pack(block);
+        block.Free();
+        return ResourceSaver.Save(packed, BlockFile);
+    }
+
     // REQ-24
     private async Task TestThreads()
     {
@@ -468,29 +550,99 @@ public partial class Test : FeatureTest
         ExpectEqual(chunk.GetShapeCount(), 1, "REQ-24: merged on the main thread");
     }
 
-    // REQ-22. The physics engine is chosen before the project starts, so the other one needs a second process.
+    // REQ-25
+    private async Task TestGroups()
+    {
+        Node level = _levelGroupsScene.Instantiate();
+        _level.AddChild(level);
+        var chunk = level.GetNode<CollisionChunk3D>("CollisionChunk3D");
+        await Settle();
+        var wood = Hit(new Vector3(0.4f, -0.1f, 0.4f)) as StaticBody3D;
+        var stone = Hit(new Vector3(0.4f, 1.4f, -2.4f)) as StaticBody3D;
+        if (!Expect(wood != null && stone != null, "REQ-25: a hit on a group returns a StaticBody3D"))
+        {
+            return;
+        }
+        Expect(wood.IsInGroup("wood") && !wood.IsInGroup("stone"), "REQ-25: a hit tells the group wood");
+        Expect(stone.IsInGroup("stone") && !stone.IsInGroup("wood"), "REQ-25: a hit tells the group stone");
+        ExpectEqual(Hit(new Vector3(2.4f, -0.1f, -2.4f)), wood, "REQ-25: one collider for all walls of a group");
+        ExpectEqual(Hit(new Vector3(-0.6f, -0.1f, 0.4f)), chunk, "REQ-25: without a group, a hit returns the chunk");
+        ExpectEqual(wood.GetParent(), chunk, "REQ-25: the collider is below the chunk");
+        ExpectEqual(chunk.GetChildCount(), 0, "REQ-25: but hidden");
+        ExpectEqual(GetTree().GetNodesInGroup("wood").Count, 19, "REQ-25: 18 plates and the collider are in the group");
+        ExpectEqual(chunk.GetMergedBodies().Count, 48, "REQ-25: merged walls of all groups");
+        ExpectEqual(chunk.GetShapeCount(), 3, "REQ-25: shapes of all groups");
+        chunk.Enabled = false;
+        await Settle();
+        var plate = Hit(new Vector3(0.4f, -0.1f, 0.4f)) as StaticBody3D;
+        Expect(plate == level.GetNode("Walls/Plate22") && plate.IsInGroup("wood"), "REQ-25: a hit on a single wall tells the same group");
+    }
+
+    // REQ-26
+    private async Task TestGroupReasons()
+    {
+        List<StaticBody3D> wood = AddRow(0, "wood");
+        wood[2].AddToGroup("stone");
+        CollisionChunk3D chunk = AddChunk();
+        await Settle();
+        ExpectEqual(chunk.GetSkipReason(wood[0]), CollisionChunk3D.SkipReason.Group, "REQ-26: with an empty list, the group stays single");
+        ExpectEqual(Hit(new Vector3(0.1f, 0.1f, 0.1f)), wood[0], "REQ-26: it keeps its own collider");
+        chunk.ColliderGroups = new Godot.Collections.Array<StringName> { "wood", "stone" };
+        chunk.Bake();
+        await Settle();
+        ExpectEqual(chunk.GetSkipReason(wood[0]), CollisionChunk3D.SkipReason.None, "REQ-26: a listed group is merged");
+        ExpectEqual(chunk.GetSkipReason(wood[2]), CollisionChunk3D.SkipReason.Group, "REQ-26: a wall in two listed groups stays single");
+        ExpectEqual(Hit(new Vector3(2.1f, 0.1f, 0.1f)), wood[2], "REQ-26: it keeps its own collider too");
+    }
+
+    // REQ-27
+    private async Task TestGroupKinds()
+    {
+        AddRow(0, "wood");
+        var ice = new PhysicsMaterial();
+        ice.Friction = 0.25f;
+        foreach (StaticBody3D block in AddRow(1, "wood"))
+        {
+            block.CollisionLayer = 3;
+            block.PhysicsMaterialOverride = ice;
+        }
+        AddChunk("wood");
+        await Settle();
+        var plain = Hit(new Vector3(0.1f, 0.1f, 0.1f)) as StaticBody3D;
+        var slippery = Hit(new Vector3(0.1f, 0.1f, 1.1f)) as StaticBody3D;
+        if (!Expect(plain != null && slippery != null && plain != slippery, "REQ-27: one collider per kind"))
+        {
+            return;
+        }
+        Expect(plain.IsInGroup("wood") && slippery.IsInGroup("wood"), "REQ-27: both tell the group");
+        ExpectEqual(plain.CollisionLayer, 1u, "REQ-27: layer of the first kind");
+        ExpectEqual(slippery.CollisionLayer, 3u, "REQ-27: layer of the second kind");
+        ExpectEqual(slippery.PhysicsMaterialOverride, ice, "REQ-27: material of the second kind");
+    }
+
+    // REQ-28
+    private async Task TestFreedCollider()
+    {
+        List<StaticBody3D> wood = AddRow(0, "wood");
+        CollisionChunk3D chunk = AddChunk("wood");
+        await Settle();
+        var collider = Hit(new Vector3(1.1f, 0.1f, 0.1f)) as StaticBody3D;
+        if (!Expect(collider != null && collider != wood[1], "REQ-28: the group has a collider"))
+        {
+            return;
+        }
+        collider.QueueFree();
+        await Settle();
+        ExpectEqual(Hit(new Vector3(1.1f, 0.1f, 0.1f)), wood[1], "REQ-28: the wall is solid again");
+        ExpectEqual(chunk.GetSkipReason(wood[1]), CollisionChunk3D.SkipReason.Changed, "REQ-28: reason of the wall");
+    }
+
+    // REQ-22
     private void RunOtherEngine()
     {
-        if (OS.GetCmdlineUserArgs().Contains("--other-engine"))
+        if (_otherEngine.Call("can_run").AsBool())
         {
-            return;
+            ExpectEqual(_otherEngine.Call("run", SceneFilePath).AsInt32(), 0, $"REQ-22: every check passes with {_otherEngine.Call("get_other")}");
         }
-        if (!OS.HasFeature("pc"))
-        {
-            GD.Print("  SKIP  other physics engine (needs a desktop platform to start a second process)");
-            return;
-        }
-        string other = Engines[1 - Array.IndexOf(Engines, ProjectSettings.GetSetting(EngineSetting).AsString())];
-        var file = new ConfigFile();
-        file.SetValue("physics", "3d/physics_engine", other);
-        ExpectEqual(file.Save(EngineFile), Error.Ok, $"REQ-22: choose {other}");
-        var output = new Godot.Collections.Array();
-        string[] args = ["--headless", "--path", ProjectSettings.GlobalizePath("res://"), SceneFilePath, "--", "--other-engine"];
-        int code = OS.Execute(OS.GetExecutablePath(), args, output, true);
-        DirAccess.RemoveAbsolute(EngineFile);
-        string text = string.Concat(output.Select(part => part.AsString()));
-        GD.Print(text);
-        Expect(text.Contains($"== physics engine: {other}"), $"REQ-22: the second run used {other}");
-        ExpectEqual(code, 0, $"REQ-22: every check passes with {other}");
     }
 }
