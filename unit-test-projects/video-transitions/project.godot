@@ -17,3 +17,9 @@ config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 [dotnet]
 
 project/assembly_name="VideoTransitionsTests"
+
+[video]
+
+transitions/default_list="res://resources/transitions.tres"
+transitions/default_list.web="res://resources/web.tres"
+transitions/default_list.mobile="res://resources/web.tres"

@@ -1,6 +1,8 @@
 extends FeatureTest
 ## Changes between films (#1417): VideoStreamTransition and VideoStreamPlayer.transition_to(). Same tests as scripts/cs/Test.cs.
 ## A headless run checks state, signals, sound and errors, then starts this scene in a window once per renderer to check the pixels.
+## The project has a list of its own and one for the web and phones (project.godot). They are read at the start and cleared,
+## so the other checks run without a list. A second run with "++ missing" checks a broken list, the export runs "++ exported".
 ## Each film has its own tone, so the sound says which films are audible and how loud.
 ## Each "ERROR" in the console belongs to a line "expected error"; the last check finds any other one.
 
@@ -12,6 +14,8 @@ const FILM_B := "res://resources/film_b.webm"
 const FILM_WIDE := "res://resources/film_wide.webm"
 const FILM_OGV := "res://resources/film_a.ogv"
 const SUBTITLE := "res://resources/film_b.srt"
+const FILM_ALPHA := "res://resources/film_alpha.webm"
+const PRESET := "Windows Desktop"
 ## The tones of film_a, film_b and film_wide in Hz.
 const TONES: Array[float] = [440.0, 1000.0, 1700.0]
 const NULL_ERROR := "Cannot change to a null stream; use stop() to end the video."
@@ -23,6 +27,8 @@ var _time: float = 0.0
 var _capture: AudioEffectCapture = AudioEffectCapture.new()
 ## The strength of one tone at full volume.
 var _full: float = 1.0
+## The files that the checks wrote into user://.
+var _saved: Array[String] = []
 
 
 ## Keeps the text of every error and warning.
@@ -127,14 +133,26 @@ func _process(delta: float) -> void:
 func _run_tests() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS # Goes on while a test pauses the game.
 	OS.add_logger(_log)
-	ProjectSettings.set_setting(LIST_SETTING, "")
-	if DisplayServer.get_name() != "headless":
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var run: String = "" if args.is_empty() else args[0]
+	var lists: Array = _read_lists()
+	if run == "exported":
+		_test_exported_list(lists[0])
+		expect_equal(_log.take(), "", "no other error or warning")
+		OS.remove_logger(_log)
+		return
+	_use_lists(["", null, null])
+	if run == "missing":
+		await _test_missing_list()
+	elif DisplayServer.get_name() != "headless":
 		print("  renderer: %s" % RenderingServer.get_current_rendering_method())
 		await _test_picture_in_every_frame()
 		await _test_picture_through_color()
 		await _test_shader_pictures()
 		await _test_no_jump()
 		await _test_old_picture_stays()
+		await _test_every_surface()
+		await _test_half_transparent()
 	else:
 		_add_bus()
 		await _measure_full_volume()
@@ -155,8 +173,16 @@ func _run_tests() -> void:
 		await _test_size()
 		await _test_errors()
 		await _test_formats()
+		await _test_saved_transition()
+		await _test_project_lists(lists)
+		await _test_order_of_the_lists()
+		_test_films_by_path()
+		_test_second_run_with_broken_list()
+		_test_export()
 		_test_in_windows()
 		AudioServer.remove_bus(AudioServer.get_bus_index("Film"))
+		for path: String in _saved:
+			DirAccess.remove_absolute(path)
 	expect_equal(_log.take(), "", "no other error or warning")
 	OS.remove_logger(_log)
 
@@ -545,7 +571,157 @@ func _test_formats() -> void:
 	expect_equal(_log.take(), "", "REQ-48: no error with another format")
 
 
-# REQ-2, REQ-12, REQ-13, REQ-18, REQ-19, REQ-23, REQ-37
+# REQ-9
+func _test_saved_transition() -> void:
+	var transition := VideoStreamTransition.new()
+	transition.mode = VideoStreamTransition.MODE_FADE_OUT_IN
+	transition.duration = 0.125
+	transition.fade_out_duration = 0.25
+	transition.fade_in_duration = 0.5
+	transition.color = Color(0.25, 0.5, 0.125, 1.0)
+	var saved: VideoStreamTransition = ResourceLoader.load(_save(transition, "saved"), "", ResourceLoader.CACHE_MODE_IGNORE)
+	expect(saved != transition and saved.mode == transition.mode and saved.duration == 0.125 and saved.fade_out_duration == 0.25 and saved.fade_in_duration == 0.5 and saved.color == transition.color, "REQ-9: the file keeps how one film turns into the next")
+	for pair: Array in [[FILM_A, FILM_B], [FILM_B, FILM_OGV]]:
+		var player: VideoStreamPlayer = _add_player(pair[0])
+		var old: VideoStream = player.stream
+		var film: VideoStream = load(pair[1])
+		await _wait(0.2)
+		var start: float = _time
+		player.transition_to(film, saved)
+		var through_color: bool = player.stream == old and player.is_transitioning()
+		await _wait_until(func() -> bool: return not player.is_transitioning())
+		var seconds: float = _time - start
+		expect(through_color and player.stream == film and seconds > 0.55 and seconds < 1.1, "REQ-9: the file is used from %s to %s (measured %.2f s)" % [pair[0].get_file(), pair[1].get_file(), seconds])
+		player.free()
+
+
+# REQ-26, REQ-27, REQ-49: the lists of project.godot. The one for the web and phones has no rule, so
+# the rule for film_wide (a crossfade) tells both apart: without it the change goes through black.
+func _test_project_lists(lists: Array) -> void:
+	_use_lists(lists)
+	var weak: bool = OS.has_feature("web") or OS.has_feature("mobile")
+	var players: Array[VideoStreamPlayer] = [_add_player(FILM_A), _add_player(FILM_A)]
+	for player: VideoStreamPlayer in players:
+		expect_equal(await _kind_of_change(player, FILM_B), "color", "REQ-26: player %d uses the list of the project without a script" % (players.find(player) + 1))
+		expect_equal(await _kind_of_change(player, FILM_WIDE), "color" if weak else "mix", "REQ-49: player %d uses the list that fits this platform" % (players.find(player) + 1))
+	var own: VideoStreamPlayer = players[0]
+	own.transitions = load("res://resources/tv_channels.tres")
+	expect_equal(await _kind_of_change(own, FILM_B), "cut", "REQ-27: the rule of the own list of one player")
+	expect_equal(await _kind_of_change(own, FILM_OGV), "mix", "REQ-27: the general transition of its own list")
+	expect_equal(await _kind_of_change(players[1], FILM_OGV), "color", "REQ-27: the other player keeps the list of the project")
+	for player: VideoStreamPlayer in players:
+		player.free()
+	_use_lists(["", null, null])
+
+
+# REQ-28: each transition takes its own number of seconds. Each step takes away the one that counted before.
+func _test_order_of_the_lists() -> void:
+	var player: VideoStreamPlayer = _add_player(FILM_A)
+	var own := VideoStreamTransitions.new()
+	own.default_transition = _transition(_file("crossfade"), 5.0)
+	own.add_rule(_rule("", FILM_B, _transition(_file("crossfade"), 3.0))) # Less close than the rule of the project.
+	player.transitions = own
+	var project := VideoStreamTransitions.new()
+	project.default_transition = _transition(_file("crossfade"), 6.0)
+	project.add_rule(_rule(FILM_A, FILM_B, _transition(_file("crossfade"), 4.0)))
+	var path: String = _save(project, "order")
+	ProjectSettings.set_setting(LIST_SETTING, path)
+	project = load(path)
+
+	Engine.time_scale = 5.0 # Changes of several seconds in a short time.
+	expect_equal(await _seconds_of_change(player, _transition(_file("crossfade"), 2.0)), 2, "REQ-28: first the transition in the call")
+	expect_equal(await _seconds_of_change(player), 3, "REQ-28: then the rule of the player")
+	own.remove_rule(0)
+	expect_equal(await _seconds_of_change(player), 4, "REQ-28: then the rule of the project")
+	project.remove_rule(0)
+	expect_equal(await _seconds_of_change(player), 5, "REQ-28: then the general transition of the player")
+	player.transitions = null
+	expect_equal(await _seconds_of_change(player), 6, "REQ-28: then the general transition of the project")
+	Engine.time_scale = 1.0
+	ProjectSettings.set_setting(LIST_SETTING, "")
+	player.free()
+
+
+# REQ-31
+func _test_films_by_path() -> void:
+	var film_path: String = "user://video_transitions_gd_film.webm"
+	expect_equal(DirAccess.copy_absolute(FILM_B, film_path), OK, "the film is copied to %s" % film_path)
+	_saved.append(film_path)
+	var list := VideoStreamTransitions.new()
+	var rule: VideoStreamTransitionRule = _rule("", film_path, _file("cut"))
+	list.add_rule(rule)
+	var saved: VideoStreamTransitions = ResourceLoader.load(_save(list, "films"), "", ResourceLoader.CACHE_MODE_IGNORE)
+	expect(saved.rules.size() == 1 and not ResourceLoader.has_cached(film_path), "REQ-31: opening the list opens no film")
+	var film: VideoStream = load(film_path)
+	expect(ResourceLoader.has_cached(film_path) and saved.find_rule(null, film) != null, "REQ-31: the film of the rule is opened only by me, and the rule fits it")
+
+	var id: int = ResourceUID.create_id()
+	ResourceUID.add_id(id, "res://films/before.webm")
+	rule.to_path = ResourceUID.id_to_text(id)
+	expect(list.find_rule(null, _film("res://films/before.webm")) == rule, "REQ-31: a rule names a film by uid://")
+	ResourceUID.set_id(id, "res://films/moved/after.webm")
+	expect(list.find_rule(null, _film("res://films/moved/after.webm")) == rule, "REQ-31: a film that moved to another folder is still found")
+	ResourceUID.remove_id(id)
+
+
+# REQ-45: a second run, so a broken list cannot reach the other checks.
+func _test_second_run_with_broken_list() -> void:
+	var text: String = _run_again("REQ-45", ["--path", ProjectSettings.globalize_path("res://"), SCENE, "++", "missing"])
+	expect(text.contains("PASS  REQ-45") and not text.contains("FAIL  "), "REQ-45: a missing or broken list of the project gives one error and changes work as without it")
+
+
+func _test_missing_list() -> void:
+	var film: VideoStream = load(FILM_B)
+	for broken: String in ["res://resources/missing.tres", "res://resources/black.tres"]:
+		ProjectSettings.set_setting(LIST_SETTING, broken)
+		var player: VideoStreamPlayer = _add_player(FILM_A)
+		var other: VideoStreamPlayer = _add_player(FILM_A)
+		var old: VideoStream = player.stream
+		await _wait(0.2)
+		expect_equal(_log.take(), "", "REQ-45: %s, no error before the first change" % broken.get_file())
+		_announce_error("the list %s cannot be used" % broken)
+		var start: float = _time
+		player.transition_to(film)
+		other.transition_to(film)
+		var error: String = _log.take()
+		expect(error.count(broken) == 1 and not error.contains("\n"), "REQ-45: %s, one error that names the file (got: %s)" % [broken.get_file(), error])
+		await _wait(0.2)
+		expect(player.stream == film and player.stream != old and player.is_transitioning(), "REQ-45: %s, both films play as without a list" % broken.get_file())
+		await _wait_until(func() -> bool: return not player.is_transitioning() and not other.is_transitioning())
+		var seconds: float = _time - start
+		expect(seconds > 0.8 and seconds < 1.4, "REQ-45: %s, a crossfade of one second (measured %.2f)" % [broken.get_file(), seconds])
+		player.transitions = load("res://resources/tv_channels.tres")
+		expect_equal(await _kind_of_change(player, FILM_B), "cut", "REQ-45: %s, the own list of a player still counts" % broken.get_file())
+		player.free()
+		other.free()
+	ProjectSettings.set_setting(LIST_SETTING, "")
+
+
+# REQ-46: the preset exports only test_gd.tscn (export_presets.cfg). That scene then runs from the pack.
+func _test_export() -> void:
+	var pack: String = ProjectSettings.globalize_path("user://video_transitions_gd.pck")
+	if FileAccess.file_exists(pack):
+		DirAccess.remove_absolute(pack)
+	var output: Array = []
+	OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--export-pack", PRESET, pack], output, true)
+	if not expect(FileAccess.file_exists(pack), "REQ-46: the project is exported with only the test scene"):
+		print(output[0])
+		return
+	_saved.append(pack)
+	var text: String = _run_again("REQ-46", ["--main-pack", pack, SCENE, "++", "exported"])
+	expect(text.contains("PASS  REQ-46: the exported game has the list") and not text.contains("FAIL  "), "REQ-46: the exported game has the list although I export only one scene")
+
+
+## The check of the run from the pack.
+func _test_exported_list(path: String) -> void:
+	var list: VideoStreamTransitions = load(path) as VideoStreamTransitions
+	var complete: bool = list != null and list.default_transition != null and list.default_transition.mode == VideoStreamTransition.MODE_FADE_OUT_IN
+	complete = complete and list.rules.size() == 1 and list.rules[0].transition != null
+	expect(complete, "REQ-46: the exported game has the list and its transitions")
+	expect(not ResourceLoader.exists("res://resources/cut.tres"), "REQ-46: the pack has no transition that only other files use")
+
+
+# REQ-2, REQ-12, REQ-13, REQ-18, REQ-19, REQ-23, REQ-36, REQ-37, REQ-38
 func _test_in_windows() -> void:
 	for renderer: String in RENDERERS:
 		var args: PackedStringArray = ["--rendering-method", renderer, "--audio-driver", "Dummy", "--path", ProjectSettings.globalize_path("res://"), SCENE]
@@ -658,6 +834,153 @@ func _test_old_picture_stays() -> void:
 	expect(player.is_transitioning() and _colors(image) > 3, "REQ-23: the last picture of the old film stays")
 	expect(image.get_size() == Vector2i(320, 136) and _is_opaque(image), "REQ-37: the old picture is stretched to the size of the new film")
 	player.free()
+
+
+# REQ-36: red left of the progress, blue right of it, on the player and on everything that shows its texture.
+func _test_every_surface() -> void:
+	var screen := DrawableTexture2D.new()
+	var player: VideoStreamPlayer = await _add_shown_player(FILM_A, screen)
+	player.output_mode = VideoStreamPlayer.OUTPUT_MODE_DIRECT_AND_TEXTURE
+	player.expand = true
+	player.size = Vector2(320, 180)
+	var picture := TextureRect.new()
+	picture.texture = screen
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.position = Vector2(400, 0)
+	picture.size = Vector2(320, 180)
+	add_child(picture)
+	var camera := Camera3D.new()
+	camera.position = Vector3(0, 0, 5)
+	add_child(camera)
+	var sprite := Sprite3D.new()
+	sprite.texture = screen
+	sprite.pixel_size = 0.01
+	sprite.position = Vector3(0, -1.5, 0)
+	add_child(sprite)
+
+	player.transition_to(load(FILM_B), _probe("UV.x < progress ? vec4(1.0, 0.0, 0.0, 1.0) : vec4(0.0, 0.0, 1.0, 1.0)", 1.0))
+	await _wait(0.5)
+	player.speed_scale = 0.0 # The change stands still in the middle.
+	for _i: int in 3:
+		await RenderingServer.frame_post_draw
+	var image: Image = get_viewport().get_texture().get_image()
+	var surfaces: Dictionary[String, Array] = {
+		"the player": [Vector2(48, 90), Vector2(272, 90)],
+		"a TextureRect": [Vector2(448, 90), Vector2(672, 90)],
+		"a Sprite3D": [camera.unproject_position(Vector3(-1.1, -1.5, 0)), camera.unproject_position(Vector3(1.1, -1.5, 0))],
+	}
+	for surface: String in surfaces:
+		var left: Color = image.get_pixelv(Vector2i(surfaces[surface][0]))
+		var right: Color = image.get_pixelv(Vector2i(surfaces[surface][1]))
+		expect(player.is_transitioning() and left.r > 0.8 and left.b < 0.2 and right.b > 0.8 and right.r < 0.2, "REQ-36: the change is on %s (left %s, right %s)" % [surface, left, right])
+	sprite.free()
+	camera.free()
+	picture.free()
+	player.free()
+
+
+# REQ-38: the film is red with an alpha of 0.5.
+func _test_half_transparent() -> void:
+	for kind: String in ["a crossfade", "a transparent color"]:
+		var screen := DrawableTexture2D.new()
+		var player: VideoStreamPlayer = await _add_shown_player(FILM_ALPHA, screen)
+		var other := VideoStreamWebm.new()
+		other.file = FILM_ALPHA
+		var transition: VideoStreamTransition = _transition(_file("crossfade" if kind == "a crossfade" else "black"), 1.0)
+		transition.color = Color.TRANSPARENT
+		player.transition_to(other, transition)
+		var frames: int = 0
+		var red: bool = true
+		var lowest: float = 1.0
+		var highest: float = 0.0
+		var end: float = _time + 3.0
+		while player.is_transitioning() and _time < end:
+			var pixel: Color = (await _next_picture(screen)).get_pixel(160, 90)
+			frames += 1
+			lowest = minf(lowest, pixel.a)
+			highest = maxf(highest, pixel.a)
+			if pixel.a > 0.05 and (pixel.r < 0.9 or pixel.g > 0.1 or pixel.b > 0.1):
+				red = false
+		expect(frames > 5 and red and highest < 0.56, "REQ-38: with %s the color stays and the film gets no more opaque (alpha %.2f to %.2f)" % [kind, lowest, highest])
+		if kind == "a crossfade":
+			expect(lowest > 0.44, "REQ-38: with a crossfade the alpha stays (lowest %.2f)" % lowest)
+		else:
+			expect(lowest < 0.2, "REQ-38: through a transparent color the alpha falls (lowest %.2f)" % lowest)
+		var after: Color = (await _next_picture(screen)).get_pixel(160, 90)
+		expect(after.r > 0.9 and absf(after.a - 0.5) < 0.06, "REQ-38: after %s the new film is half transparent red (%s)" % [kind, after])
+		player.free()
+
+
+## Runs this project again and returns its console.
+func _run_again(requirement: String, args: Array) -> String:
+	var output: Array = []
+	var code: int = OS.execute(OS.get_executable_path(), ["--headless"] + args, output, true)
+	var text: String = output[0]
+	print(text)
+	expect_equal(code, 0, "%s: the second run \"%s\" ends without a failed check" % [requirement, args[-1]])
+	return text
+
+
+## The list of the project setting and its overrides for the web and for phones.
+func _read_lists() -> Array:
+	return [
+		ProjectSettings.get_setting(LIST_SETTING, ""),
+		ProjectSettings.get_setting(LIST_SETTING + ".web"),
+		ProjectSettings.get_setting(LIST_SETTING + ".mobile"),
+	]
+
+
+## Sets them. An override that is null is removed: an override wins over the setting.
+func _use_lists(lists: Array) -> void:
+	ProjectSettings.set_setting(LIST_SETTING, lists[0])
+	ProjectSettings.set_setting(LIST_SETTING + ".web", lists[1])
+	ProjectSettings.set_setting(LIST_SETTING + ".mobile", lists[2])
+
+
+## How the change from film_a looks after 0.2 s: "cut" is over, "color" still has the old film, "mix" plays both.
+func _kind_of_change(player: VideoStreamPlayer, film: String) -> String:
+	player.stream = load(FILM_A)
+	player.play()
+	await _wait(0.2)
+	var old: VideoStream = player.stream
+	player.transition_to(load(film))
+	await _wait(0.2)
+	if not player.is_transitioning():
+		return "none" if player.stream == old else "cut"
+	return "color" if player.stream == old else "mix"
+
+
+## Whole seconds of a change from film_a to film_b.
+func _seconds_of_change(player: VideoStreamPlayer, transition: VideoStreamTransition = null) -> int:
+	player.stream = load(FILM_A)
+	player.play()
+	await _wait(0.2)
+	var start: float = _time
+	player.transition_to(load(FILM_B), transition)
+	await _wait_until(func() -> bool: return not player.is_transitioning(), 10.0)
+	return roundi(_time - start)
+
+
+func _rule(from_path: String, to_path: String, transition: VideoStreamTransition) -> VideoStreamTransitionRule:
+	var rule := VideoStreamTransitionRule.new()
+	rule.from_path = from_path
+	rule.to_path = to_path
+	rule.transition = transition
+	return rule
+
+
+## A film made in a script. A rule finds it by its file, which is never opened here.
+func _film(path: String) -> VideoStream:
+	var film := VideoStreamWebm.new()
+	film.file = path
+	return film
+
+
+func _save(resource: Resource, file_name: String) -> String:
+	var path: String = "user://video_transitions_gd_%s.tres" % file_name
+	expect_equal(ResourceSaver.save(resource, path), OK, "%s is saved" % path)
+	_saved.append(path)
+	return path
 
 
 func _add_bus() -> void:

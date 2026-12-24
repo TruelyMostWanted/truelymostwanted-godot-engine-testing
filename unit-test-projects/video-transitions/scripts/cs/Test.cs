@@ -10,6 +10,9 @@ namespace TruelyInteractive.VideoTransitions;
 /// <summary>
 /// Changes between films (#1417): VideoStreamTransition and VideoStreamPlayer.TransitionTo(). Same tests as scripts/gd/Test.gd.
 /// A headless run checks state, signals, sound and errors, then starts this scene in a window once per renderer to check the pixels.
+/// The project has a list of its own and one for the web and phones (project.godot). They are read at the start and cleared,
+/// so the other checks run without a list. A second run with "++ missing" checks a broken list. The export check exports
+/// the GDScript scene and runs it from the pack: an exported C# scene needs a solution file, which the project does not have.
 /// Each film has its own tone, so the sound says which films are audible and how loud.
 /// Each "ERROR" in the console belongs to a line "expected error"; the last check finds any other one.
 /// </summary>
@@ -22,6 +25,9 @@ public partial class Test : FeatureTest
     private const string FilmWide = "res://resources/film_wide.webm";
     private const string FilmOgv = "res://resources/film_a.ogv";
     private const string SubtitleFile = "res://resources/film_b.srt";
+    private const string FilmAlpha = "res://resources/film_alpha.webm";
+    private const string ExportedScene = "res://scenes/test_gd.tscn";
+    private const string Preset = "Windows Desktop";
     private const string NullError = "Cannot change to a null stream; use stop() to end the video.";
     private const string OpenError = "The film res://resources/missing.webm cannot be opened. The old film goes on.";
     private const string ShaderError = "The material of the transition is missing or has no texture_blit shader. A crossfade is used.";
@@ -34,6 +40,8 @@ public partial class Test : FeatureTest
     private double _time;
     /// <summary>The strength of one tone at full volume.</summary>
     private double _full = 1.0;
+    /// <summary>The files that the checks wrote into user://.</summary>
+    private readonly List<string> _saved = new();
 
     /// <summary>Keeps the text of every error and warning.</summary>
     private partial class ErrorLog : Logger
@@ -148,8 +156,15 @@ public partial class Test : FeatureTest
     {
         ProcessMode = ProcessModeEnum.Always; // Goes on while a test pauses the game.
         OS.AddLogger(logger: _log);
-        ProjectSettings.SetSetting(ListSetting, "");
-        if (DisplayServer.GetName() != "headless")
+        string[] args = OS.GetCmdlineUserArgs();
+        string run = args.Length == 0 ? "" : args[0];
+        Variant[] lists = ReadLists();
+        UseLists(["", default, default]);
+        if (run == "missing")
+        {
+            await TestMissingList();
+        }
+        else if (DisplayServer.GetName() != "headless")
         {
             GD.Print($"  renderer: {RenderingServer.GetCurrentRenderingMethod()}");
             await TestPictureInEveryFrame();
@@ -157,6 +172,8 @@ public partial class Test : FeatureTest
             await TestShaderPictures();
             await TestNoJump();
             await TestOldPictureStays();
+            await TestEverySurface();
+            await TestHalfTransparent();
         }
         else
         {
@@ -179,8 +196,18 @@ public partial class Test : FeatureTest
             await TestSize();
             await TestErrors();
             await TestFormats();
+            await TestSavedTransition();
+            await TestProjectLists(lists);
+            await TestOrderOfTheLists();
+            TestFilmsByPath();
+            TestSecondRunWithBrokenList();
+            TestExport();
             TestInWindows();
             AudioServer.RemoveBus(AudioServer.GetBusIndex("Film"));
+            foreach (string path in _saved)
+            {
+                DirAccess.RemoveAbsolute(path: path);
+            }
         }
         ExpectEqual(_log.Take(), "", "no other error or warning");
         OS.RemoveLogger(logger: _log);
@@ -626,7 +653,167 @@ public partial class Test : FeatureTest
         ExpectEqual(_log.Take(), "", "REQ-48: no error with another format");
     }
 
-    // REQ-2, REQ-12, REQ-13, REQ-18, REQ-19, REQ-23, REQ-37
+    // REQ-9
+    private async Task TestSavedTransition()
+    {
+        var transition = new VideoStreamTransition
+        {
+            Mode = VideoStreamTransition.ModeEnum.FadeOutIn,
+            Duration = 0.125f,
+            FadeOutDuration = 0.25f,
+            FadeInDuration = 0.5f,
+            Color = new Color(0.25f, 0.5f, 0.125f, 1.0f),
+        };
+        var saved = ResourceLoader.Load<VideoStreamTransition>(path: Save(transition, "saved"), cacheMode: ResourceLoader.CacheMode.Ignore);
+        Expect(saved != transition && saved.Mode == transition.Mode && saved.Duration == 0.125f && saved.FadeOutDuration == 0.25f && saved.FadeInDuration == 0.5f && saved.Color == transition.Color, "REQ-9: the file keeps how one film turns into the next");
+        foreach (var (from, to) in new[] { (FilmA, FilmB), (FilmB, FilmOgv) })
+        {
+            VideoStreamPlayer player = AddPlayer(from);
+            VideoStream old = player.Stream;
+            var film = GD.Load<VideoStream>(path: to);
+            await Wait(0.2);
+            double start = _time;
+            player.TransitionTo(stream: film, transition: saved);
+            bool throughColor = player.Stream == old && player.IsTransitioning();
+            await WaitUntil(() => !player.IsTransitioning());
+            double seconds = _time - start;
+            Expect(throughColor && player.Stream == film && seconds > 0.55 && seconds < 1.1, $"REQ-9: the file is used from {from.GetFile()} to {to.GetFile()} (measured {seconds:F2} s)");
+            player.Free();
+        }
+    }
+
+    // REQ-26, REQ-27, REQ-49: the lists of project.godot. The one for the web and phones has no rule, so
+    // the rule for film_wide (a crossfade) tells both apart: without it the change goes through black.
+    private async Task TestProjectLists(Variant[] lists)
+    {
+        UseLists(lists);
+        bool weak = OS.HasFeature(tagName: "web") || OS.HasFeature(tagName: "mobile");
+        VideoStreamPlayer[] players = [AddPlayer(FilmA), AddPlayer(FilmA)];
+        for (int i = 0; i < players.Length; i++)
+        {
+            ExpectEqual(await KindOfChange(players[i], FilmB), "color", $"REQ-26: player {i + 1} uses the list of the project without a script");
+            ExpectEqual(await KindOfChange(players[i], FilmWide), weak ? "color" : "mix", $"REQ-49: player {i + 1} uses the list that fits this platform");
+        }
+        VideoStreamPlayer own = players[0];
+        own.Transitions = GD.Load<VideoStreamTransitions>(path: "res://resources/tv_channels.tres");
+        ExpectEqual(await KindOfChange(own, FilmB), "cut", "REQ-27: the rule of the own list of one player");
+        ExpectEqual(await KindOfChange(own, FilmOgv), "mix", "REQ-27: the general transition of its own list");
+        ExpectEqual(await KindOfChange(players[1], FilmOgv), "color", "REQ-27: the other player keeps the list of the project");
+        foreach (VideoStreamPlayer player in players)
+        {
+            player.Free();
+        }
+        UseLists(["", default, default]);
+    }
+
+    // REQ-28: each transition takes its own number of seconds. Each step takes away the one that counted before.
+    private async Task TestOrderOfTheLists()
+    {
+        VideoStreamPlayer player = AddPlayer(FilmA);
+        var own = new VideoStreamTransitions { DefaultTransition = Copy(TransitionFile("crossfade"), 5.0) };
+        own.AddRule(rule: Rule("", FilmB, Copy(TransitionFile("crossfade"), 3.0))); // Less close than the rule of the project.
+        player.Transitions = own;
+        var project = new VideoStreamTransitions { DefaultTransition = Copy(TransitionFile("crossfade"), 6.0) };
+        project.AddRule(rule: Rule(FilmA, FilmB, Copy(TransitionFile("crossfade"), 4.0)));
+        string path = Save(project, "order");
+        ProjectSettings.SetSetting(ListSetting, path);
+        project = GD.Load<VideoStreamTransitions>(path: path);
+
+        Engine.TimeScale = 5.0; // Changes of several seconds in a short time.
+        ExpectEqual(await SecondsOfChange(player, Copy(TransitionFile("crossfade"), 2.0)), 2, "REQ-28: first the transition in the call");
+        ExpectEqual(await SecondsOfChange(player), 3, "REQ-28: then the rule of the player");
+        own.RemoveRule(index: 0);
+        ExpectEqual(await SecondsOfChange(player), 4, "REQ-28: then the rule of the project");
+        project.RemoveRule(index: 0);
+        ExpectEqual(await SecondsOfChange(player), 5, "REQ-28: then the general transition of the player");
+        player.Transitions = null;
+        ExpectEqual(await SecondsOfChange(player), 6, "REQ-28: then the general transition of the project");
+        Engine.TimeScale = 1.0;
+        ProjectSettings.SetSetting(ListSetting, "");
+        player.Free();
+    }
+
+    // REQ-31
+    private void TestFilmsByPath()
+    {
+        const string filmPath = "user://video_transitions_cs_film.webm";
+        ExpectEqual(DirAccess.CopyAbsolute(from: FilmB, to: filmPath), Error.Ok, $"the film is copied to {filmPath}");
+        _saved.Add(filmPath);
+        var list = new VideoStreamTransitions();
+        VideoStreamTransitionRule rule = Rule("", filmPath, TransitionFile("cut"));
+        list.AddRule(rule: rule);
+        var saved = ResourceLoader.Load<VideoStreamTransitions>(path: Save(list, "films"), cacheMode: ResourceLoader.CacheMode.Ignore);
+        Expect(saved.Rules.Count == 1 && !ResourceLoader.HasCached(path: filmPath), "REQ-31: opening the list opens no film");
+        var film = GD.Load<VideoStream>(path: filmPath);
+        Expect(ResourceLoader.HasCached(path: filmPath) && saved.FindRule(from: null, to: film) != null, "REQ-31: the film of the rule is opened only by me, and the rule fits it");
+
+        long id = ResourceUid.CreateId();
+        ResourceUid.AddId(id: id, path: "res://films/before.webm");
+        rule.ToPath = ResourceUid.IdToText(id: id);
+        Expect(list.FindRule(from: null, to: Film("res://films/before.webm")) == rule, "REQ-31: a rule names a film by uid://");
+        ResourceUid.SetId(id: id, path: "res://films/moved/after.webm");
+        Expect(list.FindRule(from: null, to: Film("res://films/moved/after.webm")) == rule, "REQ-31: a film that moved to another folder is still found");
+        ResourceUid.RemoveId(id: id);
+    }
+
+    // REQ-45: a second run, so a broken list cannot reach the other checks.
+    private void TestSecondRunWithBrokenList()
+    {
+        string text = RunAgain("REQ-45", ["--path", ProjectSettings.GlobalizePath(path: "res://"), Scene, "++", "missing"]);
+        Expect(text.Contains("PASS  REQ-45") && !text.Contains("FAIL  "), "REQ-45: a missing or broken list of the project gives one error and changes work as without it");
+    }
+
+    private async Task TestMissingList()
+    {
+        var film = GD.Load<VideoStream>(path: FilmB);
+        foreach (string broken in new[] { "res://resources/missing.tres", "res://resources/black.tres" })
+        {
+            ProjectSettings.SetSetting(ListSetting, broken);
+            VideoStreamPlayer player = AddPlayer(FilmA);
+            VideoStreamPlayer other = AddPlayer(FilmA);
+            VideoStream old = player.Stream;
+            await Wait(0.2);
+            ExpectEqual(_log.Take(), "", $"REQ-45: {broken.GetFile()}, no error before the first change");
+            AnnounceError($"the list {broken} cannot be used");
+            double start = _time;
+            player.TransitionTo(stream: film);
+            other.TransitionTo(stream: film);
+            string error = _log.Take();
+            Expect(error.Split(broken).Length == 2 && !error.Contains('\n'), $"REQ-45: {broken.GetFile()}, one error that names the file (got: {error})");
+            await Wait(0.2);
+            Expect(player.Stream == film && player.Stream != old && player.IsTransitioning(), $"REQ-45: {broken.GetFile()}, both films play as without a list");
+            await WaitUntil(() => !player.IsTransitioning() && !other.IsTransitioning());
+            double seconds = _time - start;
+            Expect(seconds > 0.8 && seconds < 1.4, $"REQ-45: {broken.GetFile()}, a crossfade of one second (measured {seconds:F2})");
+            player.Transitions = GD.Load<VideoStreamTransitions>(path: "res://resources/tv_channels.tres");
+            ExpectEqual(await KindOfChange(player, FilmB), "cut", $"REQ-45: {broken.GetFile()}, the own list of a player still counts");
+            player.Free();
+            other.Free();
+        }
+        ProjectSettings.SetSetting(ListSetting, "");
+    }
+
+    // REQ-46: the preset exports only test_gd.tscn (export_presets.cfg). That scene then runs from the pack.
+    private void TestExport()
+    {
+        string pack = ProjectSettings.GlobalizePath(path: "user://video_transitions_cs.pck");
+        if (FileAccess.FileExists(path: pack))
+        {
+            DirAccess.RemoveAbsolute(path: pack);
+        }
+        var output = new Godot.Collections.Array();
+        OS.Execute(path: OS.GetExecutablePath(), arguments: ["--headless", "--path", ProjectSettings.GlobalizePath(path: "res://"), "--export-pack", Preset, pack], output: output, readStderr: true);
+        if (!Expect(FileAccess.FileExists(path: pack), "REQ-46: the project is exported with only the test scene"))
+        {
+            GD.Print(output[0].AsString());
+            return;
+        }
+        _saved.Add(pack);
+        string text = RunAgain("REQ-46", ["--main-pack", pack, ExportedScene, "++", "exported"]);
+        Expect(text.Contains("PASS  REQ-46: the exported game has the list") && !text.Contains("FAIL  "), "REQ-46: the exported game has the list although I export only one scene");
+    }
+
+    // REQ-2, REQ-12, REQ-13, REQ-18, REQ-19, REQ-23, REQ-36, REQ-37, REQ-38
     private void TestInWindows()
     {
         foreach (string renderer in Renderers)
@@ -771,6 +958,164 @@ public partial class Test : FeatureTest
         Expect(player.IsTransitioning() && CountColors(image) > 3, "REQ-23: the last picture of the old film stays");
         Expect(image.GetSize() == new Vector2I(320, 136) && IsOpaque(image), "REQ-37: the old picture is stretched to the size of the new film");
         player.Free();
+    }
+
+    // REQ-36: red left of the progress, blue right of it, on the player and on everything that shows its texture.
+    private async Task TestEverySurface()
+    {
+        var screen = new DrawableTexture2D();
+        VideoStreamPlayer player = await AddShownPlayer(FilmA, screen);
+        player.OutputMode = VideoStreamPlayer.OutputModeEnum.DirectAndTexture;
+        player.Expand = true;
+        player.Size = new Vector2(320, 180);
+        var picture = new TextureRect
+        {
+            Texture = screen,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            Position = new Vector2(400, 0),
+            Size = new Vector2(320, 180),
+        };
+        AddChild(picture);
+        var camera = new Camera3D { Position = new Vector3(0, 0, 5) };
+        AddChild(camera);
+        var sprite = new Sprite3D { Texture = screen, PixelSize = 0.01f, Position = new Vector3(0, -1.5f, 0) };
+        AddChild(sprite);
+
+        player.TransitionTo(stream: GD.Load<VideoStream>(path: FilmB), transition: Probe("UV.x < progress ? vec4(1.0, 0.0, 0.0, 1.0) : vec4(0.0, 0.0, 1.0, 1.0)", 1.0));
+        await Wait(0.5);
+        player.SpeedScale = 0f; // The change stands still in the middle.
+        for (int i = 0; i < 3; i++)
+        {
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        }
+        Image image = GetViewport().GetTexture().GetImage();
+        (string Name, Vector2 Left, Vector2 Right)[] surfaces =
+        [
+            ("the player", new Vector2(48, 90), new Vector2(272, 90)),
+            ("a TextureRect", new Vector2(448, 90), new Vector2(672, 90)),
+            ("a Sprite3D", camera.UnprojectPosition(worldPoint: new Vector3(-1.1f, -1.5f, 0)), camera.UnprojectPosition(worldPoint: new Vector3(1.1f, -1.5f, 0))),
+        ];
+        foreach (var (name, leftPoint, rightPoint) in surfaces)
+        {
+            Color left = image.GetPixelv((Vector2I)leftPoint);
+            Color right = image.GetPixelv((Vector2I)rightPoint);
+            Expect(player.IsTransitioning() && left.R > 0.8f && left.B < 0.2f && right.B > 0.8f && right.R < 0.2f, $"REQ-36: the change is on {name} (left {left}, right {right})");
+        }
+        sprite.Free();
+        camera.Free();
+        picture.Free();
+        player.Free();
+    }
+
+    // REQ-38: the film is red with an alpha of 0.5.
+    private async Task TestHalfTransparent()
+    {
+        foreach (string kind in new[] { "a crossfade", "a transparent color" })
+        {
+            var screen = new DrawableTexture2D();
+            VideoStreamPlayer player = await AddShownPlayer(FilmAlpha, screen);
+            var other = new VideoStreamWebm { File = FilmAlpha };
+            VideoStreamTransition transition = Copy(TransitionFile(kind == "a crossfade" ? "crossfade" : "black"), 1.0);
+            transition.Color = Colors.Transparent;
+            player.TransitionTo(stream: other, transition: transition);
+            int frames = 0;
+            bool red = true;
+            float lowest = 1f;
+            float highest = 0f;
+            double end = _time + 3.0;
+            while (player.IsTransitioning() && _time < end)
+            {
+                Color pixel = (await NextPicture(screen)).GetPixel(160, 90);
+                frames++;
+                lowest = Mathf.Min(lowest, pixel.A);
+                highest = Mathf.Max(highest, pixel.A);
+                if (pixel.A > 0.05f && (pixel.R < 0.9f || pixel.G > 0.1f || pixel.B > 0.1f))
+                {
+                    red = false;
+                }
+            }
+            Expect(frames > 5 && red && highest < 0.56f, $"REQ-38: with {kind} the color stays and the film gets no more opaque (alpha {lowest:F2} to {highest:F2})");
+            if (kind == "a crossfade")
+            {
+                Expect(lowest > 0.44f, $"REQ-38: with a crossfade the alpha stays (lowest {lowest:F2})");
+            }
+            else
+            {
+                Expect(lowest < 0.2f, $"REQ-38: through a transparent color the alpha falls (lowest {lowest:F2})");
+            }
+            Color after = (await NextPicture(screen)).GetPixel(160, 90);
+            Expect(after.R > 0.9f && Mathf.Abs(after.A - 0.5f) < 0.06f, $"REQ-38: after {kind} the new film is half transparent red ({after})");
+            player.Free();
+        }
+    }
+
+    /// <summary>Runs this project again and returns its console.</summary>
+    private string RunAgain(string requirement, string[] args)
+    {
+        var output = new Godot.Collections.Array();
+        int code = OS.Execute(path: OS.GetExecutablePath(), arguments: ["--headless", .. args], output: output, readStderr: true);
+        string text = output[0].AsString();
+        GD.Print(text);
+        ExpectEqual(code, 0, $"{requirement}: the second run \"{args[^1]}\" ends without a failed check");
+        return text;
+    }
+
+    /// <summary>The list of the project setting and its overrides for the web and for phones.</summary>
+    private static Variant[] ReadLists() =>
+    [
+        ProjectSettings.GetSetting(name: ListSetting, defaultValue: ""),
+        ProjectSettings.GetSetting(name: ListSetting + ".web"),
+        ProjectSettings.GetSetting(name: ListSetting + ".mobile"),
+    ];
+
+    /// <summary>Sets them. An override that is null is removed: an override wins over the setting.</summary>
+    private static void UseLists(Variant[] lists)
+    {
+        ProjectSettings.SetSetting(ListSetting, lists[0]);
+        ProjectSettings.SetSetting(ListSetting + ".web", lists[1]);
+        ProjectSettings.SetSetting(ListSetting + ".mobile", lists[2]);
+    }
+
+    /// <summary>How the change from film_a looks after 0.2 s: "cut" is over, "color" still has the old film, "mix" plays both.</summary>
+    private async Task<string> KindOfChange(VideoStreamPlayer player, string film)
+    {
+        player.Stream = GD.Load<VideoStream>(path: FilmA);
+        player.Play();
+        await Wait(0.2);
+        VideoStream old = player.Stream;
+        player.TransitionTo(stream: GD.Load<VideoStream>(path: film));
+        await Wait(0.2);
+        if (!player.IsTransitioning())
+        {
+            return player.Stream == old ? "none" : "cut";
+        }
+        return player.Stream == old ? "color" : "mix";
+    }
+
+    /// <summary>Whole seconds of a change from film_a to film_b.</summary>
+    private async Task<int> SecondsOfChange(VideoStreamPlayer player, VideoStreamTransition transition = null)
+    {
+        player.Stream = GD.Load<VideoStream>(path: FilmA);
+        player.Play();
+        await Wait(0.2);
+        double start = _time;
+        player.TransitionTo(stream: GD.Load<VideoStream>(path: FilmB), transition: transition);
+        await WaitUntil(() => !player.IsTransitioning(), 10.0);
+        return Mathf.RoundToInt(_time - start);
+    }
+
+    private static VideoStreamTransitionRule Rule(string fromPath, string toPath, VideoStreamTransition transition) =>
+        new() { FromPath = fromPath, ToPath = toPath, Transition = transition };
+
+    /// <summary>A film made in a script. A rule finds it by its file, which is never opened here.</summary>
+    private static VideoStream Film(string path) => new VideoStreamWebm { File = path };
+
+    private string Save(Resource resource, string fileName)
+    {
+        string path = $"user://video_transitions_cs_{fileName}.tres";
+        ExpectEqual(ResourceSaver.Save(resource: resource, path: path), Error.Ok, $"{path} is saved");
+        _saved.Add(path);
+        return path;
     }
 
     private void AddBus()
