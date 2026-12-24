@@ -138,6 +138,8 @@ public partial class Example : Control
         chart.Series = new Godot.Collections.Array<ChartSeries>();
         chart.XAxis = new ChartAxis();
         chart.YAxis = new ChartAxis();
+        if (chart is LineChart line)
+            line.Filled = false;
     }
 
     private void Step01ShowOneLine()

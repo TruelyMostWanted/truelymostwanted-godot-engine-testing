@@ -112,6 +112,8 @@ func empty(chart: AxisChart) -> void:
 	chart.series = []
 	chart.x_axis = ChartAxis.new()
 	chart.y_axis = ChartAxis.new()
+	if chart is LineChart:
+		(chart as LineChart).filled = false
 
 
 func step_01_show_one_line() -> void:
