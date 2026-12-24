@@ -425,7 +425,7 @@ public partial class Test : FeatureTest
         Expect(merged.Vertices.SequenceEqual(single.Vertices), "REQ-15: its points are the same too");
     }
 
-    /// <summary>A beam with a lamp on a hinge, a floor for the navigation, and a wall in front of another one that waits for clicks.</summary>
+    /// <summary>A beam with a lamp on a hinge, walls to walk on for the navigation, and a wall in front of another one that waits for clicks.</summary>
     private async Task<PartsResult> UseParts(bool isMerged)
     {
         var beam = new List<StaticBody3D>();
@@ -488,7 +488,8 @@ public partial class Test : FeatureTest
         var geometry = new NavigationMeshSourceGeometryData3D();
         var mesh = new NavigationMesh();
         mesh.GeometryParsedGeometryType = NavigationMesh.ParsedGeometryType.StaticColliders;
-        mesh.AgentRadius = 0.25f;
+        mesh.CellSize = 0.1f; // The walls are only 1 m wide.
+        mesh.AgentRadius = 0.1f;
         NavigationServer3D.ParseSourceGeometryData(mesh, geometry, _level);
         NavigationServer3D.BakeFromSourceGeometryData(mesh, geometry);
         return new PartsResult(chunk.GetMergedBodies().Count, string.Join(", ", clicks), lamp.Position, mesh.GetPolygonCount(), mesh.GetVertices());

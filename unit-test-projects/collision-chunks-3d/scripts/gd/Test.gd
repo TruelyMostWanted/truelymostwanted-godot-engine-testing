@@ -347,7 +347,7 @@ func _test_parts_still_work() -> void:
 	expect_equal(merged.vertices, single.vertices, "REQ-15: its points are the same too")
 
 
-## A beam with a lamp on a hinge, a floor for the navigation, and a wall in front of another one that waits for clicks.
+## A beam with a lamp on a hinge, walls to walk on for the navigation, and a wall in front of another one that waits for clicks.
 func _use_parts(is_merged: bool) -> Dictionary:
 	var beam: Array[StaticBody3D] = []
 	for x: int in 3:
@@ -402,7 +402,8 @@ func _use_parts(is_merged: bool) -> Dictionary:
 	var geometry := NavigationMeshSourceGeometryData3D.new()
 	var mesh := NavigationMesh.new()
 	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
-	mesh.agent_radius = 0.25
+	mesh.cell_size = 0.1 # The walls are only 1 m wide.
+	mesh.agent_radius = 0.1
 	NavigationServer3D.parse_source_geometry_data(mesh, geometry, _level)
 	NavigationServer3D.bake_from_source_geometry_data(mesh, geometry)
 	return {
