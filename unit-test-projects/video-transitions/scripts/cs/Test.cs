@@ -1138,11 +1138,19 @@ public partial class Test : FeatureTest
         player.Free();
     }
 
-    /// <summary>The strength of the three tones on the bus of the films, 1.0 is full volume.</summary>
+    /// <summary>
+    /// The strength of the three tones on the bus of the films, 1.0 is full volume. Without a sound card the engine mixes
+    /// 4096 frames (0.09 s) at once: a shorter time can pass without any sound data, so this waits for the next block.
+    /// </summary>
     private async Task<double[]> Listen(double seconds = 0.1)
     {
         _capture.ClearBuffer();
         await Wait(seconds);
+        await WaitUntil(() => _capture.GetFramesAvailable() > 0, 1.0);
+        if (_capture.GetFramesAvailable() == 0)
+        {
+            Expect(false, "the bus of the films delivers sound data");
+        }
         Vector2[] frames = _capture.GetBuffer(_capture.GetFramesAvailable());
         var result = new double[Tones.Length];
         for (int t = 0; t < Tones.Length; t++)

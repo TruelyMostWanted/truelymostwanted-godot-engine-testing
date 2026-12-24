@@ -1001,10 +1001,14 @@ func _measure_full_volume() -> void:
 	player.free()
 
 
-## The strength of the three tones on the bus of the films, 1.0 is full volume.
+## The strength of the three tones on the bus of the films, 1.0 is full volume. Without a sound card the engine mixes
+## 4096 frames (0.09 s) at once: a shorter time can pass without any sound data, so this waits for the next block.
 func _tones(seconds: float = 0.1) -> Array[float]:
 	_capture.clear_buffer()
 	await _wait(seconds)
+	await _wait_until(func() -> bool: return _capture.get_frames_available() > 0, 1.0)
+	if _capture.get_frames_available() == 0:
+		expect(false, "the bus of the films delivers sound data")
 	var frames: PackedVector2Array = _capture.get_buffer(_capture.get_frames_available())
 	var result: Array[float] = []
 	for tone: float in TONES:
