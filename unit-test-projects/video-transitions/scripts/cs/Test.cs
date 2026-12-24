@@ -558,6 +558,7 @@ public partial class Test : FeatureTest
         var screen = new DrawableTexture2D();
         VideoStreamPlayer player = AddPlayer(FilmA);
         player.TargetTexture = screen;
+        player.OutputMode = VideoStreamPlayer.OutputModeEnum.DirectAndTexture; // A player that does not draw itself has no size.
         await Wait(0.2);
         ExpectEqual(player.GetCombinedMinimumSize(), new Vector2(320, 180), "REQ-37: the size of the old film");
         player.TransitionTo(stream: GD.Load<VideoStream>(path: FilmWide), transition: Copy(TransitionFile("crossfade"), 1.0));
@@ -809,7 +810,8 @@ public partial class Test : FeatureTest
             return;
         }
         _saved.Add(pack);
-        string text = RunAgain("REQ-46", ["--main-pack", pack, ExportedScene, "++", "exported"]);
+        // Not from the project folder: a file that the pack lacks would be read from the disk there.
+        string text = RunAgain("REQ-46", ["--path", OS.GetUserDataDir(), "--main-pack", pack, ExportedScene, "++", "exported"]);
         Expect(text.Contains("PASS  REQ-46: the exported game has the list") && !text.Contains("FAIL  "), "REQ-46: the exported game has the list although I export only one scene");
     }
 

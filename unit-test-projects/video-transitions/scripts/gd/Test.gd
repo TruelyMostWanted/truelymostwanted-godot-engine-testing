@@ -487,6 +487,7 @@ func _test_size() -> void:
 	var screen := DrawableTexture2D.new()
 	var player: VideoStreamPlayer = _add_player(FILM_A)
 	player.target_texture = screen
+	player.output_mode = VideoStreamPlayer.OUTPUT_MODE_DIRECT_AND_TEXTURE # A player that does not draw itself has no size.
 	await _wait(0.2)
 	expect_equal(player.get_combined_minimum_size(), Vector2(320, 180), "REQ-37: the size of the old film")
 	player.transition_to(load(FILM_WIDE), _transition(_file("crossfade"), 1.0))
@@ -708,7 +709,8 @@ func _test_export() -> void:
 		print(output[0])
 		return
 	_saved.append(pack)
-	var text: String = _run_again("REQ-46", ["--main-pack", pack, SCENE, "++", "exported"])
+	# Not from the project folder: a file that the pack lacks would be read from the disk there.
+	var text: String = _run_again("REQ-46", ["--path", OS.get_user_data_dir(), "--main-pack", pack, SCENE, "++", "exported"])
 	expect(text.contains("PASS  REQ-46: the exported game has the list") and not text.contains("FAIL  "), "REQ-46: the exported game has the list although I export only one scene")
 
 
