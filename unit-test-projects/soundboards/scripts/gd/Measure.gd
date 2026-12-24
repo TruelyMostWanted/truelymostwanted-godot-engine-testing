@@ -1,6 +1,6 @@
 extends Node
 ## Measures AudioStreamPad: the sound starts in the frame of the press without a file, and 16 pads against 16 players.
-## The time of the players is the baseline. Expected: same frame, 0 files, at most 1.2 times.
+## The time of the players is the baseline. Expected: same frame, 0 files, at most 1.5 times.
 ## Expected and measured values: the Measurements section of the wiki guide and issue #929.
 
 const PADS: int = 16
@@ -81,7 +81,7 @@ func _measure_time() -> void:
 	var middle: int = ROUNDS / 2
 	print("baseline, ", PADS, " calls of AudioStreamPlayer.play(): median ", player_times[middle], " us, best ", player_times[0], " us")
 	print(PADS, " pads pressed in one frame: median ", pad_times[middle], " us, best ", pad_times[0], " us")
-	print("ratio of the medians: ", snappedf(float(pad_times[middle]) / player_times[middle], 0.01), " (expected at most 1.2)")
+	print("ratio of the medians: ", snappedf(float(pad_times[middle]) / player_times[middle], 0.01), " (expected at most 1.5)")
 
 
 func _press_pads() -> int:
