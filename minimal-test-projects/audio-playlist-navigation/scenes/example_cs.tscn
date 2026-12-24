@@ -70,7 +70,7 @@ mouse_filter = 2
 
 [node name="Restart" type="Button" parent="Radio"]
 top_level = true
-layout_mode = 2
+layout_mode = 0
 offset_left = 58.0
 offset_top = 142.0
 offset_right = 123.0
@@ -80,7 +80,7 @@ text = "<"
 
 [node name="Previous" type="Button" parent="Radio"]
 top_level = true
-layout_mode = 2
+layout_mode = 0
 offset_left = 127.0
 offset_top = 142.0
 offset_right = 192.0
@@ -90,7 +90,7 @@ text = "<<"
 
 [node name="Next" type="Button" parent="Radio"]
 top_level = true
-layout_mode = 2
+layout_mode = 0
 offset_left = 196.0
 offset_top = 142.0
 offset_right = 261.0
@@ -100,7 +100,7 @@ text = ">>"
 
 [node name="Finish" type="Button" parent="Radio"]
 top_level = true
-layout_mode = 2
+layout_mode = 0
 offset_left = 265.0
 offset_top = 142.0
 offset_right = 330.0
