@@ -425,9 +425,9 @@ func _test_scene_change() -> void:
 func _test_paused_game() -> void:
 	await _start()
 	get_tree().paused = true
-	Engine.time_scale = 0.01
+	Engine.time_scale = 0.0
 	_send("saved", ToastMessage.PRIORITY_NORMAL, 0.2)
-	expect(await _wait_for("closed saved EXPIRED"), "REQ-15: it comes and goes in a paused and slow game")
+	expect(await _wait_for("closed saved EXPIRED"), "REQ-15: it comes and goes in a paused game with a time scale of 0")
 	expect(_events.has("shown saved"), "REQ-15: it was on the screen")
 	get_tree().paused = false
 	Engine.time_scale = 100.0
@@ -443,6 +443,15 @@ func _test_look() -> void:
 	ToastServer.push_text("saved", ToastMessage.KIND_SUCCESS)
 	await _frames()
 	expect_equal(_visible_icon(_view).self_modulate, Color.RED, "REQ-17: the look follows the theme")
+
+	await _start()
+	ToastServer.push_text("saved", ToastMessage.KIND_SUCCESS).color = Color.MAGENTA
+	await _frames()
+	expect_equal(_visible_icon(_view).self_modulate, Color.MAGENTA, "REQ-3: a color of its own")
+	AccessibilitySettingsServer.set_color_scheme(AccessibilitySettingsServer.COLOR_SCHEME_HIGH_CONTRAST_DARK)
+	await _frames()
+	expect_equal(_visible_icon(_view).self_modulate, AccessibilitySettingsServer.get_active_color_scheme().ok_color, "REQ-22: high contrast wins over it")
+	AccessibilitySettingsServer.set_color_scheme(AccessibilitySettingsServer.COLOR_SCHEME_DEFAULT)
 
 	await _start(3, OwnView.new())
 	ToastServer.push_text("carrot")

@@ -442,9 +442,9 @@ public partial class Test : FeatureTest
     {
         await Start();
         GetTree().Paused = true;
-        Engine.TimeScale = 0.01;
+        Engine.TimeScale = 0.0;
         Send("saved", seconds: 0.2);
-        Expect(await WaitFor("closed saved Expired"), "REQ-15: it comes and goes in a paused and slow game");
+        Expect(await WaitFor("closed saved Expired"), "REQ-15: it comes and goes in a paused game with a time scale of 0");
         Expect(_events.Contains("shown saved"), "REQ-15: it was on the screen");
         GetTree().Paused = false;
         Engine.TimeScale = 100.0;
@@ -461,6 +461,15 @@ public partial class Test : FeatureTest
         ToastServer.PushText("saved", ToastMessage.KindEnum.Success);
         await Frames();
         ExpectEqual(VisibleIcon(_view)?.SelfModulate, Colors.Red, "REQ-17: the look follows the theme");
+
+        await Start();
+        ToastServer.PushText("saved", ToastMessage.KindEnum.Success).Color = Colors.Magenta;
+        await Frames();
+        ExpectEqual(VisibleIcon(_view)?.SelfModulate, Colors.Magenta, "REQ-3: a color of its own");
+        AccessibilitySettingsServer.SetColorScheme(AccessibilitySettingsServer.ColorScheme.HighContrastDark);
+        await Frames();
+        ExpectEqual(VisibleIcon(_view)?.SelfModulate, AccessibilitySettingsServer.GetActiveColorScheme().OkColor, "REQ-22: high contrast wins over it");
+        AccessibilitySettingsServer.SetColorScheme(AccessibilitySettingsServer.ColorScheme.Default);
 
         await Start(3, new OwnView());
         ToastServer.PushText("carrot");
