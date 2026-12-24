@@ -11,7 +11,7 @@ using ItemsByName = Godot.Collections.Dictionary<string, TruelyInteractive.Backg
 namespace TruelyInteractive.BackgroundDataFiles;
 
 /// <summary>
-/// Loading data files in the background, in every format: records, progress, cancel, failure. Same tests as scripts/gd/Test.gd.
+/// Loading and saving data files in the background, in every format, and paging a large table. Same tests as scripts/gd/Test.gd.
 /// The name of each check starts with its requirement of issue #866.
 /// </summary>
 public partial class Test : FeatureTest
@@ -23,6 +23,13 @@ public partial class Test : FeatureTest
 
     /// <summary>The formats that keep nested objects without a layout of their own.</summary>
     private static readonly string[] RuleFormats = ["json", "csv", "yaml", "toml", "ini", "xml"];
+
+    private static readonly string[] FileFormats = ["json", "csv", "yaml", "toml", "ini", "xml", "bin"];
+    private const int SaveCount = 10000;
+
+    /// <summary>Enough rows for a file above 4 MiB, on every platform.</summary>
+    private const int LargeCount = 100000;
+    private const string LargeNote = "padding that grows the file";
 
     /// <summary>A file whose third line (binary: third record) is broken. SQLite has no text that could break.</summary>
     private static readonly Dictionary<string, string> Broken = new()
@@ -43,6 +50,11 @@ public partial class Test : FeatureTest
 
     protected override async Task RunTests()
     {
+        if (OS.GetCmdlineUserArgs().Contains("quit-save"))
+        {
+            SaveBeforeQuit();
+            return;
+        }
         _ruleScript = GD.Load<GDScript>("res://scripts/gd/rule_item.gd");
         _partScript = GD.Load<GDScript>("res://scripts/gd/item.gd");
         DirAccess.MakeDirRecursiveAbsolute(Dir);
@@ -59,6 +71,8 @@ public partial class Test : FeatureTest
         await TestResourceRequest();
         await TestSceneChange();
         await TestFreedTarget();
+        await TestSave();
+        await TestLargeTable();
         _db.Close();
         foreach (string file in DirAccess.GetFilesAt(Dir))
         {
@@ -73,13 +87,19 @@ public partial class Test : FeatureTest
 
     private static string PathOf(string format, string file) => $"{Dir}/{file}.{format}";
 
-    private void WriteFiles()
+    private static Items MakeItems(int count)
     {
         var items = new Items();
-        for (int id = 0; id < _count; id++)
+        for (int id = 0; id < count; id++)
         {
             items.Add(MakeItem(id));
         }
+        return items;
+    }
+
+    private void WriteFiles()
+    {
+        var items = MakeItems(_count);
         var byName = new ItemsByName { ["a"] = MakeItem(1), ["b/c"] = MakeItem(2) };
         foreach (string format in Formats)
         {
@@ -140,7 +160,7 @@ public partial class Test : FeatureTest
         }
     }
 
-    private LoadRequest Load(string format, string file, Variant target, GodotObject options = null)
+    private LoadRequest Load(string format, string file, Variant target, GodotObject options = null, SQLiteDatabase db = null)
     {
         string path = PathOf(format, file);
         return format switch
@@ -152,7 +172,7 @@ public partial class Test : FeatureTest
             "ini" => IniDeserializer.RequestDeserializeFromFileInto(path, target, (IniOptions)options),
             "xml" => XmlDeserializer.RequestDeserializeFromFileInto(path, target, (XmlOptions)options),
             "bin" => BinaryRecordDeserializer.RequestDeserializeFromFileInto(path, target, MakeLayout(file)),
-            _ => SQLiteDeserializer.RequestDeserializeTableInto(_db, file, target),
+            _ => SQLiteDeserializer.RequestDeserializeTableInto(db ?? _db, file, target),
         };
     }
 
@@ -200,8 +220,10 @@ public partial class Test : FeatureTest
         return request.GetError();
     }
 
-    private bool IsComplete(Items items)
-        => items.Count == _count && items.Select((item, id) => item.Id == id && item.Name == $"Item {id}" && item.Price == id % 100).All(fits => fits);
+    private bool IsComplete(Items items) => IsComplete(items, _count);
+
+    private static bool IsComplete(Items items, int count)
+        => items.Count == count && items.Select((item, id) => item.Id == id && item.Name == $"Item {id}" && item.Price == id % 100).All(fits => fits);
 
     private async Task TestLoad()
     {
@@ -456,6 +478,332 @@ public partial class Test : FeatureTest
             var request = Load(format, "node", node);
             node.Free();
             ExpectEqual(await ErrorOf(request), Error.DoesNotExist, $"REQ-46: {format}, a freed target fails");
+        }
+    }
+
+    /// <summary>The background save of the value, for SQLite into the table of that name.</summary>
+    private LoadRequest RequestSave(string format, string file, Variant value, string dir = Dir, SQLiteDatabase db = null)
+    {
+        string path = dir.PathJoin($"{file}.{format}");
+        return format switch
+        {
+            "json" => JsonSerializer.RequestSerializeToFile(path, value),
+            "csv" => CsvSerializer.RequestSerializeToFile(path, value),
+            "yaml" => YamlSerializer.RequestSerializeToFile(path, value),
+            "toml" => TomlSerializer.RequestSerializeToFile(path, value),
+            "ini" => IniSerializer.RequestSerializeToFile(path, value),
+            "xml" => XmlSerializer.RequestSerializeToFile(path, value),
+            "bin" => BinaryRecordSerializer.RequestSerializeToFile(path, value, MakeLayout(file)),
+            _ => SQLiteSerializer.RequestSerializeToTable(db ?? _db, file, value),
+        };
+    }
+
+    /// <summary>The error of a direct save, without a printed message.</summary>
+    private Error DirectSaveError(string format, string file, Variant value)
+    {
+        string path = PathOf(format, file);
+        DataResult result = format switch
+        {
+            "json" => JsonSerializer.TrySerializeToFile(path, value),
+            "csv" => CsvSerializer.TrySerializeToFile(path, value),
+            "yaml" => YamlSerializer.TrySerializeToFile(path, value),
+            "toml" => TomlSerializer.TrySerializeToFile(path, value),
+            "ini" => IniSerializer.TrySerializeToFile(path, value),
+            "xml" => XmlSerializer.TrySerializeToFile(path, value),
+            "bin" => BinaryRecordSerializer.TrySerializeToFile(path, value, MakeLayout(file)),
+            _ => SQLiteSerializer.TrySerializeToTable(_db, file, value),
+        };
+        return result.GetError();
+    }
+
+    /// <summary>The bytes of the file that a save of this file changes.</summary>
+    private static byte[] BytesOf(string format, string file)
+        => FileAccess.GetFileAsBytes(format == "sqlite" ? Dir + "/data.db" : PathOf(format, file));
+
+    private static bool HasTempFiles() => DirAccess.GetFilesAt(Dir).Any(file => file.EndsWith(".tmp"));
+
+    /// <summary>Gives the worker of a canceled save the time to stop and to clean up.</summary>
+    private async Task Settle() => await ToSignal(GetTree().CreateTimer(0.2), SceneTreeTimer.SignalName.Timeout);
+
+    private static bool IsFailed(LoadRequest request, string text)
+        => request.GetState() == LoadRequest.State.Failed && request.GetResult().GetErrorMessage().Contains(text);
+
+    private async Task TestSave()
+    {
+        var big = MakeItems(_count);
+        await TestSaveProgress(big);
+        await TestSaveCancel(big);
+        await TestSaveFailure(big);
+        await TestSaveMoment();
+        await TestSaveQueued();
+        await TestLoadDuringSave();
+        await TestSaveToResources();
+        await TestQuitDuringSave();
+        await TestDirectSaveDuringSave();
+    }
+
+    private async Task TestSaveProgress(Items big)
+    {
+        foreach (string format in Formats)
+        {
+            var save = RequestSave(format, "saved", big);
+            int rises = await Wait(save);
+            Expect(save.IsFinished() && rises > 1, $"REQ-14: {format}, the progress of a save rises in several steps ({rises})");
+        }
+    }
+
+    private async Task TestSaveCancel(Items big)
+    {
+        var old = MakeItems(3);
+        foreach (string format in Formats)
+        {
+            Save(format, "old", old);
+            byte[] before = BytesOf(format, "old");
+            var save = RequestSave(format, "old", big);
+            await Wait(save, untilBuilt: true);
+            Expect(save.IsRunning(), $"REQ-20: {format}, the cancel comes while records are written");
+            save.Cancel();
+            await Settle();
+            Expect(save.GetState() == LoadRequest.State.Canceled && _ended.Count == 0, $"REQ-20: {format}, the save is canceled, neither finished nor failed comes");
+            Expect(BytesOf(format, "old").SequenceEqual(before), $"REQ-20: {format}, the old file is byte-identical");
+            Expect(!HasTempFiles(), $"REQ-20: {format}, no .tmp file is left");
+        }
+    }
+
+    private async Task TestSaveFailure(Items big)
+    {
+        var old = MakeItems(3);
+        foreach (string format in FileFormats)
+        {
+            var nowhere = RequestSave(format, "nowhere/old", old);
+            await Wait(nowhere);
+            Expect(IsFailed(nowhere, PathOf(format, "nowhere/old")), $"REQ-21: {format}, a save into a missing folder fails and names the path");
+
+            // A folder in place of the temporary file: the save cannot be written, the old file is there.
+            Save(format, "old", old);
+            byte[] before = BytesOf(format, "old");
+            string temp = PathOf(format, "old") + ".tmp";
+            DirAccess.MakeDirAbsolute(temp);
+            var blocked = RequestSave(format, "old", big);
+            await Wait(blocked);
+            Expect(IsFailed(blocked, PathOf(format, "old")), $"REQ-21: {format}, a save that cannot be written fails and names the path");
+            DirAccess.RemoveAbsolute(temp);
+            Expect(BytesOf(format, "old").SequenceEqual(before), $"REQ-21: {format}, the old file is byte-identical after the failure");
+        }
+
+        // SQLite has no path: the same primary key twice stops the save in the middle of its rows.
+        var options = new SQLiteOptions { Key = "id" };
+        ExpectEqual(SQLiteSerializer.SerializeToTable(_db, "keyed", old, options), Error.Ok, "REQ-21: sqlite, the old table is written");
+        byte[] rowsBefore = BytesOf("sqlite", "keyed");
+        var twice = MakeItems(SaveCount);
+        twice[SaveCount / 2].Id = 0;
+        var save = SQLiteSerializer.RequestSerializeToTable(_db, "keyed", twice, options);
+        await Wait(save);
+        Expect(IsFailed(save, "keyed"), "REQ-21: sqlite, a save that fails halfway says what failed");
+        Expect(BytesOf("sqlite", "keyed").SequenceEqual(rowsBefore), "REQ-21: sqlite, the old file is byte-identical after the failure");
+        Expect(!HasTempFiles(), "REQ-21: no .tmp file is left");
+    }
+
+    private async Task TestSaveMoment()
+    {
+        foreach (string format in Formats)
+        {
+            var items = MakeItems(SaveCount);
+            var save = RequestSave(format, "moment", items);
+            items[items.Count - 1].Name = "changed";
+            items.Add(MakeItem(SaveCount));
+            await Wait(save);
+            var back = new Items();
+            await Wait(Load(format, "moment", back));
+            Expect(IsComplete(back, SaveCount), $"REQ-23: {format}, the file has the values of the moment the save started");
+        }
+    }
+
+    private async Task TestSaveQueued()
+    {
+        // A second request on a SQLite database is busy, so only files.
+        foreach (string format in FileFormats)
+        {
+            var order = new List<string>();
+            var first = RequestSave(format, "queued", MakeItems(SaveCount));
+            var second = RequestSave(format, "queued", MakeItems(3));
+            first.Finished += () => order.Add("first");
+            second.Finished += () => order.Add("second");
+            Expect(second.IsRunning() && second.GetCompletedCount() == 0, $"REQ-25: {format}, the second save waits");
+            await Wait(second);
+            Expect(order.SequenceEqual(["first", "second"]), $"REQ-25: {format}, the second save starts by itself after the first");
+            var back = new Items();
+            await Wait(Load(format, "queued", back));
+            Expect(IsComplete(back, 3), $"REQ-25: {format}, the newest state is in the file");
+        }
+    }
+
+    private async Task TestLoadDuringSave()
+    {
+        foreach (string format in FileFormats)
+        {
+            Save(format, "read_while", MakeItems(3));
+            var save = RequestSave(format, "read_while", MakeItems(SaveCount));
+            var back = new Items();
+            await Wait(Load(format, "read_while", back));
+            Expect(IsComplete(back, 3), $"REQ-26: {format}, a load during a save reads the old file");
+            await Wait(save);
+            Expect(save.IsFinished(), $"REQ-26: {format}, the save ends after the load");
+        }
+    }
+
+    private async Task TestSaveToResources()
+    {
+        if (OS.HasFeature("editor"))
+        {
+            GD.Print("  SKIP  REQ-31 counts only in an exported game");
+            return;
+        }
+        foreach (string format in FileFormats)
+        {
+            var save = RequestSave(format, "items", MakeItems(3), "res://");
+            await Wait(save);
+            Expect(save.GetState() == LoadRequest.State.Failed, $"REQ-31: {format}, a save to res:// fails");
+        }
+    }
+
+    /// <summary>The second process of REQ-47: starts a save in every format and ends at once.</summary>
+    private void SaveBeforeQuit()
+    {
+        var db = new SQLiteDatabase();
+        db.Open(Dir + "/quit.db");
+        var items = MakeItems(SaveCount);
+        foreach (string format in Formats)
+        {
+            RequestSave(format, "quit", items, Dir, db);
+        }
+    }
+
+    private async Task TestQuitDuringSave()
+    {
+        if (OS.HasFeature("web"))
+        {
+            GD.Print("  SKIP  REQ-47 needs a second process, the web export has none");
+            return;
+        }
+        var output = new GArray();
+        string[] arguments = ["--headless", "--path", ProjectSettings.GlobalizePath("res://"), SceneFilePath, "--", "quit-save"];
+        int exitCode = OS.Execute(OS.GetExecutablePath(), arguments, output, readStderr: true);
+        ExpectEqual(exitCode, 0, "REQ-47: the second process quits");
+        var db = new SQLiteDatabase();
+        db.Open(Dir + "/quit.db");
+        foreach (string format in Formats)
+        {
+            var items = new Items();
+            await Wait(Load(format, "quit", items, db: db));
+            Expect(IsComplete(items, SaveCount), $"REQ-47: {format}, the file is complete after the quit");
+        }
+        db.Close();
+        Expect(!HasTempFiles(), "REQ-47: no .tmp file is left");
+    }
+
+    private async Task TestDirectSaveDuringSave()
+    {
+        foreach (string format in Formats)
+        {
+            var save = RequestSave(format, "busy", MakeItems(SaveCount));
+            ExpectEqual(DirectSaveError(format, "busy", MakeItems(3)), Error.Busy, $"REQ-48: {format}, a direct save is busy");
+            await Wait(save);
+            var back = new Items();
+            await Wait(Load(format, "busy", back));
+            Expect(save.IsFinished() && IsComplete(back, SaveCount), $"REQ-48: {format}, the background save ends as normal");
+        }
+    }
+
+    /// <summary>Records of id, name, rank, tag, note: rank is every number once in another order, the last row of every page has the tag "needle".</summary>
+    private static void WriteLarge(string format, string path)
+    {
+        bool isJson = format == "json";
+        using var file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
+        file.StoreLine(isJson ? "[" : "id,name,rank,tag,note");
+        for (long id = 0; id < LargeCount; id++)
+        {
+            long rank = id * 7919 % LargeCount;
+            string tag = id % 1000 == 999 ? "needle" : "hay";
+            string end = isJson && id < LargeCount - 1 ? "," : "";
+            string line = isJson
+                ? $"{{\"id\":{id},\"name\":\"Item {id}\",\"rank\":{rank},\"tag\":\"{tag}\",\"note\":\"{LargeNote}\"}}"
+                : $"{id},Item {id},{rank},{tag},{LargeNote}";
+            file.StoreLine(line + end);
+        }
+        if (isJson)
+        {
+            file.StoreLine("]");
+        }
+    }
+
+    private async Task WaitView(DataTableView view)
+    {
+        ulong start = Time.GetTicksMsec();
+        while (view.IsLoading() && Time.GetTicksMsec() - start < MaxWaitMsec)
+        {
+            await NextFrame();
+        }
+    }
+
+    /// <summary>The rows of all pages that do not show the values of the file. In file order, or with byRank sorted by rank.</summary>
+    private static long CountWrongRows(DataTableView view, bool byRank)
+    {
+        var table = view.GetTable();
+        string[] names = ["id", "name", "rank", "tag", "note"];
+        var columns = names.Select(name => table.FindColumn(name)).ToArray();
+        long wrong = 0;
+        long index = 0;
+        for (int page = 0; page < view.GetPageCount(); page++)
+        {
+            view.Page = page;
+            for (int row = 0; row < table.GetRowCount(); row++)
+            {
+                long id = table.GetCell(row, columns[0]).AsInt64();
+                long rank = table.GetCell(row, columns[2]).AsInt64();
+                bool fits = rank == id * 7919 % LargeCount && (byRank ? rank : id) == index;
+                fits = fits && table.GetCell(row, columns[1]).ToString() == $"Item {id}";
+                fits = fits && table.GetCell(row, columns[3]).ToString() == (id % 1000 == 999 ? "needle" : "hay");
+                fits = fits && table.GetCell(row, columns[4]).ToString() == LargeNote;
+                if (!fits)
+                {
+                    wrong++;
+                }
+                index++;
+            }
+        }
+        return wrong + System.Math.Abs(LargeCount - index);
+    }
+
+    private async Task TestLargeTable()
+    {
+        foreach (string format in (string[])["csv", "json"])
+        {
+            string path = PathOf(format, "large");
+            WriteLarge(format, path);
+            Expect(FileAccess.GetSize(path) > 4 * 1024 * 1024, $"REQ-2: {format}, the file is above 4 MiB");
+            var view = new DataTableView();
+            ExpectEqual(view.Open(path), Error.Ok, $"REQ-2: {format}, the file opens page by page");
+            await WaitView(view);
+            ExpectEqual((long)view.GetRowCount(), LargeCount, $"REQ-2: {format}, every row is counted");
+            ExpectEqual(CountWrongRows(view, byRank: false), 0L, $"REQ-2: {format}, every row of every page has the values of the file");
+
+            ExpectEqual(view.Sort(view.GetTable().FindColumn("rank")), Error.Ok, $"REQ-3: {format}, the sort starts");
+            await WaitView(view);
+            ExpectEqual(CountWrongRows(view, byRank: true), 0L, $"REQ-3: {format}, all rows of the file are sorted, not only one page");
+
+            view.Sort(-1);
+            ExpectEqual(view.Filter("needle"), Error.Ok, $"REQ-4: {format}, the filter starts");
+            await WaitView(view);
+            ExpectEqual((long)view.GetRowCount(), LargeCount / 1000, $"REQ-4: {format}, the filter finds one row of every page");
+            var table = view.GetTable();
+            var idColumn = table.FindColumn("id");
+            var found = Enumerable.Range(0, (int)table.GetRowCount()).Select(row => table.GetCell(row, idColumn).AsInt64());
+            Expect(found.SequenceEqual(Enumerable.Range(0, LargeCount / 1000).Select(page => page * 1000L + 999)), $"REQ-4: {format}, up to the last row of the file");
+            view.Filter($"Item {LargeCount - 1}");
+            await WaitView(view);
+            Expect(view.GetRowCount() == 1 && table.GetCell(0, idColumn).AsInt64() == LargeCount - 1, $"REQ-4: {format}, a search finds the last row");
+            view.Close();
         }
     }
 }
