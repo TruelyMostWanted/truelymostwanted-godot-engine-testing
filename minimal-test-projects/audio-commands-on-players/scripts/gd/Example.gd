@@ -24,10 +24,14 @@ func _on_all_radios_pressed() -> void:
 	next.channel = &"Radio*"
 	AudioStreamPlayerServer.execute(next)
 
-# The bus of step 1, added before the players and speakers of the scene look for it.
+# The buses of the settings menu with their first volume, "Radio" of step 1 among them. They stand before the players, speakers and sliders look for them.
 func _enter_tree() -> void:
-	AudioServer.add_bus()
-	AudioServer.set_bus_name(AudioServer.bus_count - 1, "Radio")
+	var volumes := { &"Master": 0.8, &"Music": 0.6, &"Radio": db_to_linear(-3.0), &"Effects": 0.9 }
+	for bus_name: StringName in volumes:
+		if AudioServer.get_bus_index(bus_name) == -1:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus_name)
+		AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(bus_name), volumes[bus_name])
 
 func _ready() -> void:
 	%Next.pressed.connect(_on_next_pressed)

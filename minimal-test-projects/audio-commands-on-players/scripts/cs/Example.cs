@@ -38,11 +38,19 @@ public partial class Example : AudioStreamPlayer3D
         AudioStreamPlayerServer.Execute(command: next);
     }
 
-    // The bus of step 1, added before the players and speakers of the scene look for it.
+    // The buses of the settings menu with their first volume, "Radio" of step 1 among them. They stand before the players, speakers and sliders look for them.
     public override void _EnterTree()
     {
-        AudioServer.AddBus();
-        AudioServer.SetBusName(AudioServer.BusCount - 1, "Radio");
+        (string Name, float Volume)[] buses = [("Master", 0.8f), ("Music", 0.6f), ("Radio", Mathf.DbToLinear(-3.0f)), ("Effects", 0.9f)];
+        foreach ((string name, float volume) in buses)
+        {
+            if (AudioServer.GetBusIndex(busName: name) == -1)
+            {
+                AudioServer.AddBus();
+                AudioServer.SetBusName(busIdx: AudioServer.BusCount - 1, name: name);
+            }
+            AudioServer.SetBusVolumeLinear(busIdx: AudioServer.GetBusIndex(busName: name), volumeLinear: volume);
+        }
     }
 
     public override async void _Ready()

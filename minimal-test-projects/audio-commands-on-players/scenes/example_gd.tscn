@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://audio-commands-on-players/scripts/gd/Example.gd" id="1"]
 [ext_resource type="Script" path="res://audio-commands-on-players/scripts/gd/Car.gd" id="2"]
@@ -39,6 +39,56 @@ corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="Menu"]
+bg_color = Color(0.157, 0.157, 0.157, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="SliderBack"]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.333, 0.333, 0.333, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="SliderFill"]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.867, 0.867, 0.867, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="SliderHover"]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="AtlasTexture" id="NoGrabber"]
+
+[sub_resource type="StyleBoxFlat" id="Box"]
+bg_color = Color(0.227, 0.227, 0.227, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="Heard"]
+bg_color = Color(0.176, 0.29, 0.2, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [node name="ExampleGd" type="Node3D"]
 
@@ -239,3 +289,332 @@ text = "Insert a coin"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Next song on all radios"
+
+[node name="Settings" type="Panel" parent="View"]
+layout_mode = 0
+offset_left = 780.0
+offset_top = 250.0
+offset_right = 1120.0
+offset_bottom = 460.0
+theme_override_styles/panel = SubResource("Menu")
+
+[node name="Title" type="Label" parent="View/Settings"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 12.0
+offset_right = 320.0
+offset_bottom = 42.0
+theme_override_font_sizes/font_size = 20
+text = "Audio"
+
+[node name="MasterLabel" type="Label" parent="View/Settings"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 52.0
+offset_right = 110.0
+offset_bottom = 78.0
+theme_override_font_sizes/font_size = 16
+text = "Master"
+
+[node name="Master" type="AudioBusHSlider" parent="View/Settings"]
+layout_mode = 0
+offset_left = 114.0
+offset_top = 52.0
+offset_right = 320.0
+offset_bottom = 78.0
+theme_override_icons/grabber = SubResource("NoGrabber")
+theme_override_icons/grabber_highlight = SubResource("NoGrabber")
+theme_override_styles/slider = SubResource("SliderBack")
+theme_override_styles/grabber_area = SubResource("SliderFill")
+theme_override_styles/grabber_area_highlight = SubResource("SliderHover")
+bus_name = &"Master"
+store = false
+
+[node name="MusicLabel" type="Label" parent="View/Settings"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 90.0
+offset_right = 110.0
+offset_bottom = 116.0
+theme_override_font_sizes/font_size = 16
+text = "Music"
+
+[node name="Music" type="AudioBusHSlider" parent="View/Settings"]
+layout_mode = 0
+offset_left = 114.0
+offset_top = 90.0
+offset_right = 320.0
+offset_bottom = 116.0
+theme_override_icons/grabber = SubResource("NoGrabber")
+theme_override_icons/grabber_highlight = SubResource("NoGrabber")
+theme_override_styles/slider = SubResource("SliderBack")
+theme_override_styles/grabber_area = SubResource("SliderFill")
+theme_override_styles/grabber_area_highlight = SubResource("SliderHover")
+bus_name = &"Music"
+store = false
+
+[node name="RadioLabel" type="Label" parent="View/Settings"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 128.0
+offset_right = 110.0
+offset_bottom = 154.0
+theme_override_font_sizes/font_size = 16
+text = "Radio"
+
+[node name="Radio" type="AudioBusHSlider" parent="View/Settings"]
+layout_mode = 0
+offset_left = 114.0
+offset_top = 128.0
+offset_right = 320.0
+offset_bottom = 154.0
+theme_override_icons/grabber = SubResource("NoGrabber")
+theme_override_icons/grabber_highlight = SubResource("NoGrabber")
+theme_override_styles/slider = SubResource("SliderBack")
+theme_override_styles/grabber_area = SubResource("SliderFill")
+theme_override_styles/grabber_area_highlight = SubResource("SliderHover")
+bus_name = &"Radio"
+store = false
+
+[node name="EffectsLabel" type="Label" parent="View/Settings"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 166.0
+offset_right = 110.0
+offset_bottom = 192.0
+theme_override_font_sizes/font_size = 16
+text = "Effects"
+
+[node name="Effects" type="AudioBusHSlider" parent="View/Settings"]
+layout_mode = 0
+offset_left = 114.0
+offset_top = 166.0
+offset_right = 320.0
+offset_bottom = 192.0
+theme_override_icons/grabber = SubResource("NoGrabber")
+theme_override_icons/grabber_highlight = SubResource("NoGrabber")
+theme_override_styles/slider = SubResource("SliderBack")
+theme_override_styles/grabber_area = SubResource("SliderFill")
+theme_override_styles/grabber_area_highlight = SubResource("SliderHover")
+bus_name = &"Effects"
+store = false
+
+[node name="Chain" type="Panel" parent="View"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 490.0
+offset_right = 805.0
+offset_bottom = 630.0
+theme_override_styles/panel = SubResource("Menu")
+
+[node name="Title" type="Label" parent="View/Chain"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 6.0
+offset_right = 214.0
+offset_bottom = 30.0
+theme_override_font_sizes/font_size = 16
+text = "The chain of volumes"
+
+[node name="Hint" type="Label" parent="View/Chain"]
+layout_mode = 0
+offset_left = 190.0
+offset_top = 8.0
+offset_right = 320.0
+offset_bottom = 30.0
+theme_override_colors/font_color = Color(0.604, 0.639, 0.698, 1)
+theme_override_font_sizes/font_size = 13
+text = "dB add up"
+
+[node name="Player" type="Panel" parent="View/Chain"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 40.0
+offset_right = 185.0
+offset_bottom = 124.0
+theme_override_styles/panel = SubResource("Box")
+
+[node name="Title" type="Label" parent="View/Chain/Player"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 6.0
+offset_right = 171.0
+offset_bottom = 28.0
+theme_override_colors/font_color = Color(0.863, 0.863, 0.863, 1)
+theme_override_font_sizes/font_size = 14
+text = "Player"
+horizontal_alignment = 1
+
+[node name="Value" type="Label" parent="View/Chain/Player"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 26.0
+offset_right = 171.0
+offset_bottom = 58.0
+theme_override_font_sizes/font_size = 22
+text = "+6 dB"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="View/Chain/Player"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 56.0
+offset_right = 171.0
+offset_bottom = 78.0
+theme_override_colors/font_color = Color(0.604, 0.639, 0.698, 1)
+theme_override_font_sizes/font_size = 12
+text = "volume_db, the VLC slider"
+horizontal_alignment = 1
+
+[node name="Arrow1" type="Label" parent="View/Chain"]
+layout_mode = 0
+offset_left = 185.0
+offset_top = 62.0
+offset_right = 220.0
+offset_bottom = 96.0
+theme_override_colors/font_color = Color(0.604, 0.639, 0.698, 1)
+theme_override_font_sizes/font_size = 22
+text = "→"
+horizontal_alignment = 1
+
+[node name="Bus" type="Panel" parent="View/Chain"]
+layout_mode = 0
+offset_left = 220.0
+offset_top = 40.0
+offset_right = 412.0
+offset_bottom = 124.0
+theme_override_styles/panel = SubResource("Box")
+
+[node name="Title" type="Label" parent="View/Chain/Bus"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 6.0
+offset_right = 192.0
+offset_bottom = 28.0
+theme_override_colors/font_color = Color(0.863, 0.863, 0.863, 1)
+theme_override_font_sizes/font_size = 14
+text = "Bus 'Radio'"
+horizontal_alignment = 1
+
+[node name="Value" type="Label" parent="View/Chain/Bus"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 26.0
+offset_right = 192.0
+offset_bottom = 58.0
+theme_override_font_sizes/font_size = 22
+text = "-3 dB"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="View/Chain/Bus"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 56.0
+offset_right = 192.0
+offset_bottom = 78.0
+theme_override_colors/font_color = Color(0.604, 0.639, 0.698, 1)
+theme_override_font_sizes/font_size = 12
+text = "effects and volume, the cable"
+horizontal_alignment = 1
+
+[node name="Arrow2" type="Label" parent="View/Chain"]
+layout_mode = 0
+offset_left = 412.0
+offset_top = 62.0
+offset_right = 447.0
+offset_bottom = 96.0
+theme_override_colors/font_color = Color(0.604, 0.639, 0.698, 1)
+theme_override_font_sizes/font_size = 22
+text = "→"
+horizontal_alignment = 1
+
+[node name="Speaker" type="Panel" parent="View/Chain"]
+layout_mode = 0
+offset_left = 447.0
+offset_top = 40.0
+offset_right = 589.0
+offset_bottom = 124.0
+theme_override_styles/panel = SubResource("Box")
+
+[node name="Title" type="Label" parent="View/Chain/Speaker"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 6.0
+offset_right = 142.0
+offset_bottom = 28.0
+theme_override_colors/font_color = Color(0.863, 0.863, 0.863, 1)
+theme_override_font_sizes/font_size = 14
+text = "Speaker"
+horizontal_alignment = 1
+
+[node name="Value" type="Label" parent="View/Chain/Speaker"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 26.0
+offset_right = 142.0
+offset_bottom = 58.0
+theme_override_font_sizes/font_size = 22
+text = "+2 dB"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="View/Chain/Speaker"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 56.0
+offset_right = 142.0
+offset_bottom = 78.0
+theme_override_colors/font_color = Color(0.604, 0.639, 0.698, 1)
+theme_override_font_sizes/font_size = 12
+text = "volume_db, the knob"
+horizontal_alignment = 1
+
+[node name="Arrow3" type="Label" parent="View/Chain"]
+layout_mode = 0
+offset_left = 589.0
+offset_top = 62.0
+offset_right = 623.0
+offset_bottom = 96.0
+theme_override_colors/font_color = Color(0.604, 0.639, 0.698, 1)
+theme_override_font_sizes/font_size = 22
+text = "→"
+horizontal_alignment = 1
+
+[node name="Heard" type="Panel" parent="View/Chain"]
+layout_mode = 0
+offset_left = 623.0
+offset_top = 40.0
+offset_right = 763.0
+offset_bottom = 124.0
+theme_override_styles/panel = SubResource("Heard")
+
+[node name="Title" type="Label" parent="View/Chain/Heard"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 6.0
+offset_right = 140.0
+offset_bottom = 28.0
+theme_override_colors/font_color = Color(0.863, 0.863, 0.863, 1)
+theme_override_font_sizes/font_size = 14
+text = "Heard"
+horizontal_alignment = 1
+
+[node name="Value" type="Label" parent="View/Chain/Heard"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 26.0
+offset_right = 140.0
+offset_bottom = 58.0
+theme_override_font_sizes/font_size = 22
+text = "+5 dB"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="View/Chain/Heard"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 56.0
+offset_right = 140.0
+offset_bottom = 78.0
+theme_override_colors/font_color = Color(0.604, 0.639, 0.698, 1)
+theme_override_font_sizes/font_size = 12
+text = "before distance"
+horizontal_alignment = 1
