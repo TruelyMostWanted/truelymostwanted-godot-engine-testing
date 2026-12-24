@@ -38,10 +38,17 @@ func st_make_house() -> PackedScene:
 [ext_resource type="Texture2D" path="res://resources/forest.png" id="1"]
 
 [node name="House" type="Sprite2D"]
+texture_filter = 1
+scale = Vector2(8, 8)
 texture = ExtResource("1")
 """)
 	await rescan()
-	await open_scene(HOUSE)
+	EditorInterface.set_main_screen_editor("2D")
+	var sprite: Sprite2D = await open_scene(HOUSE)
+	# The editor saves the middle of the 2D view as the picture of the scene.
+	var view := EditorInterface.get_editor_viewport_2d()
+	sprite.position = view.global_canvas_transform.affine_inverse() * (Vector2(view.size) / 2)
+	await frames(10)
 	EditorInterface.save_scene()
 	await wait(1.0)
 	EditorInterface.close_scene()
@@ -82,6 +89,15 @@ func pt_2729() -> void:
 	var fields := (find_class(section(), "LineEdit") + find_class(section(), "SpinBox")).filter(func(c: Control) -> bool: return c.is_visible_in_tree())
 	check("REQ-8: no field to type in", fields.is_empty(), fields)
 	await shot("2_pictures")
+	inspector_slot().custom_minimum_size.x = 430 * EditorInterface.get_editor_scale() # As in the mockup.
+	await frames(10)
+	await shot("2_pictures_wide")
+	await click_control(button_named("Show tiles as names"))
+	await frames(5)
+	await shot("3_names_wide")
+	await click_control(button_named("Show tiles as pictures"))
+	inspector_slot().custom_minimum_size.x = 0
+	await frames(10)
 
 	await click_control(button_named("Show tiles as names"))
 	await frames(5)
@@ -202,7 +218,10 @@ func pt_2729() -> void:
 	await shot("9_empty")
 
 	var many := TileSetAtlasSource.new()
-	many.texture = ImageTexture.create_from_image(Image.create(214 * 16, 16, false, Image.FORMAT_RGBA8))
+	var colors := Image.create(214 * 16, 16, false, Image.FORMAT_RGBA8)
+	for x in 214:
+		colors.fill_rect(Rect2i(x * 16, 0, 16, 16), Color.from_hsv(x / 214.0, 0.6, 0.8))
+	many.texture = ImageTexture.create_from_image(colors)
 	many.texture_region_size = Vector2i(16, 16)
 	var many_set := TileSet.new()
 	many_set.add_source(many, 0)

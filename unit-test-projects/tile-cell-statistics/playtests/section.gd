@@ -19,6 +19,13 @@ func section() -> FoldableContainer:
 			return container
 	return null
 
+# The dock slot with the inspector, a direct child of a split.
+func inspector_slot() -> Control:
+	var slot: Control = EditorInterface.get_inspector()
+	while not slot.get_parent() is SplitContainer:
+		slot = slot.get_parent_control()
+	return slot
+
 func list() -> Tree:
 	return find_class(section(), "Tree").front()
 
