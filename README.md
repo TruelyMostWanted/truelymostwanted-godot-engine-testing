@@ -79,6 +79,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | Folder | Wiki guide | Engine issues (old folders `<nn>-…`) |
 |---|---|---|
 | `accessibility-settings/` | [Accessibility-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Accessibility-Settings) | #27 |
+| `action-boards/` | [Action-Boards](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Action-Boards) | #955 |
 | `audio-bus-mute-button/` | [Audio-Bus-Mute-Button](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Bus-Mute-Button) | #953 |
 | `application-parameters/` | [Application-Parameters](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Application-Parameters) | #1551 |
 | `audio-bus-settings/` | [Audio-Bus-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Bus-Settings) | #16 |
