@@ -160,6 +160,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `tween-transitions/` | [Tween-Transitions](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Tween-Transitions) | #963 |
 | `video-files/` | [Video-Files](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Video-Files) | #105, #200 |
 | `video-on-many-surfaces/` | [Video-On-Many-Surfaces](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Video-On-Many-Surfaces) | #951, #1925, #1929 |
+| `video-playlists/` | [Video-Playlists](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Video-Playlists) | #1564 |
 | `viewport-registry/` | [Viewport-Registry](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Viewport-Registry) | #251 |
 | `webm-video/` | [WebM-Video](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/WebM-Video) | #196, #201 |
 | `window-settings/` | [Window-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Window-Settings) | #20 |

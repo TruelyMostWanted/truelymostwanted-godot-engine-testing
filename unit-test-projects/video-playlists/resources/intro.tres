@@ -1,0 +1,9 @@
+[gd_resource type="VideoStreamPlaylist" format=3]
+
+[ext_resource type="VideoStream" path="res://resources/studio.webm" id="1"]
+[ext_resource type="VideoStream" path="res://resources/engine.webm" id="2"]
+[ext_resource type="VideoStream" path="res://resources/story.ogv" id="3"]
+
+[resource]
+streams = Array[VideoStream]([ExtResource("1"), ExtResource("2"), ExtResource("3")])
+loop = false
