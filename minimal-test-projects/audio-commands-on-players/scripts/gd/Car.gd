@@ -13,7 +13,13 @@ func leave_car() -> void:
 	$Inside.execute(commands.find_command(&"speaker_down"))
 
 func _ready() -> void:
-	%Door.toggled.connect(func(inside: bool) -> void: enter_car() if inside else leave_car())
+	%Door.toggled.connect(_on_door_toggled)
+
+func _on_door_toggled(inside: bool) -> void:
+	if inside:
+		enter_car()
+	else:
+		leave_car()
 
 func _process(_delta: float) -> void:
 	%OutsideBar.value = $Outside.volume_db
