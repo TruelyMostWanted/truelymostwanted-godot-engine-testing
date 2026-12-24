@@ -257,10 +257,12 @@ public partial class Test : FeatureTest
         // Read when the playlist starts.
         ((AudioStreamPlayer)radio.Node).Transitions = new AudioStreamTransitions { DefaultTransition = transition };
         await Start(radio);
+        // Before the first song sounds, a call has nothing to fade out.
+        await WaitUntil(() => radio.Position() > 0.0);
         start = Time.GetTicksMsec();
         radio.Next(1);
         await WaitChange(radio, 1);
-        Expect(Time.GetTicksMsec() - start >= 1200, "REQ-11: the transition found for the two songs is used, the new one starts after its fade out");
+        Expect(radio.Last == 1 && Time.GetTicksMsec() - start >= 1200, "REQ-11: the transition found for the two songs is used, the new one starts after its fade out");
         radio.Node.Free();
 
         playlist = Playlist(2);

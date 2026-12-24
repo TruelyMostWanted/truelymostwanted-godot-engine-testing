@@ -205,10 +205,11 @@ func _test_change() -> void:
 	var player := AudioStreamPlayer.new()
 	player.transitions = list # Read when the playlist starts.
 	radio = await _start(player, playlist)
+	await _wait_heard(radio)
 	start = Time.get_ticks_msec()
 	radio.player.play_next_track()
 	await _wait_change(radio, 1)
-	expect(Time.get_ticks_msec() - start >= 1200, "REQ-11: the transition found for the two songs is used, the new one starts after its fade out")
+	expect(radio.last() == 1 and Time.get_ticks_msec() - start >= 1200, "REQ-11: the transition found for the two songs is used, the new one starts after its fade out")
 	radio.player.free()
 
 	playlist = _playlist(2)
@@ -435,6 +436,13 @@ func _silence(seconds: float) -> AudioStreamWAV:
 func _wait_change(radio: Radio, count: int) -> void:
 	var deadline: int = Time.get_ticks_msec() + TIMEOUT_MSEC
 	while radio.tracks.size() <= count and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+
+
+## Waits until the first song sounds. Before that a call has nothing to fade out.
+func _wait_heard(radio: Radio) -> void:
+	var deadline: int = Time.get_ticks_msec() + TIMEOUT_MSEC
+	while radio.player.get_track_position() <= 0.0 and Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
 
 
