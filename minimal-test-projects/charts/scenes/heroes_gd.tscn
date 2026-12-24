@@ -1,0 +1,200 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://charts/scripts/gd/boss_mark.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="Panel"]
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
+bg_color = Color(0.1, 0.1, 0.1, 0.6)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="ChartSeries" id="Damage"]
+title = "Damage"
+values = PackedFloat64Array(75, 116, 104, 131, 131, 154, 152, 147, 147, 168, 145, 149, 157, 160, 142, 127, 138, 99, 82, 80, 71, 49, 43, 41, 36, 18, 20, 36, 37, 27, 30, 30, 21, 25, 38, 75, 80, 97, 82, 110, 118, 134, 132, 161, 140, 159, 169, 174, 168, 164, 163, 160, 134, 136, 132, 118, 95, 95, 83, 65, 58)
+
+[sub_resource type="ChartSeries" id="Healing"]
+title = "Healing"
+values = PackedFloat64Array(67, 68, 66, 57, 64, 67, 62, 56, 50, 52, 46, 42, 43, 32, 38, 27, 32, 27, 23, 28, 23, 25, 27, 16, 14, 18, 17, 17, 19, 30, 28, 27, 34, 29, 36, 31, 38, 46, 51, 53, 48, 53, 52, 51, 61, 67, 70, 70, 73, 65, 65, 70, 67, 66, 69, 71, 69, 72, 65, 72, 63)
+
+[sub_resource type="ChartAxis" id="Second"]
+resource_local_to_scene = true
+tick_step = 15.0
+
+[sub_resource type="ChartAxis" id="PerSecond"]
+resource_local_to_scene = true
+suffix = "/s"
+
+[sub_resource type="ChartSeries" id="Swords"]
+title = "Swords"
+values = PackedFloat64Array(17, 9, 17, 24, 20, 34, 28, 33, 27, 43, 28, 36, 38, 32, 41, 42, 45, 54, 32, 48, 47, 70)
+x_values = PackedFloat64Array(60, 75, 175, 180, 183, 205, 225, 260, 288, 295, 320, 325, 375, 392, 448, 478, 480, 483, 484, 540, 548, 557)
+
+[sub_resource type="ChartSeries" id="Bows"]
+title = "Bows"
+values = PackedFloat64Array(29, 23, 30, 23, 25, 24, 20, 28, 18, 36, 35, 32, 40, 39, 34, 34, 40, 38)
+x_values = PackedFloat64Array(127, 135, 140, 142, 167, 185, 195, 219, 276, 331, 377, 391, 411, 459, 475, 531, 544, 565)
+
+[sub_resource type="ChartAxis" id="Price"]
+resource_local_to_scene = true
+title = "Price"
+suffix = " G"
+auto_min = false
+
+[sub_resource type="ChartAxis" id="WeaponDamage"]
+resource_local_to_scene = true
+title = "Damage"
+auto_min = false
+
+[sub_resource type="ChartSeries" id="Depth"]
+title = "Depth"
+values = PackedFloat64Array(0, 12, 25, 31, 30, 18, 5, 0)
+
+[sub_resource type="ChartAxis" id="Minute"]
+resource_local_to_scene = true
+title = "Minute"
+
+[sub_resource type="ChartAxis" id="Meter"]
+resource_local_to_scene = true
+title = "Depth"
+suffix = " m"
+
+[sub_resource type="ChartSeries" id="Mage"]
+title = "Mage"
+values = PackedFloat64Array(20, 55, 30, 95, 60, 45)
+
+[sub_resource type="ChartSeries" id="Knight"]
+title = "Knight"
+values = PackedFloat64Array(90, 40, 85, 10, 50, 80)
+
+[sub_resource type="ChartAxis" id="Ability"]
+resource_local_to_scene = true
+auto_max = false
+max_value = 100.0
+
+[node name="Heroes" type="GridContainer"]
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 18
+columns = 2
+
+[node name="BossFight" type="PanelContainer" parent="."]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="Rows" type="VBoxContainer" parent="BossFight"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="BossFight/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Boss fight"
+
+[node name="DamageChart" type="LineChart" parent="BossFight/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 260)
+layout_mode = 2
+filled = true
+x_axis = SubResource("Second")
+y_axis = SubResource("PerSecond")
+series = Array[ChartSeries]([SubResource("Damage"), SubResource("Healing")])
+
+[node name="BossMark" type="Control" parent="BossFight/Rows/DamageChart"]
+unique_name_in_owner = true
+visible = false
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="DamageLegend" type="ChartLegend" parent="BossFight/Rows" node_paths=PackedStringArray("chart")]
+unique_name_in_owner = true
+layout_mode = 2
+chart = NodePath("../DamageChart")
+
+[node name="Weapons" type="PanelContainer" parent="."]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="Rows" type="VBoxContainer" parent="Weapons"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Weapons/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Price and damage"
+
+[node name="WeaponChart" type="ScatterChart" parent="Weapons/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 260)
+layout_mode = 2
+x_axis = SubResource("Price")
+y_axis = SubResource("WeaponDamage")
+series = Array[ChartSeries]([SubResource("Swords"), SubResource("Bows")])
+
+[node name="WeaponLegend" type="ChartLegend" parent="Weapons/Rows" node_paths=PackedStringArray("chart")]
+unique_name_in_owner = true
+layout_mode = 2
+chart = NodePath("../WeaponChart")
+
+[node name="Dive" type="PanelContainer" parent="."]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="Rows" type="VBoxContainer" parent="Dive"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Dive/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Dive"
+
+[node name="DepthChart" type="LineChart" parent="Dive/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 260)
+layout_mode = 2
+x_axis = SubResource("Minute")
+y_axis = SubResource("Meter")
+series = Array[ChartSeries]([SubResource("Depth")])
+
+[node name="DepthLegend" type="ChartLegend" parent="Dive/Rows" node_paths=PackedStringArray("chart")]
+unique_name_in_owner = true
+layout_mode = 2
+chart = NodePath("../DepthChart")
+
+[node name="Abilities" type="PanelContainer" parent="."]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="Rows" type="VBoxContainer" parent="Abilities"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Abilities/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Choose your hero"
+
+[node name="HeroChart" type="RadarChart" parent="Abilities/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 260)
+layout_mode = 2
+axis_titles = PackedStringArray("Strength", "Speed", "Armor", "Magic", "Luck", "Health")
+value_axis = SubResource("Ability")
+series = Array[ChartSeries]([SubResource("Mage"), SubResource("Knight")])
+
+[node name="HeroLegend" type="ChartLegend" parent="Abilities/Rows" node_paths=PackedStringArray("chart")]
+unique_name_in_owner = true
+layout_mode = 2
+chart = NodePath("../HeroChart")
