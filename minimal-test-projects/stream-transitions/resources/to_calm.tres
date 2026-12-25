@@ -2,4 +2,5 @@
 
 [resource]
 mode = 2
-fade_in_duration = 2.0
+fade_out_duration = 2.0
+fade_in_duration = 3.0

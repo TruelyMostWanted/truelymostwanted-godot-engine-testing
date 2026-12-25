@@ -63,12 +63,16 @@ func _ready() -> void:
 	playlist.add_stream(load(RES + "river.ogg"))
 	music.track_changed.connect(_on_track_changed)
 	music.stream = playlist
-	music.play(4.5) # Near the end of the first song, so that the example is short.
+	# The default transition of the list. Start 2 s before its crossfade, so that the example is short.
+	var gentle: AudioStreamTransition = load(RES + "gentle.tres")
+	var start_at: float = playlist.get_stream_length(0) - gentle.fade_out_duration - 2.0
+	music.play(start_at)
 	await music.track_changed
 	var started: int = Time.get_ticks_msec()
 	await music.track_changed
-	var next_at: float = 4.5 + (Time.get_ticks_msec() - started) / 1000.0
+	var next_at: float = start_at + (Time.get_ticks_msec() - started) / 1000.0
 	print("The next song started at %.1f s of %.1f s" % [next_at, playlist.get_stream_length(0)])
+	await get_tree().create_timer(gentle.fade_in_duration).timeout # Hear the whole crossfade.
 
 	# 7. Know when it is done.
 	music.stream_changed.connect(_on_stream_changed)

@@ -68,12 +68,16 @@ public partial class Example : Node2D
         playlist.AddStream(stream: GD.Load<AudioStream>(path: Res + "river.ogg"));
         Music.TrackChanged += OnTrackChanged;
         Music.Stream = playlist;
-        Music.Play(fromPosition: 4.5f); // Near the end of the first song, so that the example is short.
+        // The default transition of the list. Start 2 s before its crossfade, so that the example is short.
+        var gentle = GD.Load<AudioStreamTransition>(path: Res + "gentle.tres");
+        var startAt = playlist.GetStreamLength(index: 0) - gentle.FadeOutDuration - 2.0;
+        Music.Play(fromPosition: (float)startAt);
         await ToSignal(Music, AudioStreamPlayer.SignalName.TrackChanged);
         var started = Time.GetTicksMsec();
         await ToSignal(Music, AudioStreamPlayer.SignalName.TrackChanged);
-        var nextAt = 4.5 + (Time.GetTicksMsec() - started) / 1000.0;
+        var nextAt = startAt + (Time.GetTicksMsec() - started) / 1000.0;
         GD.Print($"The next song started at {nextAt:0.0} s of {playlist.GetStreamLength(index: 0):0.0} s");
+        await ToSignal(GetTree().CreateTimer(timeSec: gentle.FadeInDuration), SceneTreeTimer.SignalName.Timeout); // Hear the whole crossfade.
 
         // 7. Know when it is done.
         Music.StreamChanged += OnStreamChanged;
