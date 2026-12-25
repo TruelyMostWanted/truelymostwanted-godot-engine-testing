@@ -1,0 +1,11 @@
+[remap]
+
+importer="open_street_map"
+type="OpenStreetMap"
+
+[params]
+
+center_latitude=47.0
+center_longitude=9.0
+size=Vector2(2000, 2000)
+max_points=2000000

@@ -1,4 +1,4 @@
-extends FeatureTest
+extends "res://scripts/gd/TestNative.gd"
 ## Full API test of City Maps: OpenStreetMap, OpenStreetMap2D, OpenStreetMapStyle, OpenStreetMapStyleRule,
 ## OSMDeserializer, OSMOptions and the import. Same tests as scripts/cs/Test.cs.
 ## The town is invented, see tools/make_town.gd. The checks of the picture need a window: headless they print SKIP.
@@ -34,6 +34,7 @@ func _run_tests() -> void:
 	_test_credit()
 	_test_errors()
 	await _test_background()
+	await _run_native_tests()
 	if DisplayServer.get_name() == "headless":
 		print("  SKIP  REQ-7, 8, 9, 12, 15, 29 on the screen: they need a window")
 	else:
