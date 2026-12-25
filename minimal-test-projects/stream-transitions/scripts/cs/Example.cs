@@ -94,6 +94,12 @@ public partial class Example : Node2D
 
         // 10. Pause and stop.
         GetTree().Paused = true;
+        // The music stops with the next mix of the audio server. A timer alone can end before it, if a frame was slow.
+        var pausedAt = Time.GetTicksUsec();
+        while (AudioServer.GetTimeSinceLastMix() > (Time.GetTicksUsec() - pausedAt) / 1000000.0)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
         await ToSignal(GetTree().CreateTimer(timeSec: 0.1), SceneTreeTimer.SignalName.Timeout);
         var positionInPause = Music.GetPlaybackPosition();
         await ToSignal(GetTree().CreateTimer(timeSec: 0.3), SceneTreeTimer.SignalName.Timeout);

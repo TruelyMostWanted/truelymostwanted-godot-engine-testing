@@ -89,6 +89,10 @@ func _ready() -> void:
 
 	# 10. Pause and stop.
 	get_tree().paused = true
+	# The music stops with the next mix of the audio server. A timer alone can end before it, if a frame was slow.
+	var paused_at: int = Time.get_ticks_usec()
+	while AudioServer.get_time_since_last_mix() > (Time.get_ticks_usec() - paused_at) / 1000000.0:
+		await get_tree().process_frame
 	await get_tree().create_timer(0.1).timeout
 	var position_in_pause: float = music.get_playback_position()
 	await get_tree().create_timer(0.3).timeout
