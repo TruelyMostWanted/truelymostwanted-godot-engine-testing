@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://soundboards/scripts/cs/Example.cs" id="1"]
+[ext_resource type="Script" path="res://soundboards/scripts/cs/LightPad.cs" id="2"]
+[ext_resource type="SoundBank" path="res://soundboards/resources/drums.tres" id="3_drums"]
+[ext_resource type="PadConfig" path="res://soundboards/resources/drum_look.tres" id="4_drum_look"]
+[ext_resource type="PadConfig" path="res://soundboards/resources/rain.tres" id="5_rain"]
+
+[sub_resource type="InputEventKey" id="InputEventKey_k"]
+physical_keycode = 75
+
+[sub_resource type="Shortcut" id="Shortcut_k"]
+events = [SubResource("InputEventKey_k")]
+
+[sub_resource type="InputEventKey" id="InputEventKey_s"]
+physical_keycode = 83
+
+[sub_resource type="Shortcut" id="Shortcut_s"]
+events = [SubResource("InputEventKey_s")]
+
+[sub_resource type="Gradient" id="Gradient_glow"]
+colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="Texture_glow"]
+gradient = SubResource("Gradient_glow")
+width = 512
+height = 512
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="Soundboard" type="PanelContainer" node_paths=PackedStringArray("Kick")]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+Bank = ExtResource("3_drums")
+Kick = NodePath("Board/Kick")
+
+[node name="Board" type="GridContainer" parent="."]
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 3
+
+[node name="Kick" type="AudioStreamPad" parent="Board" groups=["pads"]]
+custom_minimum_size = Vector2(160, 120)
+text = "Kick"
+shortcut = SubResource("Shortcut_k")
+color = Color(1, 0.39, 0.28, 1)
+midi_note = 36
+pad_config = ExtResource("4_drum_look")
+sound_bank = ExtResource("3_drums")
+sound_names = PackedStringArray("drum_1")
+
+[node name="Snare" type="AudioStreamPad" parent="Board" groups=["pads"]]
+custom_minimum_size = Vector2(160, 120)
+text = "Snare"
+shortcut = SubResource("Shortcut_s")
+midi_note = 38
+pad_config = ExtResource("4_drum_look")
+sound_bank = ExtResource("3_drums")
+sound_names = PackedStringArray("drum_2")
+
+[node name="Rain" type="AudioStreamPad" parent="Board" groups=["pads"]]
+custom_minimum_size = Vector2(160, 120)
+toggle_mode = true
+pad_config = ExtResource("5_rain")
+sound_bank = ExtResource("3_drums")
+sound_names = PackedStringArray("rain")
+
+[node name="Silence" type="Button" parent="Board"]
+custom_minimum_size = Vector2(160, 120)
+text = "Silence"
+
+[node name="Night" type="Button" parent="Board"]
+custom_minimum_size = Vector2(160, 120)
+text = "Night"
+
+[node name="LightPad" type="Pad" parent="Board" node_paths=PackedStringArray("Light")]
+custom_minimum_size = Vector2(160, 120)
+text = "Light"
+color = Color(0.95, 0.75, 0.29, 1)
+midi_note = 40
+script = ExtResource("2")
+Light = NodePath("Lamp")
+
+[node name="Lamp" type="PointLight2D" parent="Board/LightPad"]
+position = Vector2(80, 60)
+energy = 0.0
+texture = SubResource("Texture_glow")

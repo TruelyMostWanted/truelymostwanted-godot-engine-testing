@@ -13,6 +13,7 @@ Every wiki guide of the engine has a folder here with two parts, each in **GDScr
 | **.NET** | `net11.0` |
 | **Feature docs** | [Wiki of the engine](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki) |
 | **Workflow** | [`truely/FEATURE-WORKFLOW.md`](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/blob/truely-godot-engine/truely/FEATURE-WORKFLOW.md) in the engine repository |
+| **License** | [MIT](LICENSE), except the `JetBrainsMono_*` font files ([SIL OFL 1.1](unit-test-projects/font-files/resources/LICENSE.JetBrainsMono.txt)) and the Godot logo in `icon.svg` and the sample packs (Andrea Calabró, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) |
 
 ## Layout
 
@@ -78,6 +79,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | Folder | Wiki guide | Engine issues (old folders `<nn>-…`) |
 |---|---|---|
 | `accessibility-settings/` | [Accessibility-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Accessibility-Settings) | #27 |
+| `action-boards/` | [Action-Boards](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Action-Boards) | #955 |
 | `audio-bus-mute-button/` | [Audio-Bus-Mute-Button](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Bus-Mute-Button) | #953 |
 | `application-parameters/` | [Application-Parameters](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Application-Parameters) | #1551 |
 | `audio-bus-settings/` | [Audio-Bus-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Bus-Settings) | #16 |
@@ -86,6 +88,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `audio-files/` | [Audio-Files](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Files) | #102, #103, #104, #199 |
 | `audio-mixer/` | [Audio-Mixer](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Mixer) | #74, #76 |
 | `audio-player-fades-and-playlists/` | [Audio-Player-Fades-And-Playlists](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Player-Fades-And-Playlists) | #362 |
+| `audio-speakers/` | [Audio-Speakers](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Speakers) | #926 |
 | `audio-track-information/` | [Audio-Track-Information](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Track-Information) | #363 |
 | `binary-layout-module/` | [Binary-Layout](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Binary-Layout) | #859, #860 |
 | `cached-resource-paths/` | [Cached-Resource-Paths](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Cached-Resource-Paths) | #1, #37 |
@@ -140,6 +143,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `settings-servers/` | [Settings-Servers](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Settings-Servers) | #15, #189 |
 | `shadow-settings/` | [Shadow-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Shadow-Settings) | #23 |
 | `simple-resource-formats/` | [Simple-Resource-Formats](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Simple-Resource-Formats) | #35 |
+| `skill-trees-quests-and-recipes/` | [Skill-Trees-Quests-And-Recipes](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Skill-Trees-Quests-And-Recipes) | #960 |
 | `sprite-sheet/` | [Sprite-Sheet](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Sprite-Sheet) | #50, #51 |
 | `sqlite/` | [SQLite](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/SQLite) | #252 |
 | `streaming-assets/` | [Streaming-Assets](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Streaming-Assets) | #88, #89, #91 |
