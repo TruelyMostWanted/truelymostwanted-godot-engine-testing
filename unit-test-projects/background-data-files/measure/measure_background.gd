@@ -13,7 +13,17 @@ const BUDGET_MSEC := 8
 const LONG_BUDGET_MSEC := 30
 const MACHINE := "9900X"
 ## Measured with the engine before the feature on a Ryzen 9 9900X, in milliseconds and MiB. A missing row: "baseline first".
-const BASELINE := {}
+## Engine 270053a25, 2026-12-25, medians: 3 runs on an idle machine, REQ-24 of 5 runs (468 to 586 ms) at about 40 % CPU load.
+const BASELINE := {
+	"REQ-16": 4.1,
+	"REQ-24": 524.0,
+	"REQ-32": 79.5,
+	"REQ-35 json": 15.6,
+	"REQ-35 yaml": 18.2,
+	"REQ-35 toml": 21.6,
+	"REQ-35 ini": 23.4,
+	"REQ-35 xml": 20.9,
+}
 ## REQ-33 and REQ-34, in milliseconds.
 const LIMITS := {
 	"REQ-33 all rows": 78.5,
@@ -156,16 +166,17 @@ func _measure_load() -> Array:
 	return items
 
 
-## The pause is the frame in which the save is started.
+## The pause is the longest frame of the save: the engine before the feature copies the values one frame after the call,
+## the feature inside the call.
 func _measure_save(items: Array) -> void:
 	var pauses: Array = []
 	for run: int in RUNS:
 		await process_frame
 		_longest_usec = 0
 		var request := JSONSerializer.request_serialize_to_file(_path("saved", "json"), items)
-		await process_frame
-		pauses.append(_longest_usec / 1000.0)
 		await _wait(request)
+		await process_frame # The last frame of the save has ended.
+		pauses.append(_longest_usec / 1000.0)
 	_row("REQ-24: pause at the start of a save of 100,000 records", BASELINE.get("REQ-24"), _median(pauses))
 
 
@@ -213,7 +224,7 @@ func _direct_load_ms(format: String, name: String, typed: bool) -> float:
 		if typed:
 			ClassDB.class_call_static(deserializer, &"deserialize_from_file_into", _path(name, format), items)
 		else:
-			records = ClassDB.class_call_static(deserializer, &"deserialize_from_file", _path(name, format))
+			records = ClassDB.class_call_static(deserializer, &"deserialize_from_file", _path(name, format), null)
 		times.append(_ms_since(start))
 		if not records is Array or records.size() != SMALL_COUNT:
 			_failed += 1
