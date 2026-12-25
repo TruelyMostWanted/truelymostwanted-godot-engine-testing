@@ -138,6 +138,8 @@ func _measure_bake() -> float:
 		chunk.bake()
 		await chunk.baked
 		times.append(Time.get_ticks_usec() - _bake_start)
+	# Let the chunk finish its signal before it is freed.
+	await get_tree().process_frame
 	level.free()
 	return _median(times)
 

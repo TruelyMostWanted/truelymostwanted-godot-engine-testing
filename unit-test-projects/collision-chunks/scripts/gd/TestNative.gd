@@ -20,4 +20,6 @@ func _run_native_tests(level: Node2D, wall: PackedScene) -> void:
 	chunk.set(&"collider_groups", groups)
 	chunk.call(&"bake")
 	await Signal(chunk, &"baked")
+	# The caller frees the level next: let the chunk finish its signal first.
+	await get_tree().process_frame
 	expect_equal(chunk.call(&"get_shape_count"), 1, "REQ-22: C++ calls: set() and bake() merge the group")
