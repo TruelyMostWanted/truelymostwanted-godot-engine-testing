@@ -1,0 +1,13 @@
+[gd_resource type="PadConfig" format=3]
+
+[sub_resource type="InputEventKey" id="InputEventKey_r"]
+physical_keycode = 82
+
+[sub_resource type="Shortcut" id="Shortcut_r"]
+events = [SubResource("InputEventKey_r")]
+
+[resource]
+text = "Rain"
+shortcut = SubResource("Shortcut_r")
+color = Color(0.29, 0.56, 0.88, 1)
+midi_note = 39
