@@ -165,6 +165,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `skill-trees-quests-and-recipes/` | [Skill-Trees-Quests-And-Recipes](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Skill-Trees-Quests-And-Recipes) | #960 |
 | `sprite-sheet/` | [Sprite-Sheet](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Sprite-Sheet) | #50, #51 |
 | `sqlite/` | [SQLite](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/SQLite) | #252 |
+| `stream-transition-areas/` | [Stream-Transition-Areas](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Stream-Transition-Areas) | #3010 |
 | `stream-transitions/` | [Stream-Transitions](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Stream-Transitions) | #952 |
 | `streaming-assets/` | [Streaming-Assets](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Streaming-Assets) | #88, #89, #91 |
 | `subtitle-player/` | [Subtitle-Player](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Subtitle-Player) | #260, #322 |

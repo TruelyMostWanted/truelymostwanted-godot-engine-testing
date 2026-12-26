@@ -1,0 +1,202 @@
+[gd_scene format=3]
+
+[ext_resource type="AudioStream" path="res://stream-transitions/resources/forest.ogg" id="forest"]
+[ext_resource type="AudioStream" path="res://stream-transitions/resources/calm.ogg" id="city"]
+[ext_resource type="AudioStream" path="res://stream-transitions/resources/river.ogg" id="tavern"]
+[ext_resource type="AudioStream" path="res://stream-transitions/resources/fight.ogg" id="crowd"]
+[ext_resource type="AudioStream" path="res://soundboards/resources/rain.wav" id="rain"]
+[ext_resource type="AudioStreamTransition" path="res://stream-transition-areas/resources/in_1s.tres" id="in_1s"]
+[ext_resource type="AudioStreamTransition" path="res://stream-transition-areas/resources/in_8s.tres" id="in_8s"]
+[ext_resource type="AudioStreamTransition" path="res://stream-transition-areas/resources/out_2s.tres" id="out_2s"]
+[ext_resource type="Environment" path="res://stream-transition-areas/resources/rain_sky.tres" id="rain_sky"]
+[ext_resource type="Environment" path="res://stream-transition-areas/resources/city_sky.tres" id="city_sky"]
+[ext_resource type="EnvironmentTransition" path="res://stream-transition-areas/resources/sky_in_3s.tres" id="sky_in_3s"]
+[ext_resource type="PackedScene" path="res://stream-transition-areas/packed-scenes/walker.tscn" id="walker"]
+[ext_resource type="PackedScene" path="res://stream-transition-areas/packed-scenes/city_outline.tscn" id="outline"]
+
+[sub_resource type="AudioCommand" id="louder"]
+command = 14
+volume_db = -6.0
+fade_time = 2.0
+
+[sub_resource type="AudioCommand" id="quieter"]
+command = 14
+volume_db = -24.0
+fade_time = 2.0
+
+[sub_resource type="BoxShape3D" id="floor_shape"]
+size = Vector3(90, 1, 20)
+
+[sub_resource type="BoxShape3D" id="house_shape"]
+size = Vector3(4, 5, 3)
+
+[sub_resource type="BoxMesh" id="house_mesh"]
+size = Vector3(4, 5, 3)
+
+[sub_resource type="StandardMaterial3D" id="field_ground_color"]
+albedo_color = Color(0.45, 0.5, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="field_ground"]
+material = SubResource("field_ground_color")
+size = Vector3(90, 1, 20)
+
+[sub_resource type="StandardMaterial3D" id="city_ground_color"]
+albedo_color = Color(0.62, 0.6, 0.58, 1)
+
+[sub_resource type="BoxMesh" id="city_ground"]
+material = SubResource("city_ground_color")
+size = Vector3(30, 1, 20)
+
+[sub_resource type="StandardMaterial3D" id="forest_ground_color"]
+albedo_color = Color(0.13, 0.35, 0.16, 1)
+
+[sub_resource type="BoxMesh" id="forest_ground"]
+material = SubResource("forest_ground_color")
+size = Vector3(30, 1, 20)
+
+[sub_resource type="StandardMaterial3D" id="tavern_ground_color"]
+albedo_color = Color(0.6, 0.33, 0.15, 1)
+
+[sub_resource type="BoxMesh" id="tavern_ground"]
+material = SubResource("tavern_ground_color")
+size = Vector3(6, 1, 20)
+
+[sub_resource type="BoxShape3D" id="ForestArea"]
+size = Vector3(30, 8, 16)
+
+[sub_resource type="BoxShape3D" id="TavernArea"]
+size = Vector3(6, 6, 6)
+
+[node name="Walk" type="Node3D"]
+process_mode = 3
+
+[node name="Level" type="Node3D" parent="."]
+process_mode = 1
+
+[node name="Music" type="AudioStreamPlayer" parent="Level"]
+
+[node name="Rain" type="AudioStreamPlayer" parent="Level"]
+stream = ExtResource("rain")
+volume_db = -8.0
+autoplay = true
+
+[node name="Crowd" type="AudioStreamPlayer" parent="Level"]
+stream = ExtResource("crowd")
+volume_db = -24.0
+autoplay = true
+
+[node name="ForestArea" type="AudioStreamTransitionArea3D" parent="Level"]
+position = Vector3(-21, 0, 0)
+enter_change_count = 1
+exit_change_count = 0
+enter_changes/0/player = NodePath("../Music")
+enter_changes/0/action = 0
+enter_changes/0/stream = ExtResource("forest")
+enter_changes/0/transition = ExtResource("in_1s")
+
+[node name="Shape" type="CollisionShape3D" parent="Level/ForestArea"]
+shape = SubResource("ForestArea")
+
+[node name="CityArea" type="AudioStreamTransitionArea3D" parent="Level"]
+position = Vector3(11, 0, 0)
+enter_change_count = 3
+exit_change_count = 2
+enter_changes/0/player = NodePath("../Music")
+enter_changes/0/action = 0
+enter_changes/0/stream = ExtResource("city")
+enter_changes/0/transition = ExtResource("in_1s")
+enter_changes/1/player = NodePath("../Rain")
+enter_changes/1/action = 1
+enter_changes/1/transition = ExtResource("out_2s")
+enter_changes/2/player = NodePath("../Crowd")
+enter_changes/2/action = 2
+enter_changes/2/command = SubResource("louder")
+exit_changes/0/player = NodePath("../Rain")
+exit_changes/0/action = 0
+exit_changes/0/stream = ExtResource("rain")
+exit_changes/0/transition = ExtResource("in_8s")
+exit_changes/1/player = NodePath("../Crowd")
+exit_changes/1/action = 2
+exit_changes/1/command = SubResource("quieter")
+
+[node name="CityOutline" parent="Level/CityArea" instance=ExtResource("outline")]
+
+[node name="TavernArea" type="AudioStreamTransitionArea3D" parent="Level"]
+position = Vector3(11, 0, 0)
+enter_change_count = 1
+exit_change_count = 1
+enter_changes/0/player = NodePath("../Music")
+enter_changes/0/action = 0
+enter_changes/0/stream = ExtResource("tavern")
+enter_changes/0/transition = ExtResource("in_1s")
+exit_changes/0/player = NodePath("../Music")
+exit_changes/0/action = 0
+exit_changes/0/stream = ExtResource("city")
+exit_changes/0/transition = ExtResource("in_1s")
+
+[node name="Shape" type="CollisionShape3D" parent="Level/TavernArea"]
+shape = SubResource("TavernArea")
+
+[node name="CitySkyArea" type="EnvironmentTransitionArea3D" parent="Level"]
+position = Vector3(11, 0, 0)
+enter_environment = ExtResource("city_sky")
+enter_transition = ExtResource("sky_in_3s")
+exit_environment = ExtResource("rain_sky")
+exit_transition = ExtResource("sky_in_3s")
+
+[node name="CityOutline" parent="Level/CitySkyArea" instance=ExtResource("outline")]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Level"]
+environment = ExtResource("rain_sky")
+
+[node name="Sun" type="DirectionalLight3D" parent="Level"]
+rotation = Vector3(-0.9, 0.5, 0)
+
+[node name="Floor" type="StaticBody3D" parent="Level"]
+position = Vector3(0, -0.5, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Level/Floor"]
+shape = SubResource("floor_shape")
+
+[node name="Field" type="MeshInstance3D" parent="Level/Floor"]
+mesh = SubResource("field_ground")
+
+[node name="City" type="MeshInstance3D" parent="Level/Floor"]
+position = Vector3(11, 0.02, 0)
+mesh = SubResource("city_ground")
+
+[node name="Forest" type="MeshInstance3D" parent="Level/Floor"]
+position = Vector3(-21, 0.02, 0)
+mesh = SubResource("forest_ground")
+
+[node name="Tavern" type="MeshInstance3D" parent="Level/Floor"]
+position = Vector3(11, 0.04, 0)
+mesh = SubResource("tavern_ground")
+
+[node name="House1" type="StaticBody3D" parent="Level"]
+position = Vector3(2, 2.5, -6)
+
+[node name="Shape" type="CollisionShape3D" parent="Level/House1"]
+shape = SubResource("house_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Level/House1"]
+mesh = SubResource("house_mesh")
+
+[node name="House2" type="StaticBody3D" parent="Level"]
+position = Vector3(20, 2.5, -6)
+
+[node name="Shape" type="CollisionShape3D" parent="Level/House2"]
+shape = SubResource("house_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Level/House2"]
+mesh = SubResource("house_mesh")
+
+[node name="Walker" parent="Level" instance=ExtResource("walker")]
+position = Vector3(-20, 0, 0)
+
+[node name="Info" type="Label" parent="."]
+offset_left = 16.0
+offset_top = 12.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 20

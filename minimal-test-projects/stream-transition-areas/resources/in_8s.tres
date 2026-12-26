@@ -1,0 +1,4 @@
+[gd_resource type="AudioStreamTransition" format=3]
+
+[resource]
+fade_in_duration = 8.0

@@ -13,6 +13,7 @@ config_version=5
 config/name="Guides"
 config/description="Code samples of the wiki guides of the custom engine truelymostwanted-godot-engine, in GDScript and C#."
 run/specific_errors=true
+run/main_scene.stream_transition_areas="res://stream-transition-areas/scenes/example_gd.tscn"
 config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 
 [audio]
