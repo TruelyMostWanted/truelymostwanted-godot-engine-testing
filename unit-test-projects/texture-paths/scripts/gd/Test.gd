@@ -178,8 +178,11 @@ func _test_several_bands() -> void: # REQ-4
 	expect(not _get_mesh_arrays(rails).is_empty() and not _get_mesh_arrays(gravel).is_empty(), "one path has two bands")
 	var rails_box := rails.global_transform * rails.get_aabb()
 	var gravel_box := gravel.global_transform * gravel.get_aabb()
-	expect(is_equal_approx(rails_box.size.z, 10.0) and is_equal_approx(rails_box.position.y, 0.03) and is_equal_approx(rails_box.end.y, 0.03), "the picture of a band is moved up from the ground (%s)" % rails_box)
-	expect(is_equal_approx(gravel_box.size.z, 10.0) and is_zero_approx(gravel_box.position.y) and is_zero_approx(gravel_box.end.y), "the other band stays on the ground (%s)" % gravel_box)
+	# The height is read from the corners: the box of a flat mesh is at least 0.00001 thick.
+	var rails_corners := Array(_get_mesh_arrays(rails)[Mesh.ARRAY_VERTEX])
+	var gravel_corners := Array(_get_mesh_arrays(gravel)[Mesh.ARRAY_VERTEX])
+	expect(is_equal_approx(rails_box.size.z, 10.0) and rails_corners.all(func(corner: Vector3) -> bool: return is_equal_approx((rails.global_transform * corner).y, 0.03)), "the picture of a band is moved up from the ground (%s)" % rails_box)
+	expect(is_equal_approx(gravel_box.size.z, 10.0) and gravel_corners.all(func(corner: Vector3) -> bool: return is_zero_approx((gravel.global_transform * corner).y)), "the other band stays on the ground (%s)" % gravel_box)
 	path.free()
 
 

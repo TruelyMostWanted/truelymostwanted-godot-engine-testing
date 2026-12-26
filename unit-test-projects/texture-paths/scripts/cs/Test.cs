@@ -213,8 +213,11 @@ public partial class Test : FeatureTest
         Expect(GetMeshArrays(rails).Count > 0 && GetMeshArrays(gravel).Count > 0, "one path has two bands");
         Aabb railsBox = rails.GlobalTransform * rails.GetAabb();
         Aabb gravelBox = gravel.GlobalTransform * gravel.GetAabb();
-        Expect(Mathf.IsEqualApprox(railsBox.Size.Z, 10.0f) && Mathf.IsEqualApprox(railsBox.Position.Y, 0.03f) && Mathf.IsEqualApprox(railsBox.End.Y, 0.03f), $"the picture of a band is moved up from the ground ({railsBox})");
-        Expect(Mathf.IsEqualApprox(gravelBox.Size.Z, 10.0f) && Mathf.IsZeroApprox(gravelBox.Position.Y) && Mathf.IsZeroApprox(gravelBox.End.Y), $"the other band stays on the ground ({gravelBox})");
+        // The height is read from the corners: the box of a flat mesh is at least 0.00001 thick.
+        Vector3[] railsCorners = GetMeshArrays(rails)[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        Vector3[] gravelCorners = GetMeshArrays(gravel)[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        Expect(Mathf.IsEqualApprox(railsBox.Size.Z, 10.0f) && railsCorners.All(corner => Mathf.IsEqualApprox((rails.GlobalTransform * corner).Y, 0.03f)), $"the picture of a band is moved up from the ground ({railsBox})");
+        Expect(Mathf.IsEqualApprox(gravelBox.Size.Z, 10.0f) && gravelCorners.All(corner => Mathf.IsZeroApprox((gravel.GlobalTransform * corner).Y)), $"the other band stays on the ground ({gravelBox})");
         path.Free();
     }
 
