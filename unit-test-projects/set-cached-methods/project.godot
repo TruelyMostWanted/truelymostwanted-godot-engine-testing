@@ -1,0 +1,11 @@
+config_version=5
+
+[application]
+
+config/name="set-cached-methods"
+config/description="Minimal test project of set_cached_texture(): the playtest of an inventory, headless, in GDScript and C#. Start it with run.sh."
+config/features=PackedStringArray("4.8", "C#", "Forward Plus")
+
+[dotnet]
+
+project/assembly_name="SetCachedMethods"
