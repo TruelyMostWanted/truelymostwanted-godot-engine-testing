@@ -96,6 +96,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `bit-flags/` | [Bit-Flags](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Bit-Flags) | #946 |
 | `cached-resource-paths/` | [Cached-Resource-Paths](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Cached-Resource-Paths) | #1, #37 |
 | `camera-3d-settings/` | [Camera-3D-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Camera-3D-Settings) | #28 |
+| `charts/` | [Charts](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Charts) | #937 |
 | `children-of-a-type/` | [Children-of-a-Type](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Children-of-a-Type) | #239 |
 | `city-maps/` | [City-Maps](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/City-Maps) | #936 |
 | `collision-chunks/` | [Collision-Chunks](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Collision-Chunks) | #934 |
