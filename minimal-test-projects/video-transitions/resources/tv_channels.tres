@@ -1,0 +1,12 @@
+[gd_resource type="VideoStreamTransitions" load_steps=4 format=3]
+
+[ext_resource type="VideoStreamTransition" path="res://video-transitions/resources/wipe.tres" id="wipe"]
+[ext_resource type="VideoStreamTransition" path="res://video-transitions/resources/black.tres" id="black"]
+
+[sub_resource type="VideoStreamTransitionRule" id="news"]
+to_path = "res://video-transitions/resources/news.webm"
+transition = ExtResource("black")
+
+[resource]
+default_transition = ExtResource("wipe")
+rules = Array[VideoStreamTransitionRule]([SubResource("news")])

@@ -1,0 +1,10 @@
+[gd_resource type="VideoStreamTransition" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://resources/wipe.gdshader" id="1"]
+
+[sub_resource type="ShaderMaterial" id="wipe"]
+shader = ExtResource("1")
+
+[resource]
+mode = 3
+material = SubResource("wipe")
