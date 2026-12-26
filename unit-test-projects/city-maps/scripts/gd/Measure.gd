@@ -1,5 +1,6 @@
 extends Node
-## Measurement of City Maps (REQ-3, REQ-22, REQ-23, REQ-24, REQ-32): the five rows of the concept, as Expected | Measured.
+## Measurement of City Maps (REQ-3, REQ-22, REQ-23, REQ-24, REQ-32): the five rows of the concept,
+## the first drive and the memory of the squares, as Expected | Measured.
 ## Run with a window: godot --path unit-test-projects/city-maps res://scenes/measure_gd.tscn
 ## Liechtenstein is not committed: copy liechtenstein.osm.pbf from download.geofabrik.de to user://.
 ## The baseline of the last two rows is the same view without a change, measured in the same run.
@@ -34,8 +35,10 @@ func _ready() -> void:
 	var town_name := "Vaduz" if has_vaduz else "the generated town"
 	print("Data of 2 km of %s, %d features (REQ-3, REQ-23) | at most 1 MB | %.2f MB" % [town_name, town.get_feature_count(), used])
 	if DisplayServer.get_name() == "headless":
+		print("First drive, squares not prepared (REQ-24) | baseline first | needs a window")
 		print("Moving the camera (REQ-24) | baseline first | needs a window")
 		print("A new color every frame (REQ-32) | baseline first | needs a window")
+		print("Squares of the whole town (REQ-24) | a number, the limit follows from it | needs a window")
 	else:
 		await _measure_frames(town)
 	DirAccess.remove_absolute(GENERATED)
@@ -56,20 +59,46 @@ func _load_seconds(path: String, options: OSMOptions) -> float:
 func _measure_frames(town: OpenStreetMap) -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
+	var camera := Camera2D.new()
+	add_child(camera)
+	camera.make_current()
+	for i in 10:
+		await get_tree().process_frame
+	var memory := OS.get_static_memory_usage()
+	var buffers := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED)
 	var city := OpenStreetMap2D.new()
 	city.map = town
 	city.pixels_per_meter = 2.0
 	add_child(city)
-	var camera := Camera2D.new()
-	add_child(camera)
-	camera.make_current()
-	# Warm up: the squares of the whole circle are prepared once, so the baseline and the runs draw the same.
-	await _frame_times(camera, city, true, false)
+	# The first picture is part of loading. Everything the camera reaches after it is prepared during the drive.
+	for i in 30:
+		await get_tree().process_frame
+	# This drive also prepares the squares of the whole circle, so the baseline and the runs below draw the same.
+	var first := await _frame_times(camera, city, true, false)
 	var still := await _frame_times(camera, city, false, false)
+	print("First drive, squares not prepared (REQ-24) | baseline %s | %s" % [still, first])
 	var moving := await _frame_times(camera, city, true, false)
 	print("Moving the camera (REQ-24) | baseline %s | %s" % [still, moving])
 	var colored := await _frame_times(camera, city, false, true)
 	print("A new color every frame (REQ-32) | baseline %s | %s" % [still, colored])
+	await _visit_town(camera, city)
+	memory = OS.get_static_memory_usage() - memory
+	buffers = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) - buffers
+	print("Squares of the whole town (REQ-24) | a number, the limit follows from it | %.2f MB, on the graphics card %.2f MB" % [memory / 1000000.0, buffers / 1000000.0])
+
+
+# Stops at every part of the town until its squares are there: at least one is prepared per frame.
+func _visit_town(camera: Camera2D, city: OpenStreetMap2D) -> void:
+	var area := Rect2(city.map.get_bounds().position * city.pixels_per_meter, city.map.get_bounds().size * city.pixels_per_meter)
+	var y := area.position.y
+	while y <= area.end.y:
+		var x := area.position.x
+		while x <= area.end.x:
+			camera.position = Vector2(x, y)
+			for i in 40:
+				await get_tree().process_frame
+			x += 500.0
+		y += 500.0
 
 
 # Median and worst frame of FRAMES frames. A jerk shows in the worst one.
