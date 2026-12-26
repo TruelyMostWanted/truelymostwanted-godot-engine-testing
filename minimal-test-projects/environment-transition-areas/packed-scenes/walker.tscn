@@ -1,0 +1,217 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="cloak"]
+albedo_color = Color(0.36, 0.1, 0.08, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="hood"]
+albedo_color = Color(0.3, 0.08, 0.07, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="leather"]
+albedo_color = Color(0.27, 0.17, 0.1, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="dark"]
+albedo_color = Color(0.1, 0.09, 0.09, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="skin"]
+albedo_color = Color(0.75, 0.55, 0.42, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="lamp_glass"]
+albedo_color = Color(0.4, 0.3, 0.15, 1)
+emission_enabled = true
+emission = Color(1, 0.65, 0.3, 1)
+emission_energy_multiplier = 2.5
+
+[sub_resource type="CylinderMesh" id="body_mesh"]
+material = SubResource("cloak")
+top_radius = 0.17
+bottom_radius = 0.36
+height = 0.95
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="cape_mesh"]
+material = SubResource("hood")
+top_radius = 0.1
+bottom_radius = 0.29
+height = 0.3
+radial_segments = 10
+
+[sub_resource type="SphereMesh" id="head_mesh"]
+material = SubResource("skin")
+radius = 0.15
+height = 0.32
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="hood_mesh"]
+material = SubResource("hood")
+radius = 0.19
+height = 0.4
+radial_segments = 10
+rings = 6
+
+[sub_resource type="BoxMesh" id="pack_mesh"]
+material = SubResource("leather")
+size = Vector3(0.40, 0.46, 0.22)
+
+[sub_resource type="CylinderMesh" id="roll_mesh"]
+material = SubResource("dark")
+top_radius = 0.08
+bottom_radius = 0.08
+height = 0.52
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="leg_mesh"]
+material = SubResource("dark")
+size = Vector3(0.15, 0.62, 0.17)
+
+[sub_resource type="CapsuleMesh" id="arm_mesh"]
+material = SubResource("cloak")
+radius = 0.07
+height = 0.58
+radial_segments = 8
+rings = 3
+
+[sub_resource type="BoxMesh" id="lamp_mesh"]
+material = SubResource("lamp_glass")
+size = Vector3(0.12, 0.17, 0.12)
+
+[sub_resource type="BoxMesh" id="lamp_top_mesh"]
+material = SubResource("dark")
+size = Vector3(0.16, 0.04, 0.16)
+
+[sub_resource type="CapsuleShape3D" id="capsule"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="drop_material"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.62, 0.72, 0.88, 0.28)
+disable_receive_shadows = true
+
+[sub_resource type="QuadMesh" id="drop_mesh"]
+material = SubResource("drop_material")
+size = Vector2(0.014, 0.55)
+
+[sub_resource type="ParticleProcessMaterial" id="rain"]
+emission_shape = 3
+emission_box_extents = Vector3(15, 1, 15)
+direction = Vector3(0.12, -1, 0.05)
+spread = 2.0
+initial_velocity_min = 17.0
+initial_velocity_max = 22.0
+gravity = Vector3(0, -9.8, 0)
+
+[node name="Walker" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 5
+floor_snap_length = 0.5
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("capsule")
+
+[node name="Body" type="Node3D" parent="."]
+
+[node name="LegLeft" type="Node3D" parent="Body"]
+position = Vector3(-0.12, 0.62, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Body/LegLeft"]
+position = Vector3(0, -0.31, 0)
+mesh = SubResource("leg_mesh")
+
+[node name="LegRight" type="Node3D" parent="Body"]
+position = Vector3(0.12, 0.62, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Body/LegRight"]
+position = Vector3(0, -0.31, 0)
+mesh = SubResource("leg_mesh")
+
+[node name="Coat" type="MeshInstance3D" parent="Body"]
+position = Vector3(0, 0.98, 0)
+mesh = SubResource("body_mesh")
+
+[node name="Cape" type="MeshInstance3D" parent="Body"]
+position = Vector3(0, 1.38, 0)
+mesh = SubResource("cape_mesh")
+
+[node name="Head" type="MeshInstance3D" parent="Body"]
+position = Vector3(0, 1.6, -0.05)
+mesh = SubResource("head_mesh")
+
+[node name="Hood" type="MeshInstance3D" parent="Body"]
+position = Vector3(0, 1.62, 0.03)
+mesh = SubResource("hood_mesh")
+
+[node name="Pack" type="MeshInstance3D" parent="Body"]
+position = Vector3(0, 1.12, 0.3)
+mesh = SubResource("pack_mesh")
+
+[node name="Roll" type="MeshInstance3D" parent="Body"]
+position = Vector3(0, 1.4, 0.3)
+mesh = SubResource("roll_mesh")
+rotation = Vector3(0, 0, 1.5708)
+
+[node name="ArmLeft" type="Node3D" parent="Body"]
+position = Vector3(-0.26, 1.36, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Body/ArmLeft"]
+position = Vector3(-0.03, -0.25, 0)
+mesh = SubResource("arm_mesh")
+
+[node name="ArmRight" type="Node3D" parent="Body"]
+position = Vector3(0.26, 1.36, 0)
+rotation = Vector3(0.9, 0, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Body/ArmRight"]
+position = Vector3(0.03, -0.25, 0)
+mesh = SubResource("arm_mesh")
+
+[node name="Lantern" type="MeshInstance3D" parent="Body"]
+position = Vector3(0.32, 0.98, -0.5)
+mesh = SubResource("lamp_mesh")
+cast_shadow = 0
+
+[node name="Top" type="MeshInstance3D" parent="Body/Lantern"]
+position = Vector3(0, 0.1, 0)
+mesh = SubResource("lamp_top_mesh")
+cast_shadow = 0
+
+[node name="Light" type="OmniLight3D" parent="Body/Lantern"]
+position = Vector3(0.1, 0.1, -0.3)
+light_color = Color(1, 0.66, 0.34, 1)
+light_energy = 1.4
+omni_range = 9.0
+light_volumetric_fog_energy = 0.6
+
+[node name="Rig" type="Node3D" parent="."]
+top_level = true
+
+[node name="Arm" type="SpringArm3D" parent="Rig"]
+position = Vector3(0.45, 0, 0)
+rotation = Vector3(-0.13, 0, 0)
+spring_length = 4.6
+margin = 0.25
+
+[node name="Camera" type="Camera3D" parent="Rig/Arm"]
+current = true
+fov = 62.0
+far = 900.0
+
+[node name="Rain" type="GPUParticles3D" parent="."]
+position = Vector3(0, 10, -5)
+emitting = false
+amount = 5000
+lifetime = 0.65
+preprocess = 0.6
+visibility_aabb = AABB(-25, -20, -25, 50, 40, 50)
+transform_align = 3
+process_material = SubResource("rain")
+draw_pass_1 = SubResource("drop_mesh")
+cast_shadow = 0
+

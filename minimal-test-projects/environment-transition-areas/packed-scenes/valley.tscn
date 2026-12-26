@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://environment-transition-areas/packed-scenes/land.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://environment-transition-areas/packed-scenes/walker.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://environment-transition-areas/packed-scenes/hud.tscn" id="3"]
+[ext_resource type="Environment" path="res://environment-transition-areas/resources/data/clear_day.tres" id="4"]
+[ext_resource type="Environment" path="res://environment-transition-areas/resources/data/foggy_forest.tres" id="5"]
+[ext_resource type="EnvironmentTransition" path="res://environment-transition-areas/resources/data/in_5s.tres" id="6"]
+
+[sub_resource type="BoxShape3D" id="forest"]
+size = Vector3(92, 40, 45)
+
+[node name="Valley" type="Node3D"]
+
+[node name="Land" parent="." instance=ExtResource("1")]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("4")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-50, 280, 0)
+light_angular_distance = 0.5
+shadow_enabled = true
+shadow_blur = 1.2
+directional_shadow_max_distance = 110.0
+
+[node name="Moon" type="DirectionalLight3D" parent="."]
+visible = false
+rotation_degrees = Vector3(-32, 165, 0)
+light_color = Color(0.58, 0.7, 1, 1)
+light_energy = 0.0
+shadow_enabled = true
+directional_shadow_max_distance = 80.0
+sky_mode = 1
+
+[node name="ForestArea" type="EnvironmentTransitionArea3D" parent="."]
+collision_layer = 0
+collision_mask = 2
+enter_environment = ExtResource("5")
+enter_transition = ExtResource("6")
+exit_environment = ExtResource("4")
+exit_transition = ExtResource("6")
+
+[node name="Shape" type="CollisionShape3D" parent="ForestArea"]
+position = Vector3(15, 5, -23.5)
+shape = SubResource("forest")
+
+[node name="Walker" parent="." instance=ExtResource("2")]
+position = Vector3(1.8, 1.5, 58)
+
+[node name="Hud" parent="." instance=ExtResource("3")]

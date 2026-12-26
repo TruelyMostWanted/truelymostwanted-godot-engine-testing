@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://environment-transition-areas/scripts/manual/Valley.gd" id="1"]
+
+[sub_resource type="Curve3D" id="road"]
+_data = {
+"points": PackedVector3Array(0.333, 0, 2, -0.333, 0, -2, 2, 0, 60, 0.833, 0, 4.333, -0.833, 0, -4.333, 0, 0, 48, -0.167, 0, 5, 0.167, 0, -5, -3, 0, 34, -1.167, 0, 5, 1.167, 0, -5, 1, 0, 18, 0.167, 0, 4.667, -0.167, 0, -4.667, 4, 0, 4, 1.5, 0, 4.667, -1.5, 0, -4.667, 0, 0, -10, 0.333, 0, 5, -0.333, 0, -5, -5, 0, -24, -1.667, 0, 5, 1.667, 0, -5, -2, 0, -40, -2, 0, 5.333, 2, 0, -5.333, 5, 0, -54, -1.167, 0, 6.333, 1.167, 0, -6.333, 10, 0, -72, -0.333, 0, 3.333, 0.333, 0, -3.333, 12, 0, -92),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 11
+
+[node name="Land" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Road" type="Path3D" parent="."]
+curve = SubResource("road")
