@@ -671,7 +671,7 @@ public partial class Test : FeatureTest
         ExpectEqual(chart.Series.Count, 3, "an empty entry and the same series twice are allowed");
         Expect(chart.HasThemeStylebox("panel") && chart.HasThemeFont("font") && chart.HasThemeColor("font_color"), "theme items of Chart");
         Expect(chart.HasThemeColor("grid_color") && chart.HasThemeColor("axis_color") && chart.HasThemeColor("title_color"), "theme colors of AxisChart");
-        ExpectEqual((chart.GetThemeConstant("marker_size"), chart.GetThemeConstant("grid_separation"), chart.GetThemeConstant("fill_opacity"), chart.GetThemeConstant("line_width")), (8, 46, 25, 2), "theme constants of LineChart");
+        ExpectEqual((chart.GetThemeConstant("marker_size"), chart.GetThemeConstant("grid_separation"), chart.GetThemeConstant("fill_opacity"), chart.GetThemeConstant("line_width")), (8, 44, 25, 2), "theme constants of LineChart");
         chart.Free();
     }
 

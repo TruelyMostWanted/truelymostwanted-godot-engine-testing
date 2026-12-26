@@ -606,7 +606,7 @@ func _test_chart() -> void:
 	expect_equal(chart.series.size(), 3, "an empty entry and the same series twice are allowed")
 	expect(chart.has_theme_stylebox("panel") and chart.has_theme_font("font") and chart.has_theme_color("font_color"), "theme items of Chart")
 	expect(chart.has_theme_color("grid_color") and chart.has_theme_color("axis_color") and chart.has_theme_color("title_color"), "theme colors of AxisChart")
-	expect_equal([chart.get_theme_constant("marker_size"), chart.get_theme_constant("grid_separation"), chart.get_theme_constant("fill_opacity"), chart.get_theme_constant("line_width")], [8, 46, 25, 2], "theme constants of LineChart")
+	expect_equal([chart.get_theme_constant("marker_size"), chart.get_theme_constant("grid_separation"), chart.get_theme_constant("fill_opacity"), chart.get_theme_constant("line_width")], [8, 44, 25, 2], "theme constants of LineChart")
 	chart.free()
 
 

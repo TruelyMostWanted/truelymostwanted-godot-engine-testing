@@ -254,7 +254,13 @@ void BarNumbers::_draw() {
 				continue; // A gap has no bar.
 			}
 			Rect2 bar = chart->call("get_bar_rect", series, i);
-			draw_string(ThemeDB::get_singleton()->get_fallback_font(), bar.get_center(), String::num(values[i]));
+			Ref<Font> font = ThemeDB::get_singleton()->get_fallback_font();
+			String text = String::num(values[i]).trim_suffix(".0");
+			Vector2 place(bar.get_center().x - font->get_string_size(text).x / 2, bar.position.y + font->get_ascent() + 3);
+			if (all_series.size() > 1) {
+				place.y += 12; // Below the marker of the series.
+			}
+			draw_string(font, place, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, chart->call("get_theme_color", "marker_color"));
 		}
 	}
 }
