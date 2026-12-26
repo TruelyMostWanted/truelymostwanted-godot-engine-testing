@@ -537,7 +537,7 @@ func _measure() -> void:
 		_print_time("Scene (REQ-31)", 5.5, _get_median(func() -> void: ScreenshotOverlayServer.draw_overlay(picture)))
 	else:
 		print("  skipped, no window: Scene (REQ-31)")
-	_print_time("Save as PNG", 42.4, _get_median(func() -> void: ScreenshotServer.save_screenshot(picture, FOLDER.path_join("measure.png"))))
+	_print_row("Save as PNG (baseline, no limit)", 42.4, _get_median(func() -> void: ScreenshotServer.save_screenshot(picture, FOLDER.path_join("measure.png"))))
 
 
 func _get_milliseconds(action: Callable) -> float:
@@ -555,4 +555,9 @@ func _get_median(action: Callable) -> float:
 
 
 func _print_time(check: String, expected: float, measured: float) -> void:
+	_print_row(check, expected, measured)
+	expect(measured <= expected, "%s: at most %.1f ms" % [check, expected])
+
+
+func _print_row(check: String, expected: float, measured: float) -> void:
 	print("  | %s | at most %.1f ms | %.1f ms |" % [check, expected, measured])

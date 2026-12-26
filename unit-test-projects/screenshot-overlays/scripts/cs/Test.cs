@@ -611,7 +611,7 @@ public partial class Test : FeatureTest
         {
             GD.Print("  skipped, no window: Scene (REQ-31)");
         }
-        PrintTime("Save as PNG", 42.4, GetMedian(() => ScreenshotServer.SaveScreenshot(image: picture, path: Folder.PathJoin("measure.png"))));
+        PrintRow("Save as PNG (baseline, no limit)", 42.4, GetMedian(() => ScreenshotServer.SaveScreenshot(image: picture, path: Folder.PathJoin("measure.png"))));
     }
 
     private static double GetMilliseconds(Action action)
@@ -627,7 +627,13 @@ public partial class Test : FeatureTest
         return (times[9] + times[10]) / 2.0;
     }
 
-    private static void PrintTime(string check, double expected, double measured)
+    private void PrintTime(string check, double expected, double measured)
+    {
+        PrintRow(check, expected, measured);
+        Expect(measured <= expected, $"{check}: at most {expected:F1} ms");
+    }
+
+    private static void PrintRow(string check, double expected, double measured)
     {
         GD.Print($"  | {check} | at most {expected:F1} ms | {measured:F1} ms |");
     }
