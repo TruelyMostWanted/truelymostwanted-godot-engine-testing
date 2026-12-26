@@ -27,6 +27,10 @@ project/assembly_name="GuidesProject"
 
 colors/tokens="res://color-tokens/resources/color_tokens.tres"
 
+[game]
+
+targets=PackedStringArray("Walkers", "Flyers", "Swimmers", "Bosses")
+
 [input]
 
 jump={

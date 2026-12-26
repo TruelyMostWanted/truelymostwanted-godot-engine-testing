@@ -92,6 +92,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `audio-spectrum-texture/` | [Audio-Spectrum-Texture](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Spectrum-Texture) | #928 |
 | `audio-track-information/` | [Audio-Track-Information](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Track-Information) | #363 |
 | `binary-layout-module/` | [Binary-Layout](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Binary-Layout) | #859, #860 |
+| `bit-flags/` | [Bit-Flags](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Bit-Flags) | #946 |
 | `cached-resource-paths/` | [Cached-Resource-Paths](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Cached-Resource-Paths) | #1, #37 |
 | `camera-3d-settings/` | [Camera-3D-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Camera-3D-Settings) | #28 |
 | `children-of-a-type/` | [Children-of-a-Type](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Children-of-a-Type) | #239 |
