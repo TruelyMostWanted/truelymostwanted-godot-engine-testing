@@ -13,3 +13,9 @@ minimal-test-projects/video-commands/resources/credits.webm	video	developer (AI 
 unit-test-projects/video-commands/resources/film_a.webm	video	developer (AI agent)	made here, test sources of ffmpeg with a tone	own
 unit-test-projects/video-commands/resources/film_b.webm	video	developer (AI agent)	made here, test sources of ffmpeg with a tone	own
 unit-test-projects/video-commands/resources/film_c.ogv	video	developer (AI agent)	made here, test sources of ffmpeg with a tone	own
+unit-test-projects/video-playlists/resources/studio.webm	video	developer (AI agent)	made here, test sources of ffmpeg with a tone	own
+unit-test-projects/video-playlists/resources/engine.webm	video	developer (AI agent)	made here, test sources of ffmpeg with a tone	own
+unit-test-projects/video-playlists/resources/story.ogv	video	developer (AI agent)	made here, test sources of ffmpeg with a tone	own
+minimal-test-projects/video-playlists/resources/studio.webm	video	developer (AI agent)	made here, drawn by a script, noise of ffmpeg	own
+minimal-test-projects/video-playlists/resources/engine.webm	video	developer (AI agent)	made here, copy of minimal-test-projects/video-transitions/resources/sport.webm	own
+minimal-test-projects/video-playlists/resources/story.ogv	video	developer (AI agent)	made here, copy of minimal-test-projects/video-transitions/resources/story.ogv	own
