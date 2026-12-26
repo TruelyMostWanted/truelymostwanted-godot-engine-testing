@@ -89,6 +89,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `audio-files/` | [Audio-Files](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Files) | #102, #103, #104, #199 |
 | `audio-mixer/` | [Audio-Mixer](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Mixer) | #74, #76 |
 | `audio-player-fades-and-playlists/` | [Audio-Player-Fades-And-Playlists](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Player-Fades-And-Playlists) | #362 |
+| `audio-playlist-navigation/` | [Audio-Playlist-Navigation](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Playlist-Navigation) | #1577 |
 | `audio-speakers/` | [Audio-Speakers](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Speakers) | #926 |
 | `audio-spectrum-texture/` | [Audio-Spectrum-Texture](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Spectrum-Texture) | #928 |
 | `audio-track-information/` | [Audio-Track-Information](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Track-Information) | #363 |
