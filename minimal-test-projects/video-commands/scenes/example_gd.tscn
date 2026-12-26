@@ -1,0 +1,187 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://video-commands/scripts/gd/Example.gd" id="script"]
+[ext_resource type="VideoStreamPlaylist" path="res://video-commands/resources/films.tres" id="films"]
+[ext_resource type="VideoStream" path="res://video-commands/resources/film_1.webm" id="film"]
+[ext_resource type="VideoCommands" path="res://video-commands/resources/scene_end.tres" id="scene_end"]
+
+[sub_resource type="DrawableTexture2D" id="screen"]
+
+[sub_resource type="VideoStreamTransition" id="crossfade"]
+
+[sub_resource type="VideoStreamTransitions" id="channels"]
+default_transition = SubResource("crossfade")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.188, 0.149, 0.122, 1)
+
+[sub_resource type="StandardMaterial3D" id="black"]
+shading_mode = 0
+albedo_color = Color(0.067, 0.067, 0.067, 1)
+
+[sub_resource type="QuadMesh" id="frame_mesh"]
+material = SubResource("black")
+size = Vector2(6.4, 3.74)
+
+[sub_resource type="StandardMaterial3D" id="picture"]
+shading_mode = 0
+albedo_texture = SubResource("screen")
+
+[sub_resource type="QuadMesh" id="screen_mesh"]
+material = SubResource("picture")
+size = Vector2(6.08, 3.42)
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+bg_color = Color(0.125, 0.122, 0.11, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="Animation" id="scene"]
+length = 2.0
+tracks/0/type = "method"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(1),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [],
+"method": &"_on_end"
+}]
+}
+
+[sub_resource type="AnimationLibrary" id="library"]
+_data = {
+&"scene": SubResource("scene")
+}
+
+[node name="Bar" type="Node3D"]
+script = ExtResource("script")
+scene_end = ExtResource("scene_end")
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5)
+projection = 1
+size = 6.48
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Frame" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.89, 0)
+mesh = SubResource("frame_mesh")
+
+[node name="Screen" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.89, 0.1)
+mesh = SubResource("screen_mesh")
+
+[node name="TV" type="VideoStreamPlayer" parent="."]
+stream = ExtResource("films")
+autoplay = true
+target_texture = SubResource("screen")
+transitions = SubResource("channels")
+
+[node name="Film" type="VideoStreamPlayer" parent="."]
+stream = ExtResource("film")
+target_texture = SubResource("screen")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries/ = SubResource("library")
+
+[node name="Panel" type="Panel" parent="."]
+offset_left = 256.0
+offset_top = 442.0
+offset_right = 896.0
+offset_bottom = 584.0
+theme_override_styles/panel = SubResource("panel")
+
+[node name="Title" type="Label" parent="."]
+offset_left = 280.0
+offset_top = 454.0
+offset_right = 680.0
+offset_bottom = 490.0
+theme_override_font_sizes/font_size = 24
+
+[node name="Count" type="Label" parent="."]
+offset_left = 680.0
+offset_top = 454.0
+offset_right = 872.0
+offset_bottom = 490.0
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 2
+
+[node name="Remote" type="HBoxContainer" parent="."]
+offset_left = 256.0
+offset_top = 506.0
+offset_right = 896.0
+offset_bottom = 566.0
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Restart" type="Button" parent="Remote"]
+custom_minimum_size = Vector2(104, 60)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "<"
+
+[node name="Back" type="Button" parent="Remote"]
+custom_minimum_size = Vector2(104, 60)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "<<"
+
+[node name="Next" type="Button" parent="Remote"]
+custom_minimum_size = Vector2(104, 60)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = ">>"
+
+[node name="End" type="Button" parent="Remote"]
+custom_minimum_size = Vector2(104, 60)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = ">"
+
+[node name="Voice" type="HBoxContainer" parent="."]
+visible = false
+offset_left = 280.0
+offset_top = 506.0
+offset_right = 872.0
+offset_bottom = 566.0
+theme_override_constants/separation = 16
+
+[node name="Label" type="Label" parent="Voice"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Film sound"
+
+[node name="Volume" type="ProgressBar" parent="Voice"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+custom_minimum_size = Vector2(0, 16)
+min_value = -24.0
+max_value = 0.0
+show_percentage = false
+
+[node name="Decibel" type="Label" parent="Voice"]
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 2
+
+[node name="Caption" type="Label" parent="."]
+offset_left = 272.0
+offset_top = 354.0
+offset_right = 880.0
+offset_bottom = 394.0
+theme_override_font_sizes/font_size = 24
+visible = false
+text = "We made it."
+horizontal_alignment = 1

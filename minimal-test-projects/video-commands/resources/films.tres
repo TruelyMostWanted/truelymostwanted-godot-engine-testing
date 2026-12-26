@@ -1,0 +1,24 @@
+[gd_resource type="VideoStreamPlaylist" load_steps=6 format=3]
+
+[sub_resource type="VideoStreamWebm" id="1"]
+resource_name = "News"
+file = "res://video-commands/resources/film_1.webm"
+
+[sub_resource type="VideoStreamWebm" id="2"]
+resource_name = "Concert"
+file = "res://video-commands/resources/film_1.webm"
+
+[sub_resource type="VideoStreamWebm" id="3"]
+resource_name = "Harbour"
+file = "res://video-commands/resources/film_2.webm"
+
+[sub_resource type="VideoStreamWebm" id="4"]
+resource_name = "Garden"
+file = "res://video-commands/resources/film_1.webm"
+
+[sub_resource type="VideoStreamWebm" id="5"]
+resource_name = "Night"
+file = "res://video-commands/resources/film_2.webm"
+
+[resource]
+streams = Array[VideoStream]([SubResource("1"), SubResource("2"), SubResource("3"), SubResource("4"), SubResource("5")])

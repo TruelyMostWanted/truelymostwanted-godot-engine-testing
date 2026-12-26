@@ -1,0 +1,16 @@
+[gd_resource type="VideoCommands" load_steps=3 format=3]
+
+[sub_resource type="VideoCommand" id="voice_down"]
+command = 8
+command_name = &"voice_down"
+volume_db = -12.0
+fade_time = 0.5
+
+[sub_resource type="VideoCommand" id="to_credits"]
+command = 13
+command_name = &"to_credits"
+stream_path = "res://video-commands/resources/credits.webm"
+transition_path = "res://video-commands/resources/fade_black.tres"
+
+[resource]
+commands = Array[VideoCommand]([SubResource("voice_down"), SubResource("to_credits")])
