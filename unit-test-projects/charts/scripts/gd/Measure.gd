@@ -5,7 +5,7 @@ extends Node
 
 const FRAMES: int = 100
 const SIZE := Vector2(600, 300)
-const LINE_MS: float = 0.2
+const LINE_MS: float = 0.25
 
 var _before := Control.new()
 var _after := Control.new()
