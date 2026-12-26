@@ -1,0 +1,14 @@
+[remap]
+
+importer="animated_sprite_frames"
+type="SpriteFrames"
+uid="uid://bp6jdfjbythmv"
+path="res://.godot/imported/enemy_walk.gif-4d3951d05c453c829e40b2394d373116.res"
+
+[deps]
+
+source_file="res://resources/enemy_walk.gif"
+dest_files=["res://.godot/imported/enemy_walk.gif-4d3951d05c453c829e40b2394d373116.res"]
+
+[params]
+

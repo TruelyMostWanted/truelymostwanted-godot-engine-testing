@@ -1,0 +1,10 @@
+[gd_resource type="ColorTokenTheme" load_steps=2 format=3]
+
+[ext_resource type="Theme" path="res://color-tokens/resources/my_theme.tres" id="1"]
+
+[resource]
+source = ExtResource("1")
+color_links = Dictionary[String, StringName]({
+"DangerButton/styles/normal:bg_color": &"problem",
+"MapLabel/colors/font_color": &"ink"
+})

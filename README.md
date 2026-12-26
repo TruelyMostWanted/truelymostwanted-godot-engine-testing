@@ -79,6 +79,8 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | Folder | Wiki guide | Engine issues (old folders `<nn>-…`) |
 |---|---|---|
 | `accessibility-settings/` | [Accessibility-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Accessibility-Settings) | #27 |
+| `action-boards/` | [Action-Boards](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Action-Boards) | #955 |
+| `animated-images/` | [Animated-Images](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Animated-Images) | #931 |
 | `audio-bus-mute-button/` | [Audio-Bus-Mute-Button](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Bus-Mute-Button) | #953 |
 | `application-parameters/` | [Application-Parameters](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Application-Parameters) | #1551 |
 | `audio-bus-settings/` | [Audio-Bus-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Bus-Settings) | #16 |
@@ -87,23 +89,36 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `audio-files/` | [Audio-Files](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Files) | #102, #103, #104, #199 |
 | `audio-mixer/` | [Audio-Mixer](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Mixer) | #74, #76 |
 | `audio-player-fades-and-playlists/` | [Audio-Player-Fades-And-Playlists](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Player-Fades-And-Playlists) | #362 |
+| `audio-speakers/` | [Audio-Speakers](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Speakers) | #926 |
+| `audio-spectrum-texture/` | [Audio-Spectrum-Texture](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Spectrum-Texture) | #928 |
 | `audio-track-information/` | [Audio-Track-Information](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Track-Information) | #363 |
 | `binary-layout-module/` | [Binary-Layout](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Binary-Layout) | #859, #860 |
+| `bit-flags/` | [Bit-Flags](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Bit-Flags) | #946 |
 | `cached-resource-paths/` | [Cached-Resource-Paths](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Cached-Resource-Paths) | #1, #37 |
 | `camera-3d-settings/` | [Camera-3D-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Camera-3D-Settings) | #28 |
+| `charts/` | [Charts](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Charts) | #937 |
 | `children-of-a-type/` | [Children-of-a-Type](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Children-of-a-Type) | #239 |
+| `city-maps/` | [City-Maps](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/City-Maps) | #936 |
+| `collision-chunks/` | [Collision-Chunks](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Collision-Chunks) | #934 |
+| `color-tokens/` | [Color-Tokens](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Color-Tokens) | #938 |
+| `collision-chunks-3d/` | [Collision-Chunks-3D](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Collision-Chunks-3D) | #961 |
 | `command-line-runs/` | [Command-Line-Runs](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Command-Line-Runs) | #950 |
 | `csv-module/` | [CSV](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/CSV) | #73, #268, #277, #279, #281, #844, #845 |
 | `data-file-inspector/` | [Data-File-Inspector](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Data-File-Inspector) | #361 |
 | `dates-and-times/` | [Dates-And-Times](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Dates-And-Times) | #920 |
+| `device-notifications/` | [Device-Notifications](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Device-Notifications) | #1115 |
 | `dialogue-graphs/` | [Dialogue-Graphs](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Dialogue-Graphs) | #259 |
+| `draw-batches/` | [Draw-Batches](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Draw-Batches) | #935 |
 | `engine-settings/` | [Engine-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Engine-Settings) | #26 |
+| `event-boards/` | [Event-Boards](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Event-Boards) | #1239 |
 | `file-manifests/` | [File-Manifests](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/File-Manifests) | #7, #8 |
 | `flow-graph-debugger/` | [Flow-Graph-Debugger](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Flow-Graph-Debugger) | #276 |
 | `flow-graph-formats/` | [Flow-Graph-Formats](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Flow-Graph-Formats) | #258 |
 | `flow-graph-playback/` | [Flow-Graph-Playback](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Flow-Graph-Playback) | #256 |
 | `flow-graphs/` | [Flow-Graphs](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Flow-Graphs) | #255 |
 | `font-files/` | [Font-Files](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Font-Files) | #96, #365 |
+| `free-paths-in-2d/` | [Free-Paths-In-2D](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Free-Paths-In-2D) | #933 |
+| `free-sprites/` | [Free-Sprites](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Free-Sprites) | #932 |
 | `graphics-presets/` | [Graphics-Presets](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Graphics-Presets) | #25 |
 | `http-requests/` | [HTTP-Requests](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/HTTP-Requests) | #100 |
 | `image-files/` | [Image-Files](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Image-Files) | #101 |
@@ -128,32 +143,39 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `performance-recorder/` | [Performance-Recorder](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Performance-Recorder) | #78, #79, #80 |
 | `process-memory/` | [Process-Memory](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Process-Memory) | #77 |
 | `range-sliders/` | [Range-Sliders](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Range-Sliders) | #1316 |
+| `record-clips/` | [Record-Clips](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Record-Clips) | #958 |
 | `recursive-directory-listing/` | [Recursive-Directory-Listing](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Recursive-Directory-Listing) | #39 |
 | `render-effect-settings/` | [Render-Effect-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Render-Effect-Settings) | #24 |
 | `render-quality-settings/` | [Render-Quality-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Render-Quality-Settings) | #21 |
 | `resource-database/` | [Resource-Database](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Resource-Database) | #9 |
 | `resource-format-limits/` | [Resource-Format-Limits](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Resource-Format-Limits) | #2 |
 | `resource-paths/` | [Resource-Paths](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Resource-Paths) | #367 |
+| `responsive-layouts/` | [Responsive-Layouts](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Responsive-Layouts) | #962 |
 | `saved-http-responses/` | [Saved-HTTP-Responses](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Saved-HTTP-Responses) | #925 |
 | `scene-formats/` | [Scene-Formats](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Scene-Formats) | #95 |
+| `screenshot-overlays/` | [Screenshot-Overlays](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Screenshot-Overlays) | #959 |
 | `screenshots/` | [Screenshots](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Screenshots) | #237 |
 | `seeds/` | [Seeds](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Seeds) | #11 |
 | `settings-servers/` | [Settings-Servers](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Settings-Servers) | #15, #189 |
 | `shadow-settings/` | [Shadow-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Shadow-Settings) | #23 |
 | `simple-resource-formats/` | [Simple-Resource-Formats](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Simple-Resource-Formats) | #35 |
+| `skill-trees-quests-and-recipes/` | [Skill-Trees-Quests-And-Recipes](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Skill-Trees-Quests-And-Recipes) | #960 |
 | `sprite-sheet/` | [Sprite-Sheet](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Sprite-Sheet) | #50, #51 |
 | `sqlite/` | [SQLite](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/SQLite) | #252 |
+| `stream-transitions/` | [Stream-Transitions](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Stream-Transitions) | #952 |
 | `streaming-assets/` | [Streaming-Assets](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Streaming-Assets) | #88, #89, #91 |
 | `subtitle-player/` | [Subtitle-Player](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Subtitle-Player) | #260, #322 |
 | `subtitles/` | [Subtitles](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Subtitles) | #227, #233 |
 | `text-insertion/` | [Text-Insertion](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Text-Insertion) | #342 |
 | `text-localization/` | [Text-Localization](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Text-Localization) | #343 |
 | `text-to-speech/` | [Text-to-Speech](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Text-to-Speech) | #12, #76 |
+| `texture-paths/` | [Texture-Paths](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Texture-Paths) | #954 |
 | `texture-settings/` | [Texture-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Texture-Settings) | #22 |
 | `texture-streaming-settings/` | [Texture-Streaming-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Texture-Streaming-Settings) | #22 |
 | `tile-map-path-graph-debug/` | [Tile-Map-Path-Graph-Debug](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Tile-Map-Path-Graph-Debug) | #283 |
 | `tile-map-pathfinding/` | [Tile-Map-Pathfinding](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Tile-Map-Pathfinding) | #282 |
 | `tileset-coordinate-axes/` | [TileSet-Coordinate-Axes](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/TileSet-Coordinate-Axes) | #228 |
+| `toasts/` | [Toasts](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Toasts) | #939 |
 | `toml/` | [TOML](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/TOML) | #36, #856, #857 |
 | `truely-version/` | Releases | #265 |
 | `tts-persona-settings/` | [TTS-Persona-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/TTS-Persona-Settings) | #29 |
@@ -161,6 +183,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `video-commands/` | [Video-Commands](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Video-Commands) | #1602 |
 | `video-files/` | [Video-Files](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Video-Files) | #105, #200 |
 | `video-on-many-surfaces/` | [Video-On-Many-Surfaces](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Video-On-Many-Surfaces) | #951, #1925, #1929 |
+| `video-transitions/` | [Video-Transitions](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Video-Transitions) | #1417 |
 | `viewport-registry/` | [Viewport-Registry](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Viewport-Registry) | #251 |
 | `webm-video/` | [WebM-Video](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/WebM-Video) | #196, #201 |
 | `window-settings/` | [Window-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Window-Settings) | #20 |

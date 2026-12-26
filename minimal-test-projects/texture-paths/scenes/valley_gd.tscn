@@ -1,0 +1,94 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://texture-paths/scripts/gd/Valley.gd" id="1"]
+
+[sub_resource type="Environment" id="sky"]
+background_mode = 1
+background_color = Color(0.6118, 0.7647, 0.8784, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 0.55
+
+[sub_resource type="PlaneMesh" id="ground"]
+size = Vector2(120, 120)
+
+[sub_resource type="StandardMaterial3D" id="grass"]
+albedo_color = Color(0.4353, 0.6039, 0.3216, 1)
+
+[sub_resource type="StandardMaterial3D" id="earth"]
+albedo_color = Color(0.5412, 0.4784, 0.3882, 1)
+
+[sub_resource type="BoxMesh" id="dam_block"]
+material = SubResource("earth")
+size = Vector3(1.6, 1, 1.6)
+
+[sub_resource type="MultiMesh" id="dam"]
+transform_format = 1
+instance_count = 27
+mesh = SubResource("dam_block")
+buffer = PackedFloat32Array(1, 0, 0, 1.14604, 0, 0.0731583, 0, 0.0265792, 0, 0, 1, 3.91051, 1, 0, 0, 2.41689, 0, 0.157379, 0, 0.0686893, 0, 0, 1, 3.24985, 1, 0, 0, 3.61288, 0, 0.247076, 0, 0.113538, 0, 0, 1, 2.42135, 1, 0, 0, 4.6515, 0, 0.33095, 0, 0.155475, 0, 0, 1, 1.47212, 1, 0, 0, 5.5625, 0, 0.40625, 0, 0.193125, 0, 0, 1, 0.359375, 1, 0, 0, 6.2935, 0, 0.46355, 0, 0.221775, 0, 0, 1, -0.888375, 1, 0, 0, 6.81, 0, 0.495212, 0, 0.237606, 0, 0, 1, -2.22918, 1, 0, 0, 7.1049, 0, 0.504714, 0, 0.242357, 0, 0, 1, -3.66865, 1, 0, 0, 7.12877, 0, 0.545582, 0, 0.262791, 0, 0, 1, -5.10278, 1, 0, 0, 6.85938, 0, 0.625, 0, 0.3025, 0, 0, 1, -6.51562, 1, 0, 0, 6.29248, 0, 0.73363, 0, 0.356815, 0, 0, 1, -7.84201, 1, 0, 0, 5.4757, 0, 0.855084, 0, 0.417542, 0, 0, 1, -8.99899, 1, 0, 0, 4.41996, 0, 0.980508, 0, 0.480254, 0, 0, 1, -9.99803, 1, 0, 0, 3.21138, 0, 1.09348, 0, 0.53674, 0, 0, 1, -10.7836, 1, 0, 0, 1.89637, 0, 1.18606, 0, 0.58303, 0, 0, 1, -11.3633, 1, 0, 0, 0.514835, 0, 1.25292, 0, 0.61646, 0, 0, 1, -11.7486, 1, 0, 0, -0.89917, 0, 1.29102, 0, 0.635508, 0, 0, 1, -11.9539, 1, 0, 0, -2.35881, 0, 1.29846, 0, 0.63923, 0, 0, 1, -12.0024, 1, 0, 0, -3.81456, 0, 1.26183, 0, 0.620913, 0, 0, 1, -12.0587, 1, 0, 0, -5.23366, 0, 1.18298, 0, 0.581492, 0, 0, 1, -12.18, 1, 0, 0, -6.66098, 0, 1.06687, 0, 0.523433, 0, 0, 1, -12.3587, 1, 0, 0, -8.09727, 0, 0.920352, 0, 0.450176, 0, 0, 1, -12.5841, 1, 0, 0, -9.50405, 0, 0.756817, 0, 0.368409, 0, 0, 1, -12.8357, 1, 0, 0, -10.8853, 0, 0.586714, 0, 0.283357, 0, 0, 1, -13.0974, 1, 0, 0, -12.3223, 0, 0.411328, 0, 0.195664, 0, 0, 1, -13.3672, 1, 0, 0, -13.7019, 0, 0.25659, 0, 0.118295, 0, 0, 1, -13.6052, 1, 0, 0, -15.1431, 0, 0.122957, 0, 0.0514783, 0, 0, 1, -13.8108)
+
+[sub_resource type="Curve3D" id="track"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -16, 0, 6, -5, 0, 0, 5, 0, 0, -4, 0, 5, -1, 0, 5, 1, 0, -5, 7, 0.6, -3, 6, 0, 0, -6, 0, 0, -2, 1.4, -12, 5, 0, 0, 0, 0, 0, -18, 0.1, -14),
+"tilts": PackedFloat32Array(0, 0, -0.279253, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="BoxMesh" id="body"]
+size = Vector3(1.3, 1, 2.1)
+
+[sub_resource type="StandardMaterial3D" id="blue"]
+albedo_color = Color(0.1843, 0.3647, 0.5412, 1)
+
+[sub_resource type="StandardMaterial3D" id="red"]
+albedo_color = Color(0.6314, 0.2353, 0.1961, 1)
+
+[node name="Valley" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Sky" type="WorldEnvironment" parent="."]
+environment = SubResource("sky")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.819152, -0.439385, 0.368688, 0, 0.642788, 0.766044, -0.573576, -0.627507, 0.526541, 0, 20, 0)
+shadow_enabled = true
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(0.996347, 0.0335372, -0.0785405, -0, 0.919666, 0.392702, 0.0854011, -0.391268, 0.916306, -3, 7.5, 15)
+current = true
+fov = 50.0
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+material_override = SubResource("grass")
+mesh = SubResource("ground")
+
+[node name="Dam" type="MultiMeshInstance3D" parent="."]
+multimesh = SubResource("dam")
+
+[node name="Track" type="Path3D" parent="."]
+curve = SubResource("track")
+
+[node name="Engine" type="PathFollow3D" parent="Track"]
+progress = 10.5
+
+[node name="Body" type="MeshInstance3D" parent="Track/Engine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+material_override = SubResource("blue")
+mesh = SubResource("body")
+
+[node name="Wagon" type="PathFollow3D" parent="Track"]
+progress = 13.1
+
+[node name="Body" type="MeshInstance3D" parent="Track/Wagon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+material_override = SubResource("red")
+mesh = SubResource("body")
+
+[node name="Wagon2" type="PathFollow3D" parent="Track"]
+progress = 15.7
+
+[node name="Body" type="MeshInstance3D" parent="Track/Wagon2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+material_override = SubResource("red")
+mesh = SubResource("body")

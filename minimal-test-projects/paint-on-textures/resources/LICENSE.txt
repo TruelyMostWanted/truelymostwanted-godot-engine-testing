@@ -1,0 +1,2 @@
+dragon.png and grass.png were drawn for this example, nothing in them comes from another source.
+They have the license of this repository: MIT, see the file LICENSE in its main folder.

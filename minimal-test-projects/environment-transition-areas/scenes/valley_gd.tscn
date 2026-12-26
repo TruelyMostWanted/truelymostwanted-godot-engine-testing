@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://environment-transition-areas/packed-scenes/valley.tscn" id="1"]
+[ext_resource type="Script" path="res://environment-transition-areas/scripts/manual/Game.gd" id="2"]
+[ext_resource type="Script" path="res://environment-transition-areas/scripts/manual/Walker.gd" id="3"]
+[ext_resource type="Script" path="res://environment-transition-areas/scripts/manual/Hud.gd" id="4"]
+
+[node name="Valley" instance=ExtResource("1")]
+script = ExtResource("2")
+
+[node name="Walker" parent="." index="5"]
+script = ExtResource("3")
+
+[node name="Hud" parent="." index="6"]
+script = ExtResource("4")

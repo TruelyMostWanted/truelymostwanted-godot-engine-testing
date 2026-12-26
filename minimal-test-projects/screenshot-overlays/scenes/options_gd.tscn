@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://screenshot-overlays/scripts/gd/options.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="form"]
+content_margin_left = 20.0
+content_margin_top = 16.0
+content_margin_right = 20.0
+content_margin_bottom = 16.0
+bg_color = Color(0.302, 0.302, 0.302, 1)
+
+[node name="Options" type="PanelContainer"]
+custom_minimum_size = Vector2(556, 102)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -278.0
+offset_top = -51.0
+offset_right = 278.0
+offset_bottom = 51.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("form")
+
+[node name="Rows" type="VBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Options"
+
+[node name="InfoInScreenshots" type="CheckBox" parent="Rows"]
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Info in screenshots"
+script = ExtResource("1")

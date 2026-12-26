@@ -1,0 +1,6 @@
+[gd_resource type="AudioStreamTransitions" format=3]
+
+[ext_resource type="AudioStreamTransition" path="res://stream-transitions/resources/to_calm.tres" id="1"]
+
+[resource]
+default_transition = ExtResource("1")
