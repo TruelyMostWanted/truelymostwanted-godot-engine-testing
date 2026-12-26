@@ -1,0 +1,4 @@
+command_name,channel,command,stream_path,volume_db,fade_time
+quiet_steps,Steps,Set Volume,,-18.0,0.5
+radio_off,/root/Level/House/Radio,Fade Out,,0.0,1.5
+boss_music,Music,Cross Fade,res://controlling-all-audio-players/resources/music.wav,0.0,3.0
