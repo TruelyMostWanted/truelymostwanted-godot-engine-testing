@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[sub_resource type="StyleBoxFlat" id="box"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0, 0, 0, 0.75)
+
+[node name="Overlay" type="MarginContainer"]
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="Box" type="PanelContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 8
+theme_override_styles/panel = SubResource("box")
+
+[node name="Lines" type="Label" parent="Box"]
+layout_mode = 2
+theme_override_constants/line_spacing = 0
+text = "{project} {version}
+{engine}
+{cpu}
+{gpu}
+{ram}
+{year}-{month}-{day} {hour}:{minute}:{second}
+{lines}"
