@@ -1,0 +1,5 @@
+[
+	{ "id": "find_sword", "title": "Find the royal sword", "needs": [] },
+	{ "id": "win_tournament", "title": "Win the tournament", "needs": [] },
+	{ "id": "coronation", "title": "Attend the coronation", "needs": ["find_sword", "win_tournament"] }
+]

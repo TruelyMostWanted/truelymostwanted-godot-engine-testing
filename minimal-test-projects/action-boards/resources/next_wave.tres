@@ -1,0 +1,11 @@
+[gd_resource type="NamedCalls" format=3]
+
+[sub_resource type="NamedCall" id="1_heal"]
+call_name = &"arena/heal_all"
+
+[sub_resource type="NamedCall" id="2_wave"]
+call_name = &"arena/start_wave"
+arguments = [2]
+
+[resource]
+calls = Array[NamedCall]([SubResource("1_heal"), SubResource("2_wave")])

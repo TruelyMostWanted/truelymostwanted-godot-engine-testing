@@ -1,0 +1,31 @@
+[gd_resource type="TileSet" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://resources/ground_tiles.png" id="1_tiles"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ground"]
+texture = ExtResource("1_tiles")
+0:0/0 = 0
+0:0/0/terrain_set = 0
+0:0/0/terrain = 0
+1:0/0 = 0
+1:0/0/terrain_set = 0
+1:0/0/terrain = 2
+1:0/0/custom_data_0 = true
+2:0/0 = 0
+2:0/0/terrain_set = 0
+2:0/0/terrain = 1
+2:0/0/custom_data_1 = 20.0
+
+[resource]
+terrain_set_0/mode = 2
+terrain_set_0/terrain_0/name = "Floor"
+terrain_set_0/terrain_0/color = Color(0.43, 0.67, 0.35, 1)
+terrain_set_0/terrain_1/name = "Shallow Water"
+terrain_set_0/terrain_1/color = Color(0.43, 0.67, 0.86, 1)
+terrain_set_0/terrain_2/name = "Deep Water"
+terrain_set_0/terrain_2/color = Color(0.12, 0.24, 0.59, 1)
+custom_data_layer_0/name = "blocked"
+custom_data_layer_0/type = 1
+custom_data_layer_1/name = "cost"
+custom_data_layer_1/type = 3
+sources/0 = SubResource("TileSetAtlasSource_ground")
