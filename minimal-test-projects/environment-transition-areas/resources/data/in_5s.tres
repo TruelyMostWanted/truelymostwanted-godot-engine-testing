@@ -1,0 +1,5 @@
+[gd_resource type="EnvironmentTransition" format=3]
+
+[resource]
+duration = 5.0
+curve = 1
