@@ -24,7 +24,7 @@ func show_look(title: String) -> void:
 	_looks.text = title
 	_time.text = ""
 	_bar.value = 0.0
-	_cause.text = "Space starts the next change, the forest at the end of the road starts one too"
+	_cause.text = "Space or the forest starts the next change"
 
 
 func show_change(from: String, to: String, cause: String) -> void:

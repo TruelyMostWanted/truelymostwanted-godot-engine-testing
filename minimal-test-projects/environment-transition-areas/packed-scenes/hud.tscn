@@ -36,6 +36,9 @@ corner_radius_top_right = 5
 corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
 
+[sub_resource type="StyleBoxFlat" id="strip"]
+bg_color = Color(0.04, 0.05, 0.07, 0.72)
+
 [node name="Hud" type="CanvasLayer"]
 
 [node name="Fade" type="ColorRect" parent="."]
@@ -91,16 +94,13 @@ text = "Tour: press any key to take over"
 theme_override_font_sizes/font_size = 18
 
 [node name="Change" type="PanelContainer" parent="."]
-anchors_preset = 7
-anchor_left = 0.5
+anchors_preset = 2
 anchor_top = 1.0
-anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -310.0
+offset_left = 24.0
 offset_top = -150.0
-offset_right = 310.0
-offset_bottom = -46.0
-grow_horizontal = 2
+offset_right = 494.0
+offset_bottom = -50.0
 grow_vertical = 0
 theme_override_styles/panel = SubResource("panel")
 mouse_filter = 2
@@ -114,12 +114,12 @@ mouse_filter = 2
 
 [node name="Looks" type="Label" parent="Change/Lines/Top"]
 text = "Clear day"
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 24
 size_flags_horizontal = 3
 
 [node name="Time" type="Label" parent="Change/Lines/Top"]
 text = ""
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 24
 horizontal_alignment = 2
 
 [node name="Bar" type="ProgressBar" parent="Change/Lines"]
@@ -133,18 +133,19 @@ mouse_filter = 2
 
 [node name="Cause" type="Label" parent="Change/Lines"]
 text = ""
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.82, 0.86, 0.92, 1)
 
 [node name="Keys" type="Label" parent="."]
 text = "1 2 3 seconds   |   Space next change   |   WASD walk, Shift run, click and mouse to look   |   T tour"
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 17
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_top = -34.0
-offset_bottom = -12.0
+vertical_alignment = 1
+theme_override_styles/normal = SubResource("strip")
 horizontal_alignment = 1
 theme_override_constants/outline_size = 5
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.6)

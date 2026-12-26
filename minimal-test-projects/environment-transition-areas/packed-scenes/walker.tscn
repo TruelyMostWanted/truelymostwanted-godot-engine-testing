@@ -93,6 +93,9 @@ transparency = 1
 shading_mode = 0
 albedo_color = Color(0.62, 0.72, 0.88, 0.28)
 disable_receive_shadows = true
+distance_fade_mode = 1
+distance_fade_min_distance = 2.5
+distance_fade_max_distance = 6.0
 
 [sub_resource type="QuadMesh" id="drop_mesh"]
 material = SubResource("drop_material")

@@ -13,7 +13,7 @@ const LAMP_COLOR := Color(1.0, 0.62, 0.3)
 const FOREST := Rect2(-31.0, -46.0, 92.0, 46.0)
 ## x, z, turn in degrees, width, depth, wall height, color of the walls, color of the roof.
 const HOUSES: Array[Array] = [
-	[-10.5, 41.0, 86.0, 7.5, 6.0, 3.0, Color(0.55, 0.47, 0.34), Color(0.30, 0.10, 0.06)],
+	[-18.5, 45.0, 84.0, 7.5, 6.0, 3.0, Color(0.55, 0.47, 0.34), Color(0.30, 0.10, 0.06)],
 	[10.5, 38.0, -94.0, 8.0, 6.5, 3.2, Color(0.60, 0.56, 0.47), Color(0.16, 0.11, 0.08)],
 	[-12.5, 25.0, 97.0, 8.5, 6.5, 4.6, Color(0.50, 0.33, 0.22), Color(0.12, 0.13, 0.16)],
 	[11.0, 23.0, -83.0, 7.0, 6.0, 3.0, Color(0.57, 0.50, 0.36), Color(0.32, 0.12, 0.06)],
@@ -363,7 +363,7 @@ func _add_trees() -> void:
 		if height > 0.3 and _road_distance(place.x, place.y) > 7.0 and _wide.get_noise_2d(place.x * 1.5, place.y * 1.5) > -0.12:
 			(fir_a if i % 2 == 0 else fir_b).append(_plant(place, height, _dice.randf_range(0.8, 1.6)))
 	for place: Vector2 in [Vector2(-7, 52), Vector2(10, 49), Vector2(-20, 33), Vector2(-19, 15), Vector2(20, 31), Vector2(21, 16),
-			Vector2(-17, 46), Vector2(8, 15.5), Vector2(-9, -53), Vector2(17, -58), Vector2(-14, -66), Vector2(25, -70)]:
+			Vector2(-26, 53), Vector2(8, 15.5), Vector2(-9, -53), Vector2(17, -58), Vector2(-14, -66), Vector2(25, -70)]:
 		leaf_trees.append(_plant(place, get_height(place.x, place.y), _dice.randf_range(0.85, 1.25)))
 	_add_many("FirsA", _fir_mesh(4, 1.0), fir_a, 0.22)
 	_add_many("FirsB", _fir_mesh(5, 0.8), fir_b, 0.22)

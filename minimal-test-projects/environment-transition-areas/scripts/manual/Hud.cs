@@ -38,7 +38,7 @@ public partial class Hud : CanvasLayer
         _looks.Text = title;
         _time.Text = "";
         _bar.Value = 0.0;
-        _cause.Text = "Space starts the next change, the forest at the end of the road starts one too";
+        _cause.Text = "Space or the forest starts the next change";
     }
 
     public void ShowChange(string from, string to, string cause)

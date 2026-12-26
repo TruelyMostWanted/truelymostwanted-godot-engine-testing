@@ -29,6 +29,7 @@ visible = false
 rotation_degrees = Vector3(-32, 165, 0)
 light_color = Color(0.58, 0.7, 1, 1)
 light_energy = 0.0
+light_specular = 0.2
 shadow_enabled = true
 directional_shadow_max_distance = 80.0
 sky_mode = 1

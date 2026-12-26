@@ -27,6 +27,6 @@ void fragment() {
 
 	ALBEDO = color * mix(0.75 + tiny * 0.5, 0.55 + tiny * 0.3, wet);
 	float puddle = wet * road * smoothstep(0.5, 0.62, fine);
-	ROUGHNESS = mix(0.95, mix(0.6, 0.08, puddle), wet);
-	SPECULAR = 0.3 + puddle * 0.3;
+	ROUGHNESS = mix(0.95, mix(0.7, 0.32, puddle), wet);
+	SPECULAR = 0.3 + puddle * 0.15;
 }
