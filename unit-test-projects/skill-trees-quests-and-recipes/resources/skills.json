@@ -1,0 +1,6 @@
+[
+	{ "id": "strike", "title": "Strike", "needs": [] },
+	{ "id": "block", "title": "Block", "needs": [] },
+	{ "id": "charge", "title": "Charge", "needs": ["strike"] },
+	{ "id": "fortress", "title": "Fortress", "needs": ["charge", "block"] }
+]
