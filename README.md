@@ -85,6 +85,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `application-parameters/` | [Application-Parameters](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Application-Parameters) | #1551 |
 | `audio-bus-settings/` | [Audio-Bus-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Bus-Settings) | #16 |
 | `audio-commands/` | [Audio-Commands](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Commands) | #75 |
+| `audio-commands-on-players/` | [Audio-Commands-On-Players](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Commands-On-Players) | #1589 |
 | `audio-device-settings/` | [Audio-Device-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Device-Settings) | #16 |
 | `audio-files/` | [Audio-Files](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Files) | #102, #103, #104, #199 |
 | `audio-mixer/` | [Audio-Mixer](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Mixer) | #74, #76 |

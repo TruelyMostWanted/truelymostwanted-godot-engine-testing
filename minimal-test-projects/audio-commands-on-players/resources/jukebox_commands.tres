@@ -1,0 +1,36 @@
+[gd_resource type="AudioCommands" format=3]
+
+[sub_resource type="AudioCommand" id="AudioCommand_n"]
+command_name = &"next"
+command = 9
+
+[sub_resource type="AudioCommand" id="AudioCommand_r"]
+command_name = &"restart"
+command = 20
+
+[sub_resource type="AudioCommand" id="AudioCommand_l"]
+command_name = &"loud"
+command = 14
+volume_db = 0.0
+fade_time = 0.5
+
+[sub_resource type="AudioCommand" id="AudioCommand_d"]
+command_name = &"speaker_down"
+command = 14
+volume_db = -80.0
+fade_time = 0.5
+
+[sub_resource type="AudioCommand" id="AudioCommand_u"]
+command_name = &"speaker_up"
+command = 14
+volume_db = 0.0
+fade_time = 0.5
+
+[sub_resource type="AudioCommand" id="AudioCommand_s"]
+command_name = &"station_rock"
+command = 22
+stream_path = "res://audio-commands-on-players/resources/station_rock.tres"
+transition_path = "res://audio-commands-on-players/resources/station_change.tres"
+
+[resource]
+commands = Array[AudioCommand]([SubResource("AudioCommand_n"), SubResource("AudioCommand_r"), SubResource("AudioCommand_l"), SubResource("AudioCommand_d"), SubResource("AudioCommand_u"), SubResource("AudioCommand_s")])
