@@ -1,0 +1,4 @@
+[gd_resource type="Cutscene" format=3]
+
+[resource]
+video_path = "res://resources/intro.tres"

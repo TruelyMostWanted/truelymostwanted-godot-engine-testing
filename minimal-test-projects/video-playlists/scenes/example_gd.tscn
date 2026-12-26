@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://video-playlists/scripts/gd/Example.gd" id="script"]
+[ext_resource type="VideoStream" path="res://video-playlists/resources/intro.tres" id="intro"]
+
+[sub_resource type="VideoStreamTransition" id="crossfade"]
+duration = 0.5
+
+[sub_resource type="VideoStreamTransitions" id="transitions"]
+default_transition = SubResource("crossfade")
+
+[node name="Example" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("script")
+
+[node name="Player" type="VideoStreamPlayer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stream = ExtResource("intro")
+autoplay = true
+expand = true
+transitions = SubResource("transitions")
+
+[node name="SkipHint" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -200.0
+offset_top = -48.0
+offset_right = -24.0
+offset_bottom = -16.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "Any key: next film"
+horizontal_alignment = 2
