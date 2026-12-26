@@ -23,6 +23,10 @@ buses/default_bus_layout="res://audio-bus-settings/resources/bus_layout.tres"
 
 project/assembly_name="GuidesProject"
 
+[gui]
+
+colors/tokens="res://color-tokens/resources/color_tokens.tres"
+
 [input]
 
 jump={
