@@ -115,6 +115,17 @@ func _read_dock_label(dock: Node, end: String) -> String:
 	return ""
 
 
+## Ctrl+S, as a person saves: EditorInterface.save_all_scenes() writes no data file while no scene is open.
+func _press_save() -> void:
+	for is_pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_S
+		event.physical_keycode = KEY_S
+		event.ctrl_pressed = true
+		event.pressed = is_pressed
+		EditorInterface.get_base_control().get_tree().root.push_input(event)
+
+
 ## Changes one cell of a file above 4 MiB in the Tables dock and saves it: every other row keeps its text.
 func _test_large_table_save(format: String) -> void:
 	var is_json := format == "json"
@@ -146,13 +157,14 @@ func _test_large_table_save(format: String) -> void:
 		await _wait_until(func() -> bool: return grid.editable)
 		grid.cell_edited.emit(5, 1, "Changed, here")
 		_expect(FileAccess.get_file_as_string(path) == "\n".join(lines) + "\n", "REQ-6: %s, nothing is written before the save" % format)
-		EditorInterface.save_all_scenes()
+		grid.grab_focus()
+		_press_save()
 		var changed := lines.duplicate()
 		changed[6] = changed[6].replace("\"Item 5\"", "\"Changed, here\"")
 		var expected := "\n".join(changed) + "\n"
 		var is_saved := await _wait_until(func() -> bool: return FileAccess.get_file_as_string(path) == expected)
 		_expect(is_saved, "REQ-6: %s, the edit is saved, every other row is as before" % format)
-		await _wait_until(func() -> bool: return _read_dock_label(dock, " rows") == "100,000 rows")
+		await _wait_until(func() -> bool: return _read_dock_label(dock, "not saved").is_empty() and _read_dock_label(dock, " rows") == "100,000 rows")
 		_expect(str(grid.table.get_cell(5, 1)) == "Changed, here", "REQ-6: %s, the dock shows the saved row" % format)
 		_expect(not FileAccess.file_exists(path + ".tmp"), "REQ-6: %s, no .tmp file is left" % format)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
