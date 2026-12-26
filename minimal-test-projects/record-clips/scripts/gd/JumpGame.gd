@@ -1,6 +1,7 @@
 extends Node2D
 ## The jump game of the guide Record clips, drawn as in the mockup and shared by both examples.
 ## The player jumps over the gap by itself, so every clip moves and has sound. The action jump jumps at once.
+## The sound is a soft tone at each jump, or the song that the environment variable CLIP_TEST_SONG names (an MP3 file).
 
 const SIZE := Vector2(344, 194)
 const LEFT := 100.0
@@ -11,6 +12,8 @@ const JUMP_SECONDS := 1.2
 const REST_SECONDS := 1.0
 const MIX_RATE := 22050
 const BEEP_SAMPLES := 3675
+## Where the song starts, in seconds: past a quiet intro.
+const SONG_FROM := 30.0
 
 var _from := LEFT
 var _to := RIGHT
@@ -25,6 +28,8 @@ func _ready() -> void:
 	_body.bg_color = Color("478cbf")
 	_body.set_corner_radius_all(6)
 	$Jump.stream = _make_beep()
+	if $Jump.stream is AudioStreamMP3:
+		$Jump.play(SONG_FROM)
 
 
 func _process(delta: float) -> void:
@@ -86,18 +91,26 @@ func _draw_player() -> void:
 func _jump() -> void:
 	_jumping = true
 	_time = 0.0
-	$Jump.play()
+	if $Jump.stream is AudioStreamWAV:
+		$Jump.play()
 
 
-## A short rising tone, made here so that the example needs no sound file.
-func _make_beep() -> AudioStreamWAV:
+## The song of CLIP_TEST_SONG, else a short rising tone, made here so that the example needs no sound file.
+## The player Jump makes both quiet (-24 dB).
+func _make_beep() -> AudioStream:
+	var path: String = OS.get_environment("CLIP_TEST_SONG")
+	if FileAccess.file_exists(path):
+		var song: AudioStreamMP3 = AudioStreamMP3.load_from_file(path)
+		song.loop = true
+		song.loop_offset = SONG_FROM
+		return song
 	var data := PackedByteArray()
 	data.resize(BEEP_SAMPLES * 2)
 	var phase := 0.0
 	for i: int in BEEP_SAMPLES:
 		var part := float(i) / BEEP_SAMPLES
-		phase += TAU * lerpf(330.0, 660.0, part) / MIX_RATE
-		data.encode_s16(i * 2, int(sin(phase) * 8000.0 * (1.0 - part)))
+		phase += TAU * lerpf(220.0, 440.0, part) / MIX_RATE
+		data.encode_s16(i * 2, int(sin(phase) * 32000.0 * (1.0 - part)))
 	var beep := AudioStreamWAV.new()
 	beep.format = AudioStreamWAV.FORMAT_16_BITS
 	beep.mix_rate = MIX_RATE

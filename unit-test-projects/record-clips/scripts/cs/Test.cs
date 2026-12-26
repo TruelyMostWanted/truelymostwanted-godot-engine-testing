@@ -10,11 +10,14 @@ namespace TruelyInteractive.RecordClips;
 
 /// <summary>Full API test of Record Clips (ClipRecorderServer, ClipRecordingOptions): one check per requirement. Same tests as scripts/gd/Test.gd.
 /// Headless there is no picture: the recording checks are skipped. Run them with a window, once per renderer:
-/// godot --path unit-test-projects/record-clips --rendering-method forward_plus|mobile|gl_compatibility res://scenes/test_cs.tscn</summary>
+/// godot --path unit-test-projects/record-clips --audio-driver Dummy --rendering-method forward_plus|mobile|gl_compatibility res://scenes/test_cs.tscn
+/// The clips record a soft tone, or the song that the environment variable CLIP_TEST_SONG names (an MP3 file of your own).</summary>
 public partial class Test : FeatureTest
 {
     private const string Folder = "user://record-clips-test";
     private const int MixRate = 22050;
+    // Where the song starts, in seconds: past a quiet intro.
+    private const float SongFrom = 30.0f;
 
     private readonly List<ClipRecorderServer.State> _states = [];
     private readonly List<string> _savedPaths = [];
@@ -73,9 +76,11 @@ public partial class Test : FeatureTest
         AudioServer.SetBusName(bus, "ClipCheck");
         _capture = new AudioEffectCapture();
         AudioServer.AddBusEffect(bus, _capture);
+        // The sound of a played clip is only measured, not heard: the capture sits before the mute.
+        AudioServer.SetBusMute(bus, true);
         _player.Bus = "ClipCheck";
         _tone.Stream = MakeTone();
-        _tone.Play();
+        _tone.Play(_tone.Stream is AudioStreamMP3 ? SongFrom : 0.0f);
         await TestWindowClip();
         await TestViewClip();
         await TestLastPictures();
@@ -585,12 +590,21 @@ public partial class Test : FeatureTest
         return bytes.Length > 6 && Encoding.ASCII.GetString(bytes, 0, 6) == "GIF89a";
     }
 
-    private static AudioStreamWav MakeTone()
+    // The song of CLIP_TEST_SONG, read from its file, else a soft low tone. The player Tone makes both quiet (-20 dB).
+    private static AudioStream MakeTone()
     {
+        string path = OS.GetEnvironment("CLIP_TEST_SONG");
+        if (FileAccess.FileExists(path))
+        {
+            var song = AudioStreamMP3.LoadFromFile(path);
+            song.Loop = true;
+            song.LoopOffset = SongFrom;
+            return song;
+        }
         byte[] data = new byte[MixRate * 2];
         for (int i = 0; i < MixRate; i++)
         {
-            short sample = (short)(Math.Sin(Math.Tau * 440.0 * i / MixRate) * 16000.0);
+            short sample = (short)(Math.Sin(Math.Tau * 220.0 * i / MixRate) * 32000.0);
             data[i * 2] = (byte)sample;
             data[i * 2 + 1] = (byte)(sample >> 8);
         }

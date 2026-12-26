@@ -1,10 +1,13 @@
 extends FeatureTest
 ## Full API test of Record Clips (ClipRecorderServer, ClipRecordingOptions): one check per requirement. Same tests as scripts/cs/Test.cs.
 ## Headless there is no picture: the recording checks are skipped. Run them with a window, once per renderer:
-## godot --path unit-test-projects/record-clips --rendering-method forward_plus|mobile|gl_compatibility res://scenes/test_gd.tscn
+## godot --path unit-test-projects/record-clips --audio-driver Dummy --rendering-method forward_plus|mobile|gl_compatibility res://scenes/test_gd.tscn
+## The clips record a soft tone, or the song that the environment variable CLIP_TEST_SONG names (an MP3 file of your own).
 
 const FOLDER := "user://record-clips-test"
 const MIX_RATE := 22050
+## Where the song starts, in seconds: past a quiet intro.
+const SONG_FROM := 30.0
 
 var _states: Array = []
 var _saved_paths: Array[String] = []
@@ -52,9 +55,11 @@ func _test_clips() -> void:
 	AudioServer.set_bus_name(bus, "ClipCheck")
 	_capture = AudioEffectCapture.new()
 	AudioServer.add_bus_effect(bus, _capture)
+	# The sound of a played clip is only measured, not heard: the capture sits before the mute.
+	AudioServer.set_bus_mute(bus, true)
 	_player.bus = "ClipCheck"
 	_tone.stream = _make_tone()
-	_tone.play()
+	_tone.play(SONG_FROM if _tone.stream is AudioStreamMP3 else 0.0)
 	await _test_window_clip()
 	await _test_view_clip()
 	await _test_last_pictures()
@@ -489,11 +494,18 @@ func _is_blue(picture: Image) -> bool:
 	return color.b > 0.6 and color.r < 0.4
 
 
-func _make_tone() -> AudioStreamWAV:
+## The song of CLIP_TEST_SONG, read from its file, else a soft low tone. The player Tone makes both quiet (-20 dB).
+func _make_tone() -> AudioStream:
+	var path: String = OS.get_environment("CLIP_TEST_SONG")
+	if FileAccess.file_exists(path):
+		var song: AudioStreamMP3 = AudioStreamMP3.load_from_file(path)
+		song.loop = true
+		song.loop_offset = SONG_FROM
+		return song
 	var data := PackedByteArray()
 	data.resize(MIX_RATE * 2)
 	for i in MIX_RATE:
-		data.encode_s16(i * 2, int(sin(TAU * 440.0 * i / MIX_RATE) * 16000.0))
+		data.encode_s16(i * 2, int(sin(TAU * 220.0 * i / MIX_RATE) * 32000.0))
 	var tone := AudioStreamWAV.new()
 	tone.format = AudioStreamWAV.FORMAT_16_BITS
 	tone.mix_rate = MIX_RATE
