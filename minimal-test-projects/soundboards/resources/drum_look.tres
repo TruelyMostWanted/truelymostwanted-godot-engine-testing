@@ -1,0 +1,5 @@
+[gd_resource type="PadConfig" format=3]
+
+[resource]
+color = Color(1, 0.39, 0.28, 1)
+midi_channel = 9
