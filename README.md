@@ -141,6 +141,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `performance-recorder/` | [Performance-Recorder](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Performance-Recorder) | #78, #79, #80 |
 | `process-memory/` | [Process-Memory](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Process-Memory) | #77 |
 | `range-sliders/` | [Range-Sliders](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Range-Sliders) | #1316 |
+| `record-clips/` | [Record-Clips](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Record-Clips) | #958 |
 | `recursive-directory-listing/` | [Recursive-Directory-Listing](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Recursive-Directory-Listing) | #39 |
 | `render-effect-settings/` | [Render-Effect-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Render-Effect-Settings) | #24 |
 | `render-quality-settings/` | [Render-Quality-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Render-Quality-Settings) | #21 |
