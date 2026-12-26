@@ -68,7 +68,7 @@ public partial class Example : Node
             Description = "Harvest 100 plants",
             Icon = GD.Load<Texture2D>(path: "res://toasts/ui/trophy.svg"),
         };
-        var achievements = new Achievements { Id = "farm", Entries = new Godot.Collections.Array<Achievement> { greenThumb } };
+        var achievements = new Godot.Achievements { Id = "farm", Entries = new Godot.Collections.Array<Achievement> { greenThumb } };
         AchievementsServer.AddAchievements(achievements: achievements);
         if (DisplayServer.GetName() == "headless")
         {

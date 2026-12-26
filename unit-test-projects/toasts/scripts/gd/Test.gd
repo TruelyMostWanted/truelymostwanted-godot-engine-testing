@@ -39,6 +39,7 @@ class OwnView extends ToastView:
 
 
 func _run_tests() -> void:
+	get_window().size = Vector2i(1152, 648) # Headless it has 64 x 64 pixels, room for one toast only (REQ-16).
 	OS.add_logger(_log)
 	ToastServer.toast_shown.connect(_on_toast_shown)
 	ToastServer.toast_repeated.connect(_on_toast_repeated)

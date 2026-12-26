@@ -52,6 +52,7 @@ public partial class Test : FeatureTest
 
     protected override async Task RunTests()
     {
+        GetWindow().Size = new Vector2I(1152, 648); // Headless it has 64 x 64 pixels, room for one toast only (REQ-16).
         OS.AddLogger(_log);
         ToastServer.ToastShown += OnToastShown;
         ToastServer.ToastRepeated += OnToastRepeated;
