@@ -1,0 +1,110 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://responsive-layouts/scripts/cs/Example.cs" id="1"]
+[ext_resource type="ResponsiveRule" path="res://responsive-layouts/resources/wide.tres" id="2"]
+
+[sub_resource type="Gradient" id="landscape"]
+offsets = PackedFloat32Array(0, 0.58, 0.584, 1)
+colors = PackedColorArray(0.204, 0.314, 0.420, 1, 0.431, 0.557, 0.525, 1, 0.310, 0.439, 0.259, 1, 0.239, 0.353, 0.208, 1)
+
+[sub_resource type="GradientTexture2D" id="background"]
+gradient = SubResource("landscape")
+width = 8
+height = 512
+fill_to = Vector2(0, 1)
+
+[sub_resource type="DPITexture" id="logo"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 48 48'><path fill='none' stroke='#578a45' stroke-width='4' stroke-linecap='round' d='M24 14c0-4 1-7 4-9'/><ellipse cx='24' cy='29' rx='20' ry='15' fill='#e0843a'/><ellipse cx='24' cy='29' rx='9' ry='15' fill='#e49555'/></svg>"
+
+[node name="TitleScreenCs" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("background")
+expand_mode = 1
+
+[node name="Safe" type="SafeAreaContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Column" type="VBoxContainer" parent="Safe"]
+layout_mode = 2
+
+[node name="Logo" type="TextureRect" parent="Safe/Column"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+texture = SubResource("logo")
+
+[node name="Title" type="Label" parent="Safe/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.5)
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 44
+text = "Harvest Valley"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Menu" type="ResponsiveContainer" parent="Safe/Column"]
+layout_mode = 2
+rules = Array[ResponsiveRule]([ExtResource("2")])
+direction = 2
+gap = 8
+
+[node name="NewGame" type="Button" parent="Safe/Column/Menu"]
+custom_minimum_size = Vector2(100, 44)
+layout_mode = 2
+text = "New game"
+
+[node name="Continue" type="Button" parent="Safe/Column/Menu"]
+custom_minimum_size = Vector2(100, 44)
+layout_mode = 2
+text = "Continue"
+
+[node name="Settings" type="Button" parent="Safe/Column/Menu"]
+custom_minimum_size = Vector2(100, 44)
+layout_mode = 2
+text = "Settings"
+
+[node name="Quit" type="Button" parent="Safe/Column/Menu"]
+custom_minimum_size = Vector2(100, 44)
+layout_mode = 2
+text = "Quit"
+
+[node name="Shapes" type="HBoxContainer" parent="."]
+layout_mode = 1
+offset_left = 16.0
+offset_top = 16.0
+
+[node name="Desktop" type="Button" parent="Shapes"]
+layout_mode = 2
+text = "Desktop"
+
+[node name="Tablet" type="Button" parent="Shapes"]
+layout_mode = 2
+text = "Tablet"
+
+[node name="Phone" type="Button" parent="Shapes"]
+layout_mode = 2
+text = "Phone"

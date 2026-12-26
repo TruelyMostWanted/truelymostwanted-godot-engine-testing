@@ -1,0 +1,18 @@
+[remap]
+
+importer="open_street_map"
+type="OpenStreetMap"
+uid="uid://cm1i5wmashrro"
+path="res://.godot/imported/town.osm.pbf-589067d51dada2d45c6df1b11c71a854.res"
+
+[deps]
+
+source_file="res://city-maps/maps/town.osm.pbf"
+dest_files=["res://.godot/imported/town.osm.pbf-589067d51dada2d45c6df1b11c71a854.res"]
+
+[params]
+
+center_latitude=47.0
+center_longitude=9.0
+size=Vector2(2000, 2000)
+max_points=2000000

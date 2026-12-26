@@ -1,0 +1,7 @@
+[gd_resource type="ToastMessage" format=3]
+
+[resource]
+title = "Storage almost full"
+text = "Only 8 of 100 places are free."
+kind = 2
+duration = TimeSpan(0, 0, 0, 6, 0)

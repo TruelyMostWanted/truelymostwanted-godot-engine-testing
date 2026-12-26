@@ -1,0 +1,123 @@
+[gd_scene load_steps=21 format=3]
+
+[ext_resource type="Script" path="res://event-boards/scripts/gd/Example.gd" id="1"]
+[ext_resource type="NamedEvents" path="res://event-boards/resources/dragon.tres" id="2"]
+
+[sub_resource type="StyleBoxEmpty" id="panel"]
+content_margin_left = 24.0
+content_margin_top = 24.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+
+[sub_resource type="NamedEvent" id="event_storm_on"]
+event_name = &"storm/started"
+
+[sub_resource type="NamedEvents" id="events_storm_on"]
+events = Array[NamedEvent]([SubResource("event_storm_on")])
+
+[sub_resource type="NamedEvent" id="event_storm_off"]
+event_name = &"storm/ended"
+
+[sub_resource type="NamedEvents" id="events_storm_off"]
+events = Array[NamedEvent]([SubResource("event_storm_off")])
+
+[sub_resource type="NamedEvent" id="event_calm"]
+event_name = &"music/changed"
+payload = "calm"
+
+[sub_resource type="NamedEvents" id="events_calm"]
+events = Array[NamedEvent]([SubResource("event_calm")])
+
+[sub_resource type="NamedEvent" id="event_battle"]
+event_name = &"music/changed"
+payload = "battle"
+
+[sub_resource type="NamedEvents" id="events_battle"]
+events = Array[NamedEvent]([SubResource("event_battle")])
+
+[sub_resource type="ButtonGroup" id="music"]
+
+[sub_resource type="InputEventKey" id="key_f1"]
+keycode = 4194332
+
+[sub_resource type="Shortcut" id="shortcut_f1"]
+events = [SubResource("key_f1")]
+
+[sub_resource type="InputEventKey" id="key_f2"]
+keycode = 4194333
+
+[sub_resource type="Shortcut" id="shortcut_f2"]
+events = [SubResource("key_f2")]
+
+[sub_resource type="InputEventKey" id="key_f3"]
+keycode = 4194334
+
+[sub_resource type="Shortcut" id="shortcut_f3"]
+events = [SubResource("key_f3")]
+
+[sub_resource type="InputEventKey" id="key_f4"]
+keycode = 4194335
+
+[sub_resource type="Shortcut" id="shortcut_f4"]
+events = [SubResource("key_f4")]
+
+[node name="EventBoard" type="PanelContainer" node_paths=PackedStringArray("dragon_pad", "storm")]
+theme_override_styles/panel = SubResource("panel")
+script = ExtResource("1")
+dragon = ExtResource("2")
+dragon_pad = NodePath("Board/Dragon")
+storm = NodePath("Board/Storm")
+
+[node name="Board" type="GridContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="Dragon" type="EventPad" parent="Board"]
+custom_minimum_size = Vector2(104, 72)
+layout_mode = 2
+shortcut = SubResource("shortcut_f1")
+text = "Dragon"
+color = Color(0.94, 0.35, 0.25, 1)
+midi_note = 36
+events = ExtResource("2")
+
+[node name="Storm" type="EventPad" parent="Board"]
+custom_minimum_size = Vector2(104, 72)
+layout_mode = 2
+toggle_mode = true
+shortcut = SubResource("shortcut_f2")
+text = "Storm"
+color = Color(1, 1, 1, 1)
+midi_note = 37
+events = SubResource("events_storm_on")
+events_when_off = SubResource("events_storm_off")
+
+[node name="Calm" type="EventPad" parent="Board"]
+custom_minimum_size = Vector2(104, 72)
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("music")
+shortcut = SubResource("shortcut_f3")
+text = "Calm"
+color = Color(0.29, 0.56, 0.89, 1)
+midi_note = 38
+events = SubResource("events_calm")
+
+[node name="Battle" type="EventPad" parent="Board"]
+custom_minimum_size = Vector2(104, 72)
+layout_mode = 2
+toggle_mode = true
+button_group = SubResource("music")
+shortcut = SubResource("shortcut_f4")
+text = "Battle"
+color = Color(0.95, 0.58, 0.22, 1)
+midi_note = 39
+events = SubResource("events_battle")
+
+[node name="Timer" type="Timer" parent="."]
+wait_time = 300.0
+one_shot = true
+autostart = true

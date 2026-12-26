@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="SpriteSet" path="res://resources/nature.tres" id="1"]
+[ext_resource type="PlacedSprites" path="res://resources/forest.tres" id="2"]
+
+[sub_resource type="PlacedSprites" id="trees"]
+sprite_data = PackedByteArray(1, 0, 3, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 72, 66, 0, 0, 112, 66, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 255, 255, 0, 0, 0, 128, 63, 1, 0, 0, 0, 0, 0, 200, 66, 0, 0, 180, 66, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 255, 255, 0, 0, 0, 128, 63, 2, 0, 0, 0, 0, 0, 22, 67, 0, 0, 240, 66, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 255, 255, 0, 0, 0, 128, 63)
+
+[node name="World" type="Node2D"]
+y_sort_enabled = true
+
+[node name="Trees" type="SpriteLayer" parent="."]
+sprite_set = ExtResource("1")
+placed_sprites = SubResource("trees")
+
+[node name="Forest" type="SpriteLayer" parent="."]
+sprite_set = ExtResource("1")
+placed_sprites = ExtResource("2")

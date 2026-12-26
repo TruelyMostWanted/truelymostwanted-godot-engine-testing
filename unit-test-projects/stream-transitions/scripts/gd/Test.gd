@@ -78,6 +78,8 @@ func _run_tests() -> void:
 	_test_closest_rule()
 	_test_edit_list()
 	_test_songs_by_path()
+	_test_whole_api()
+	await _test_one_line()
 	await _test_cut()
 	await _test_crossfade()
 	await _test_without_a_transition()
@@ -156,6 +158,48 @@ func _test_edit_list() -> void:
 	expect_equal(list.rules.size(), 2, "rules is a copy")
 	list.remove_rule(0)
 	expect_equal(list.rules, [second], "remove_rule removes one rule")
+
+
+# REQ-21
+func _test_whole_api() -> void:
+	var transition := AudioStreamTransition.new()
+	transition.mode = AudioStreamTransition.MODE_CUT
+	transition.curve = AudioMixerServer.FADE_CURVE_LINEAR
+	transition.fade_out_duration = 0.25
+	transition.fade_in_duration = 0.5
+	expect_equal([transition.mode, transition.curve, transition.fade_out_duration, transition.fade_in_duration], [AudioStreamTransition.MODE_CUT, AudioMixerServer.FADE_CURVE_LINEAR, 0.25, 0.5], "REQ-21: every property of AudioStreamTransition")
+	var rule := AudioStreamTransitionRule.new()
+	rule.from_path = _song_path("calm")
+	rule.to_path = _song_path("fight")
+	rule.transition = transition
+	expect_equal([rule.from_path, rule.to_path, rule.transition], [_song_path("calm"), _song_path("fight"), transition], "REQ-21: every property of AudioStreamTransitionRule")
+	var list := AudioStreamTransitions.new()
+	list.default_transition = transition
+	list.rules = [rule]
+	list.add_rule(_rule("fight", "calm", 1.0))
+	list.remove_rule(1)
+	expect_equal([list.default_transition, list.rules, list.find_rule(_song("calm"), _song("fight"))], [transition, [rule], rule], "REQ-21: every property and method of AudioStreamTransitions")
+	var fight: AudioStreamWAV = _song("fight")
+	var players: Array = [AudioStreamPlayer.new(), AudioStreamPlayer2D.new(), AudioStreamPlayer3D.new()]
+	for player: Variant in players:
+		add_child(player)
+		player.transitions = list
+		player.transition_to(fight, transition)
+		expect(player.transitions == list and player.stream == fight, "REQ-21: transitions and transition_to() of %s" % player.get_class())
+		player.queue_free()
+
+
+# REQ-6
+func _test_one_line() -> void:
+	var fight: AudioStreamWAV = _song("fight")
+	var player: AudioStreamPlayer = _add_player(_song("calm"))
+	var watch := Watch.new(player)
+	var frame: int = Engine.get_process_frames()
+	player.transition_to(fight, _transition(AudioStreamTransition.MODE_CROSSFADE, 0.3, 0.3))
+	expect(player.is_fading() and Engine.get_process_frames() == frame, "REQ-6: one line starts the change, the script goes on in the same frame")
+	await _wait_until(func() -> bool: return watch.faded > 0)
+	expect(player.stream == fight and player.get_fade_gain() == 1.0, "REQ-6: the change ends without another line")
+	player.queue_free()
 
 
 # REQ-31

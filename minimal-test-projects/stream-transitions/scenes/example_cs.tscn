@@ -1,0 +1,40 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://stream-transitions/scripts/cs/Example.cs" id="1"]
+[ext_resource type="AudioStream" path="res://stream-transitions/resources/calm.ogg" id="2"]
+[ext_resource type="AudioStream" path="res://stream-transitions/resources/fight.ogg" id="3"]
+[ext_resource type="AudioStream" path="res://stream-transitions/resources/forest.ogg" id="4"]
+[ext_resource type="AudioStream" path="res://stream-transitions/resources/river.ogg" id="5"]
+[ext_resource type="AudioStreamTransition" path="res://stream-transitions/resources/to_fight.tres" id="6"]
+[ext_resource type="AudioStreamTransition" path="res://stream-transitions/resources/to_calm.tres" id="7"]
+
+[sub_resource type="CircleShape2D" id="shape"]
+
+[node name="ExampleCs" type="Node2D" node_paths=PackedStringArray("Music")]
+script = ExtResource("1")
+Music = NodePath("Music")
+Calm = ExtResource("2")
+Fight = ExtResource("3")
+Victory = ExtResource("4")
+News = ExtResource("5")
+ToFight = ExtResource("6")
+ToCalm = ExtResource("7")
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+
+[node name="Arena" type="Area2D" parent="."]
+position = Vector2(400, 0)
+
+[node name="Shape" type="CollisionShape2D" parent="Arena"]
+shape = SubResource("shape")
+
+[node name="Player" type="CharacterBody2D" parent="."]
+
+[node name="Shape" type="CollisionShape2D" parent="Player"]
+shape = SubResource("shape")
+
+[node name="Radio" type="AudioStreamPlayer2D" parent="."]
+
+[node name="NowPlaying" type="Label" parent="."]
+
+[node name="Gate" type="ColorRect" parent="."]

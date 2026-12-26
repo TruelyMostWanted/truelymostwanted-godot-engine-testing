@@ -1,0 +1,54 @@
+[gd_resource type="Environment" format=3]
+
+[ext_resource type="Shader" path="res://environment-transition-areas/resources/assets/valley_sky.gdshader" id="1"]
+
+[sub_resource type="ShaderMaterial" id="material"]
+shader = ExtResource("1")
+shader_parameter/top_color = Color(0.13, 0.33, 0.74, 1)
+shader_parameter/horizon_color = Color(0.6, 0.76, 0.92, 1)
+shader_parameter/ground_color = Color(0.34, 0.38, 0.34, 1)
+shader_parameter/cloud_light = Color(1, 1, 1, 1)
+shader_parameter/cloud_dark = Color(0.62, 0.7, 0.8, 1)
+shader_parameter/sun_color = Color(1, 0.95, 0.84, 1)
+shader_parameter/cloud_energy = 1.6
+shader_parameter/cloud_cover = 0.47
+shader_parameter/cloud_softness = 0.22
+shader_parameter/cloud_speed = 0.012
+shader_parameter/sun_glow = 0.9
+shader_parameter/sun_disc = 16.0
+shader_parameter/moon = 0.0
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("material")
+process_mode = 2
+
+[resource]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+tonemap_mode = 4
+ssao_enabled = true
+glow_enabled = true
+fog_enabled = true
+adjustment_enabled = true
+ambient_light_energy = 1.0
+tonemap_exposure = 1.1
+glow_intensity = 0.35
+glow_bloom = 0.02
+fog_light_color = Color(0.62, 0.76, 0.92, 1)
+fog_light_energy = 0.9
+fog_sun_scatter = 0.05
+fog_density = 0.0011
+fog_aerial_perspective = 0.4
+fog_sky_affect = 0.05
+adjustment_brightness = 1.0
+adjustment_contrast = 1.06
+adjustment_saturation = 1.18
+metadata/title = "Clear day"
+metadata/sun_degrees = Vector2(50, 100)
+metadata/sun_color = Color(1, 0.95, 0.86, 1)
+metadata/sun_energy = 1.7
+metadata/moon_energy = 0.0
+metadata/lamps = 0.0
+metadata/rain = 0.0
+metadata/wind = 0.15

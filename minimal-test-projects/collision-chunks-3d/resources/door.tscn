@@ -1,0 +1,20 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Material" path="res://collision-chunks-3d/resources/door.tres" id="1"]
+[ext_resource type="Script" path="res://collision-chunks-3d/resources/door.gd" id="2"]
+
+[sub_resource type="BoxShape3D" id="1"]
+size = Vector3(1, 1.6, 0.2)
+
+[sub_resource type="BoxMesh" id="2"]
+material = ExtResource("1")
+size = Vector3(1, 1.6, 0.2)
+
+[node name="Door" type="StaticBody3D" groups=["doors"]]
+script = ExtResource("2")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("1")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("2")

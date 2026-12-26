@@ -1,0 +1,299 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://toasts/scripts/gd/Example.gd" id="1"]
+[ext_resource type="Script" path="res://toasts/scripts/gd/farm.gd" id="2"]
+[ext_resource type="Script" path="res://toasts/scripts/gd/farm_toasts.gd" id="3"]
+[ext_resource type="Texture2D" path="res://toasts/ui/friend.svg" id="4"]
+
+[sub_resource type="StyleBoxFlat" id="block"]
+content_margin_left = 15.0
+content_margin_top = 10.0
+content_margin_right = 15.0
+content_margin_bottom = 10.0
+bg_color = Color(0.18, 0.21, 0.155, 1)
+
+[sub_resource type="AudioStreamWAV" id="beep"]
+data = PackedByteArray(0, 23, 45, 63, 77, 86, 90, 87, 78, 65, 47, 26, 3, 236, 214, 196, 181, 171, 167, 169, 177, 190, 207, 228, 250, 17, 39, 58, 73, 83, 87, 86, 79, 67, 50, 30, 8, 242, 220, 201, 186, 175, 170, 170, 176, 188, 204, 224, 245, 11, 33, 52, 68, 79, 85, 85, 80, 69, 54, 35, 13, 247, 226, 206, 190, 179, 172, 171, 176, 186, 201, 219, 240, 6, 27, 47, 63, 75, 82, 84, 80, 71, 56, 39, 18, 253, 231, 212, 195, 183, 175, 173, 176, 185, 198, 216, 235, 1, 22, 41, 58, 71, 79, 82, 80, 72, 59, 42, 23, 2, 237, 217, 200, 187, 178, 175, 177, 184, 196, 212, 231, 252, 16, 36, 53, 67, 76, 80, 79, 72, 61, 46, 27, 7, 242, 223, 205, 191, 181, 177, 177, 183, 194, 209, 227, 247, 11, 31, 48, 63, 73, 78, 78, 73, 63, 49, 31, 12, 247, 228, 210, 196, 185, 179, 179, 183, 193, 206, 223, 242, 6, 26, 43, 58, 69, 75, 77, 73, 64, 51, 35, 16, 252, 233, 215, 200, 189, 182, 180, 183, 191, 204, 220, 238, 1, 20, 38, 54, 65, 73, 75, 72, 65, 53, 38, 20, 1, 238, 220, 205, 193, 185, 182, 184, 191, 202, 216, 234, 253, 15, 33, 49, 61, 70, 73, 72, 66, 55, 41, 24, 6, 243, 225, 209, 197, 188, 184, 185, 190, 200, 214, 230, 248, 11, 28, 44, 57, 66, 71, 71, 66, 57, 44, 28, 10, 248, 230, 214, 201, 191, 186, 186, 190, 199, 211, 227, 244, 6, 24, 40, 53, 63, 68, 69, 66, 58, 46, 31, 14, 252, 235, 219, 205, 195, 189, 187, 190, 198, 209, 224, 240, 2, 19, 35, 49, 59, 66, 68, 65, 58, 48, 34, 18, 1, 239, 223, 209, 199, 192, 189, 191, 197, 207, 221, 236, 253, 14, 31, 45, 56, 63, 66, 64, 59, 49, 36, 21, 5, 244, 228, 214, 202, 195, 191, 192, 197, 206, 218, 233, 249, 10, 26, 40, 52, 60, 64, 63, 59, 50, 39, 24, 8, 248, 232, 218, 206, 198, 193, 193, 197, 205, 216, 230, 246, 6, 22, 36, 48, 56, 61, 62, 59, 51, 41, 27, 12, 252, 236, 222, 210, 201, 196, 195, 198, 204, 215, 227, 242, 2, 17, 32, 44, 53, 59, 60, 58, 52, 42, 30, 15, 0, 241, 226, 214, 205, 199, 196, 198, 204, 213, 225, 239, 254, 13, 28, 40, 50, 56, 59, 57, 52, 44, 32, 18, 4, 245, 230, 218, 208, 201, 198, 199, 204, 212, 223, 236, 251, 9, 24, 36, 46, 53, 57, 56, 52, 44, 34, 21, 7, 249, 234, 222, 212, 204, 201, 201, 204, 211, 221, 234, 247, 6, 20, 32, 43, 50, 54, 55, 52, 45, 36, 24, 10, 252, 238, 226, 215, 207, 203, 202, 205, 211, 220, 231, 244, 2, 16, 28, 39, 47, 52, 53, 51, 45, 37, 26, 13, 0, 242, 230, 219, 211, 206, 204, 205, 211, 219, 229, 242, 255, 12, 25, 35, 44, 49, 51, 50, 45, 38, 28, 16, 3, 246, 233, 222, 214, 208, 206, 206, 211, 218, 227, 239, 252, 9, 21, 32, 40, 46, 49, 49, 45, 39, 29, 18, 6, 249, 237, 226, 217, 211, 208, 208, 211, 217, 226, 237, 249, 5, 17, 28, 37, 44, 47, 47, 45, 39, 31, 20, 9, 252, 240, 230, 220, 214, 210, 209, 212, 217, 225, 235, 246, 2, 14, 25, 34, 41, 45, 46, 44, 39, 32, 22, 11, 255, 244, 233, 224, 217, 212, 211, 213, 217, 224, 233, 244, 255, 11, 21, 31, 38, 42, 44, 43, 39, 32, 23, 13, 2, 247, 236, 227, 220, 215, 213, 214, 217, 224, 232, 242, 253, 8, 18, 27, 35, 40, 42, 42, 38, 33, 25, 15, 5, 250, 239, 230, 223, 218, 215, 215, 218, 223, 231, 240, 250, 5, 15, 24, 32, 37, 40, 40, 38, 33, 26, 17, 7, 253, 242, 233, 226, 220, 217, 217, 219, 223, 230, 238, 248, 2, 12, 21, 29, 34, 38, 39, 37, 33, 26, 18, 9, 255, 245, 236, 229, 223, 219, 218, 220, 224, 229, 237, 246, 0, 9, 18, 26, 32, 35, 37, 36, 32, 27, 19, 11, 1, 248, 239, 232, 226, 222, 220, 221, 224, 229, 236, 244, 253, 7, 15, 23, 29, 33, 35, 34, 32, 27, 20, 12, 4, 251, 242, 235, 228, 224, 222, 222, 225, 229, 235, 243, 252, 4, 13, 20, 26, 31, 33, 33, 31, 27, 21, 14, 5, 253, 245, 237, 231, 227, 224, 224, 226, 229, 235, 242, 250, 2, 10, 17, 24, 28, 31, 31, 30, 26, 21, 15, 7, 255, 247, 240, 234, 229, 226, 226, 227, 230, 235, 241, 248, 0, 8, 15, 21, 26, 29, 30, 29, 26, 21, 15, 8, 1, 249, 242, 236, 232, 229, 227, 228, 231, 235, 240, 247, 254, 5, 12, 18, 23, 26, 28, 27, 25, 21, 16, 9, 3, 252, 245, 239, 234, 231, 229, 230, 231, 235, 240, 246, 253, 4, 10, 16, 21, 24, 26, 26, 24, 21, 16, 10, 4, 253, 247, 241, 237, 233, 231, 231, 233, 236, 240, 245, 251, 2, 8, 14, 18, 22, 24, 24, 23, 20, 16, 11, 5, 255, 249, 244, 239, 235, 233, 233, 234, 236, 240, 245, 250, 0, 6, 11, 16, 19, 22, 22, 22, 19, 16, 11, 6, 1, 251, 246, 241, 238, 235, 235, 235, 237, 240, 245, 250, 255, 4, 9, 14, 17, 19, 20, 20, 18, 15, 11, 7, 2, 253, 248, 243, 240, 238, 237, 237, 238, 241, 245, 249, 254, 3, 7, 12, 15, 17, 19, 18, 17, 15, 11, 7, 3, 254, 249, 245, 242, 240, 238, 238, 239, 242, 245, 249, 253, 1, 6, 10, 13, 15, 17, 17, 16, 14, 11, 7, 3, 255, 251, 247, 244, 242, 240, 240, 241, 243, 245, 248, 252, 0, 4, 8, 11, 13, 15, 15, 14, 13, 11, 7, 4, 0, 253, 249, 246, 244, 242, 242, 242, 244, 246, 249, 252, 255, 3, 6, 9, 11, 13, 13, 13, 12, 10, 7, 4, 1, 254, 251, 248, 246, 244, 244, 244, 245, 247, 249, 252, 255, 2, 5, 7, 9, 11, 11, 11, 10, 9, 7, 4, 2, 255, 252, 250, 248, 246, 246, 246, 246, 248, 249, 252, 254, 1, 3, 6, 7, 9, 9, 10, 9, 8, 6, 4, 2, 0, 253, 251, 249, 248, 248, 247, 248, 249, 250, 252, 254, 0, 2, 4, 6, 7, 8, 8, 7, 7, 5, 4, 2, 0, 254, 253, 251, 250, 249, 249, 249, 250, 251, 253, 254, 0, 1, 3, 4, 5, 6, 6, 6, 5, 4, 3, 2, 0, 255, 254, 253, 252, 251, 251, 251, 252, 252, 253, 254, 0, 1, 2, 3, 3, 4, 4, 4, 4, 3, 2, 1, 0, 0, 255, 254, 253, 253, 253, 253, 253, 254, 254, 255, 0, 0, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0)
+mix_rate = 8000
+
+[sub_resource type="Animation" id="reset"]
+resource_name = "RESET"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("HUD/Curtain:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 0)]
+}
+
+[sub_resource type="Animation" id="intro"]
+resource_name = "intro"
+length = 3.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("HUD/Curtain:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.5, 2.5, 3),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="library"]
+_data = {
+&"RESET": SubResource("reset"),
+&"intro": SubResource("intro")
+}
+
+[node name="ExampleGd" type="Node"]
+script = ExtResource("1")
+
+[node name="Farm" type="Node2D" parent="."]
+script = ExtResource("2")
+friend_icon = ExtResource("4")
+
+[node name="Ground" type="CanvasLayer" parent="Farm"]
+layer = -1
+
+[node name="Grass" type="ColorRect" parent="Farm/Ground"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.365, 0.5, 0.275, 1)
+
+[node name="Field" type="GridContainer" parent="Farm/Ground"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -285.0
+offset_top = 237.0
+offset_right = 285.0
+offset_bottom = 483.0
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 9
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Farm"]
+libraries/ = SubResource("library")
+
+[node name="ErrorSound" type="AudioStreamPlayer" parent="Farm"]
+stream = SubResource("beep")
+
+[node name="HUD" type="CanvasLayer" parent="Farm"]
+
+[node name="SpeakToasts" type="CheckButton" parent="Farm/HUD"]
+offset_left = 20.0
+offset_top = 340.0
+offset_right = 250.0
+offset_bottom = 371.0
+text = "11 Read messages aloud"
+
+[node name="SlowToasts" type="CheckButton" parent="Farm/HUD"]
+offset_left = 20.0
+offset_top = 375.0
+offset_right = 250.0
+offset_bottom = 406.0
+text = "11 Show them longer"
+
+[node name="Curtain" type="ColorRect" parent="Farm/HUD"]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 0.75)
+
+[node name="Coins" type="PanelContainer" parent="Farm/HUD"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 208.0
+offset_bottom = 95.0
+theme_override_styles/panel = SubResource("block")
+
+[node name="Text" type="Label" parent="Farm/HUD/Coins"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.875, 0.875, 0.875, 1)
+text = "Coins 340
+Storage 92 / 100"
+
+[node name="Storage" type="PanelContainer" parent="Farm/HUD"]
+visible = false
+offset_left = 228.0
+offset_top = 20.0
+offset_right = 390.0
+offset_bottom = 67.0
+theme_override_styles/panel = SubResource("block")
+
+[node name="Text" type="Label" parent="Farm/HUD/Storage"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.875, 0.875, 0.875, 1)
+text = "92 / 100"
+
+[node name="Map" type="PanelContainer" parent="Farm/HUD"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -183.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = 157.0
+theme_override_styles/panel = SubResource("block")
+
+[node name="Text" type="Label" parent="Farm/HUD/Map"]
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_colors/font_color = Color(0.55, 0.58, 0.52, 1)
+text = "Map"
+
+[node name="Subtitles" type="PanelContainer" parent="Farm/HUD"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -250.0
+offset_top = -67.0
+offset_right = 250.0
+offset_bottom = -20.0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("block")
+
+[node name="Text" type="Label" parent="Farm/HUD/Subtitles"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.875, 0.875, 0.875, 1)
+text = "Mia: Do you have seeds for me?"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Left" type="VBoxContainer" parent="Farm/HUD"]
+offset_left = 20.0
+offset_top = 115.0
+offset_right = 250.0
+offset_bottom = 325.0
+
+[node name="Save" type="Button" parent="Farm/HUD/Left"]
+layout_mode = 2
+text = "2 Save"
+
+[node name="Harvest" type="Button" parent="Farm/HUD/Left"]
+layout_mode = 2
+text = "2 Harvest"
+
+[node name="Greet" type="Button" parent="Farm/HUD/Left"]
+layout_mode = 2
+text = "3 Mia comes online"
+
+[node name="Storage" type="Button" parent="Farm/HUD/Left"]
+layout_mode = 2
+text = "3 Storage almost full"
+
+[node name="Lost" type="Button" parent="Farm/HUD/Left"]
+layout_mode = 2
+text = "4 Connection lost"
+
+[node name="Back" type="Button" parent="Farm/HUD/Left"]
+layout_mode = 2
+text = "4 Connection back"
+
+[node name="Right" type="VBoxContainer" parent="Farm/HUD"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -250.0
+offset_top = 177.0
+offset_right = -20.0
+offset_bottom = 422.0
+
+[node name="Download" type="Button" parent="Farm/HUD/Right"]
+layout_mode = 2
+text = "5 Download the map"
+
+[node name="Cutscene" type="Button" parent="Farm/HUD/Right"]
+layout_mode = 2
+text = "6 Cutscene"
+
+[node name="Closable" type="CheckButton" parent="Farm/HUD/Right"]
+layout_mode = 2
+button_pressed = true
+text = "7 A click closes"
+
+[node name="OldMessages" type="Button" parent="Farm/HUD/Right"]
+layout_mode = 2
+text = "8 Old messages"
+
+[node name="Achievement" type="Button" parent="Farm/HUD/Right"]
+layout_mode = 2
+text = "9 Achievement"
+
+[node name="OwnLook" type="CheckButton" parent="Farm/HUD/Right"]
+layout_mode = 2
+text = "10 Own look"
+
+[node name="Level" type="Button" parent="Farm/HUD/Right"]
+layout_mode = 2
+text = "12 Load in a thread"
+
+[node name="Steps" type="Button" parent="Farm/HUD"]
+visible = false
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -90.0
+offset_top = -143.0
+offset_right = -10.0
+offset_bottom = -112.0
+toggle_mode = true
+text = "Steps"
+
+[node name="Toasts" type="ToastView" parent="Farm/HUD"]
+anchors_preset = 10
+anchor_right = 1.0
+anchor_bottom = 0.0
+offset_left = 228.0
+offset_top = 20.0
+offset_right = -203.0
+offset_bottom = 218.0
+horizontal_alignment = 1
+
+[node name="FarmToasts" type="ToastView" parent="Farm/HUD"]
+visible = false
+anchors_preset = 10
+anchor_right = 1.0
+anchor_bottom = 0.0
+offset_left = 228.0
+offset_top = 20.0
+offset_right = -203.0
+offset_bottom = 218.0
+script = ExtResource("3")
+horizontal_alignment = 1
+
+[node name="AchievementPopup" type="AchievementPopup" parent="Farm/HUD"]
+show_as_toast = true
+
+[connection signal="pressed" from="Farm/HUD/Left/Save" to="Farm" method="save"]
+[connection signal="pressed" from="Farm/HUD/Left/Harvest" to="Farm" method="harvest"]
+[connection signal="pressed" from="Farm/HUD/Left/Greet" to="Farm" method="greet" binds= ["Mia"]]
+[connection signal="pressed" from="Farm/HUD/Left/Storage" to="Farm" method="warn_storage"]
+[connection signal="pressed" from="Farm/HUD/Left/Lost" to="Farm" method="_on_connection_lost"]
+[connection signal="pressed" from="Farm/HUD/Left/Back" to="Farm" method="_on_connection_back"]
+[connection signal="pressed" from="Farm/HUD/Right/Download" to="." method="_on_download_pressed"]
+[connection signal="pressed" from="Farm/HUD/Right/Cutscene" to="Farm" method="play_cutscene"]
+[connection signal="toggled" from="Farm/HUD/Right/Closable" to="Farm/HUD/Toasts" method="set_closable"]
+[connection signal="toggled" from="Farm/HUD/Right/Closable" to="Farm/HUD/FarmToasts" method="set_closable"]
+[connection signal="pressed" from="Farm/HUD/Right/OldMessages" to="." method="_on_old_messages_pressed"]
+[connection signal="pressed" from="Farm/HUD/Right/Achievement" to="Farm/HUD/AchievementPopup" method="show_achievement" binds= [&"farm/green_thumb"]]
+[connection signal="toggled" from="Farm/HUD/Right/OwnLook" to="Farm/HUD/FarmToasts" method="set_visible"]
+[connection signal="pressed" from="Farm/HUD/Right/Level" to="." method="_on_level_pressed"]
+[connection signal="toggled" from="Farm/HUD/Steps" to="." method="_update_layout" unbinds=1]

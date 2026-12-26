@@ -1,0 +1,182 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://video-transitions/scripts/gd/Example.gd" id="script"]
+[ext_resource type="VideoStream" path="res://video-transitions/resources/story.ogv" id="story"]
+[ext_resource type="VideoStream" path="res://video-transitions/resources/sport.webm" id="sport"]
+[ext_resource type="VideoStream" path="res://video-transitions/resources/news.webm" id="news"]
+
+[sub_resource type="DrawableTexture2D" id="screen"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.4157, 0.3725, 0.3451, 1)
+
+[sub_resource type="StandardMaterial3D" id="tv"]
+shading_mode = 0
+albedo_texture = SubResource("screen")
+
+[sub_resource type="StandardMaterial3D" id="floor"]
+shading_mode = 0
+albedo_color = Color(0.2392, 0.2039, 0.1843, 1)
+
+[sub_resource type="Shader" id="box_shader"]
+code = "shader_type spatial;
+render_mode unshaded;
+
+uniform vec4 color : source_color;
+uniform vec2 size;
+uniform float radius;
+uniform float shadow;
+
+void fragment() {
+	// the quad is larger than the box by the shadow on each side
+	vec2 p = (UV - 0.5) * (size + 2.0 * shadow);
+	float d = length(max(abs(p) - size * 0.5 + radius, 0.0)) - radius;
+	float below = length(max(abs(p - vec2(0.0, shadow * 0.4)) - size * 0.5 + radius, 0.0)) - radius;
+	float inside = 1.0 - smoothstep(-max(fwidth(d), 0.001), 0.0, d);
+	float dim = shadow > 0.0 ? 0.4 * (1.0 - smoothstep(0.0, shadow, below)) : 0.0;
+	ALPHA = max(inside, dim);
+	ALBEDO = color.rgb * inside / max(ALPHA, 0.001);
+}
+"
+
+[sub_resource type="QuadMesh" id="mesh_Floor"]
+size = Vector2(30, 2.2587)
+
+[sub_resource type="ShaderMaterial" id="material_Stand1"]
+shader = SubResource("box_shader")
+shader_parameter/color = Color(0.2941, 0.2157, 0.1686, 1)
+shader_parameter/size = Vector2(3.2213, 0.832)
+shader_parameter/radius = 0.06
+shader_parameter/shadow = 0
+
+[sub_resource type="QuadMesh" id="mesh_Stand1"]
+size = Vector2(3.2213, 0.832)
+
+[sub_resource type="ShaderMaterial" id="material_Stand2"]
+shader = SubResource("box_shader")
+shader_parameter/color = Color(0.2941, 0.2157, 0.1686, 1)
+shader_parameter/size = Vector2(2.3253, 1.2587)
+shader_parameter/radius = 0.06
+shader_parameter/shadow = 0
+
+[sub_resource type="QuadMesh" id="mesh_Stand2"]
+size = Vector2(2.3253, 1.2587)
+
+[sub_resource type="ShaderMaterial" id="material_Frame1"]
+shader = SubResource("box_shader")
+shader_parameter/color = Color(0.0824, 0.0902, 0.1059, 1)
+shader_parameter/size = Vector2(5.0133, 2.9227)
+shader_parameter/radius = 0.085
+shader_parameter/shadow = 0.16
+
+[sub_resource type="QuadMesh" id="mesh_Frame1"]
+size = Vector2(5.3333, 3.2427)
+
+[sub_resource type="ShaderMaterial" id="material_Frame2"]
+shader = SubResource("box_shader")
+shader_parameter/color = Color(0.0824, 0.0902, 0.1059, 1)
+shader_parameter/size = Vector2(3.648, 2.1547)
+shader_parameter/radius = 0.085
+shader_parameter/shadow = 0.16
+
+[sub_resource type="QuadMesh" id="mesh_Frame2"]
+size = Vector2(3.968, 2.4747)
+
+[sub_resource type="QuadMesh" id="mesh_TV1"]
+size = Vector2(4.7573, 2.6667)
+
+[sub_resource type="QuadMesh" id="mesh_TV2"]
+size = Vector2(3.392, 1.8987)
+
+[sub_resource type="InputEventKey" id="key_e"]
+keycode = 69
+
+[sub_resource type="Shortcut" id="shortcut"]
+events = [SubResource("key_e")]
+
+[sub_resource type="StyleBoxFlat" id="hint"]
+bg_color = Color(0.1412, 0.1294, 0.1255, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="FontVariation" id="bold"]
+variation_embolden = 0.8
+
+[node name="ExampleGd" type="Node3D" node_paths=PackedStringArray("player")]
+script = ExtResource("script")
+player = NodePath("Player")
+channels = Array[VideoStream]([ExtResource("story"), ExtResource("sport"), ExtResource("news")])
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10)
+projection = 1
+size = 6.48
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.1107, -0.02)
+mesh = SubResource("mesh_Floor")
+material_override = SubResource("floor")
+
+[node name="Stand1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.1013, -1.504, -0.01)
+mesh = SubResource("mesh_Stand1")
+material_override = SubResource("material_Stand1")
+
+[node name="Stand2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.976, -1.2907, -0.01)
+mesh = SubResource("mesh_Stand2")
+material_override = SubResource("material_Stand2")
+
+[node name="Frame1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9733, 0.7787, -0.01)
+mesh = SubResource("mesh_Frame1")
+material_override = SubResource("material_Frame1")
+
+[node name="Frame2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.104, 0.8213, -0.01)
+mesh = SubResource("mesh_Frame2")
+material_override = SubResource("material_Frame2")
+
+[node name="TV1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9733, 0.7787, 0)
+mesh = SubResource("mesh_TV1")
+material_override = SubResource("tv")
+
+[node name="TV2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.104, 0.8213, 0)
+mesh = SubResource("mesh_TV2")
+material_override = SubResource("tv")
+
+[node name="ChannelName" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9733, -0.83, 0)
+pixel_size = 0.01
+font_size = 22
+
+[node name="Player" type="VideoStreamPlayer" parent="."]
+stream = ExtResource("story")
+autoplay = true
+loop = true
+target_texture = SubResource("screen")
+
+[node name="Hint" type="Button" parent="."]
+offset_left = 26
+offset_top = 527
+offset_right = 294
+offset_bottom = 606
+focus_mode = 0
+theme_override_fonts/font = SubResource("bold")
+theme_override_font_sizes/font_size = 29
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_styles/normal = SubResource("hint")
+theme_override_styles/hover = SubResource("hint")
+theme_override_styles/pressed = SubResource("hint")
+shortcut = SubResource("shortcut")
+text = "E: next channel"
+
+[connection signal="pressed" from="Hint" to="." method="next_channel"]

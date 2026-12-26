@@ -1,9 +1,24 @@
 extends FeatureTest
 ## Cases O6 and P4 of the SQLite Database dock (#878): the database file on disk against what SQLiteDatabase reports.
+## REQ-7 and REQ-9 of the Create Table window (#1627): the table made from a class.
 ## The dock is editor UI and not tested here. Same tests as scripts/cs/Test.cs.
 
 const PATH := "user://sqlite_database_dock_checks.db"
 const CREATE_SQL := "CREATE TABLE items (id INTEGER NOT NULL, kind TEXT NOT NULL DEFAULT 'sword', weight REAL DEFAULT 1.5, data BLOB, PRIMARY KEY (kind, id))"
+
+
+
+class BaseItem extends Resource:
+	@export var id: int
+	@export var name: String
+
+
+class Sword extends BaseItem:
+	enum Kind { BLADE, AXE }
+	@export var shop_id: int
+	@export var kind: Kind
+	@export var sharp: bool
+	@export var pos: Vector2
 
 
 func _run_tests() -> void:
@@ -12,6 +27,8 @@ func _run_tests() -> void:
 	_remove()
 	_test_create_insert_retype_read()
 	_remove()
+	_test_own_properties()
+	_test_save_into_class_table()
 
 
 func _remove() -> void:
@@ -87,3 +104,55 @@ func _test_create_insert_retype_read() -> void:
 	expect_equal(reader.get_table_names(), PackedStringArray(["items"]), "P4: only the rebuilt table is left")
 	reader.close()
 	expect(_file_contains("staff"), "P4: the row text is in the file bytes")
+
+
+# The columns saving an empty list of swords makes: `name type`, sorted.
+func _get_sword_columns(options: SQLiteOptions) -> Array[String]:
+	var db := SQLiteDatabase.new()
+	db.open(":memory:")
+	var swords: Array[Sword] = []
+	var result := SQLiteSerializer.try_serialize_to_table(db, "swords", swords, options)
+	expect(result.is_ok(), "REQ-7: an empty list makes the table")
+	var names: Array[String] = []
+	for column: SQLiteColumn in db.get_columns("swords"):
+		names.append("%s %s" % [column.name, column.declared_type])
+	names.sort()
+	db.close()
+	return names
+
+
+# REQ-7: all properties, or only those of the chosen class.
+func _test_own_properties() -> void:
+	var options := SQLiteOptions.create_from_project_settings()
+	var own: Array[String] = ["kind TEXT enum", "pos.x REAL vector2", "pos.y REAL vector2", "sharp INTEGER bool", "shop_id INTEGER"]
+	var all: Array[String] = ["id INTEGER", "kind TEXT enum", "name TEXT", "pos.x REAL vector2", "pos.y REAL vector2", "sharp INTEGER bool", "shop_id INTEGER"]
+	expect_equal(_get_sword_columns(options), all, "REQ-7: with inherited properties")
+	var selection := PropertySelection.new()
+	selection.properties = PackedStringArray(["shop_id", "kind", "sharp", "pos"])
+	options.mapping.selection = selection
+	expect_equal(_get_sword_columns(options), own, "REQ-7: only the properties of Sword")
+
+
+# REQ-9: an object saves into the unchanged table made from its class.
+func _test_save_into_class_table() -> void:
+	var db := SQLiteDatabase.new()
+	db.open(":memory:")
+	expect_equal(db.execute("CREATE TABLE swords (shop_id INTEGER, kind TEXT enum, sharp INTEGER bool, \"pos.x\" REAL vector2, \"pos.y\" REAL vector2, id INTEGER PRIMARY KEY NOT NULL, name TEXT);"), OK, "REQ-9: create the table")
+	var sword := Sword.new()
+	sword.id = 1
+	sword.name = "Dawn"
+	sword.kind = Sword.Kind.AXE
+	sword.sharp = true
+	sword.pos = Vector2(1, 2)
+	var swords: Array[Sword] = [sword]
+	var result := SQLiteSerializer.try_serialize_to_table(db, "swords", swords)
+	expect(result.is_ok(), "REQ-9: saving gives no error")
+	expect_equal(result.get_warnings().size(), 0, "REQ-9: saving gives no warning")
+	expect_equal(db.get_column_count("swords"), 7, "REQ-9: no column is added")
+	var rows := db.query("SELECT * FROM swords;")
+	expect_equal(rows.size(), 1, "REQ-9: one row")
+	if rows.size() == 1:
+		expect_equal(rows[0]["kind"], "axe", "REQ-9: the enum is its name")
+		expect_equal(rows[0]["sharp"], 1, "REQ-9: the bool is 1")
+		expect_equal(rows[0]["pos.y"], 2.0, "REQ-9: the Vector2 is in two columns")
+	db.close()
