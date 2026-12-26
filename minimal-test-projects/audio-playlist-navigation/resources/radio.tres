@@ -1,0 +1,9 @@
+[gd_resource type="AudioStreamPlaylist" load_steps=5 format=3]
+
+[ext_resource type="AudioStream" path="res://audio-playlist-navigation/resources/forest.tres" id="1"]
+[ext_resource type="AudioStream" path="res://audio-playlist-navigation/resources/river.tres" id="2"]
+[ext_resource type="AudioStream" path="res://audio-playlist-navigation/resources/desert.tres" id="3"]
+[ext_resource type="AudioStream" path="res://audio-playlist-navigation/resources/night.tres" id="4"]
+
+[resource]
+streams = Array[AudioStream]([ExtResource("1"), ExtResource("2"), ExtResource("3"), ExtResource("4")])
