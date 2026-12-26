@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="AudioStream" path="res://stream-transitions/resources/calm.ogg" id="city"]
+
+[sub_resource type="AudioCommand" id="enqueue"]
+command = 5
+
+[sub_resource type="BoxShape3D" id="box"]
+
+[sub_resource type="ConcavePolygonShape3D" id="walls_3d"]
+data = PackedVector3Array(-2, 0, 0, 2, 0, 0, 2, 3, 0)
+
+[sub_resource type="ConcavePolygonShape2D" id="walls_2d"]
+segments = PackedVector2Array(0, 0, 200, 0, 200, 0, 200, 200)
+
+[node name="Warnings" type="Node"]
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+
+[node name="NoRows" type="AudioStreamTransitionArea3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="NoRows"]
+shape = SubResource("box")
+
+[node name="IncompleteRows" type="AudioStreamTransitionArea3D" parent="."]
+enter_change_count = 4
+exit_change_count = 2
+enter_changes/0/stream = ExtResource("city")
+enter_changes/1/player = NodePath("../Music")
+enter_changes/2/player = NodePath("../Music")
+enter_changes/2/action = 2
+enter_changes/3/player = NodePath("../Music")
+enter_changes/3/action = 2
+enter_changes/3/command = SubResource("enqueue")
+exit_changes/0/player = NodePath("../Music")
+exit_changes/0/action = 1
+exit_changes/1/player = NodePath("/root/NoSuchAutoload")
+exit_changes/1/action = 1
+
+[node name="Shape" type="CollisionShape3D" parent="IncompleteRows"]
+shape = SubResource("box")
+
+[node name="Hollow3D" type="AudioStreamTransitionArea3D" parent="."]
+enter_change_count = 1
+enter_changes/0/player = NodePath("../Music")
+enter_changes/0/stream = ExtResource("city")
+
+[node name="Walls" type="CollisionShape3D" parent="Hollow3D"]
+shape = SubResource("walls_3d")
+
+[node name="Hollow2D" type="AudioStreamTransitionArea2D" parent="."]
+enter_change_count = 1
+enter_changes/0/player = NodePath("../Music")
+enter_changes/0/stream = ExtResource("city")
+
+[node name="Walls" type="CollisionShape2D" parent="Hollow2D"]
+shape = SubResource("walls_2d")
+
+[node name="Outline" type="CollisionPolygon2D" parent="Hollow2D"]
+polygon = PackedVector2Array(0, 0, 200, 0, 200, 200)
+build_mode = 1
