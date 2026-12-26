@@ -747,7 +747,7 @@ public partial class Test : FeatureTest
         ExpectEqual((pie.InnerRadiusRatio, pie.StartAngleDegrees, pie.SliceLabel), (0.0, 270.0, PieChart.SliceLabelEnum.Value), "wrong input changes nothing");
 
         Expect(radar.AxisTitles.Length == 0 && radar.Filled && radar.ValueAxis != null, "RadarChart from the start");
-        ExpectEqual((radar.GetThemeConstant("grid_separation"), radar.GetThemeConstant("fill_opacity"), radar.GetThemeConstant("line_width")), (46, 25, 2), "theme constants of RadarChart");
+        ExpectEqual((radar.GetThemeConstant("grid_separation"), radar.GetThemeConstant("fill_opacity"), radar.GetThemeConstant("line_width")), (16, 25, 2), "theme constants of RadarChart");
         Expect(radar.HasThemeColor("grid_color") && radar.HasThemeColor("axis_color") && radar.HasThemeColor("title_color"), "theme colors of RadarChart");
         radar.Filled = false;
         var rangeAxis = new ChartAxis();

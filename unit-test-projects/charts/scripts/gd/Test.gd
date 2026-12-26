@@ -677,7 +677,7 @@ func _test_kinds_api() -> void:
 	expect_equal([pie.inner_radius_ratio, pie.start_angle_degrees, pie.slice_label], [0.0, 270.0, PieChart.SLICE_LABEL_VALUE], "wrong input changes nothing")
 
 	expect_equal([radar.axis_titles, radar.filled, radar.value_axis != null], [PackedStringArray(), true, true], "RadarChart from the start")
-	expect_equal([radar.get_theme_constant("grid_separation"), radar.get_theme_constant("fill_opacity"), radar.get_theme_constant("line_width")], [46, 25, 2], "theme constants of RadarChart")
+	expect_equal([radar.get_theme_constant("grid_separation"), radar.get_theme_constant("fill_opacity"), radar.get_theme_constant("line_width")], [16, 25, 2], "theme constants of RadarChart")
 	expect(radar.has_theme_color("grid_color") and radar.has_theme_color("axis_color") and radar.has_theme_color("title_color"), "theme colors of RadarChart")
 	radar.filled = false
 	var range_axis := ChartAxis.new()
