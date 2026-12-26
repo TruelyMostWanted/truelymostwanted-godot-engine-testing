@@ -28,8 +28,8 @@ public partial class Example : Node
         ["HUD/Subtitles"] = (new(x: 0, y: 1, z: 1, w: 1), new(x: 10, y: -57, z: -10, w: -10)),
         ["HUD/Left"] = (new(x: 0, y: 0, z: 0.5f, w: 0), new(x: 10, y: 290, z: -4, w: 496)),
         ["HUD/Right"] = (new(x: 0.5f, y: 0, z: 1, w: 0), new(x: 4, y: 290, z: -10, w: 531)),
-        ["SpeakToasts"] = (new(x: 0, y: 0, z: 0, w: 0), new(x: 10, y: 536, z: 250, w: 567)),
-        ["SlowToasts"] = (new(x: 0, y: 0, z: 0, w: 0), new(x: 10, y: 569, z: 250, w: 600)),
+        ["HUD/SpeakToasts"] = (new(x: 0, y: 0, z: 0, w: 0), new(x: 10, y: 536, z: 250, w: 567)),
+        ["HUD/SlowToasts"] = (new(x: 0, y: 0, z: 0, w: 0), new(x: 10, y: 569, z: 250, w: 600)),
     };
 
     private readonly Dictionary<string, (Vector4 Anchors, Vector4 Offsets)> _desktopPlaces = new();
@@ -103,7 +103,7 @@ public partial class Example : Node
         }
 
         bool steps = !phone || _farm.GetNode<Button>(path: "HUD/Steps").ButtonPressed;
-        foreach (string path in new[] { "HUD/Left", "HUD/Right", "SpeakToasts", "SlowToasts" })
+        foreach (string path in new[] { "HUD/Left", "HUD/Right", "HUD/SpeakToasts", "HUD/SlowToasts" })
         {
             _farm.GetNode<Control>(path: path).Visible = steps;
         }
@@ -212,7 +212,7 @@ public partial class Example : Node
         }
         _farm.GetNode<CheckButton>(path: "HUD/Right/OwnLook").ButtonPressed = true;
         _farm.GetNode<CheckButton>(path: "HUD/Right/Closable").ButtonPressed = false;
-        _farm.GetNode<CheckButton>(path: "SlowToasts").ButtonPressed = true;
+        _farm.GetNode<CheckButton>(path: "HUD/SlowToasts").ButtonPressed = true;
         GD.Print("default duration: ", ToastServer.DefaultDuration.TotalSeconds, " s");
         Press(path: "Right/Cutscene");
         GD.Print("held: ", ToastServer.Paused);

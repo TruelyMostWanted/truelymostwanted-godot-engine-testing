@@ -7,15 +7,25 @@ public partial class CarrotToast : PanelContainer
 {
     public ToastMessage Toast { get; set; }
 
+    private Callable _changed;
+
     public override void _Ready()
     {
         ToastServer.ToastRepeated += OnToastRepeated;
-        ShowCount(count: ToastServer.GetRepeatCount(toast: Toast));
+        _changed = Callable.From(OnToastChanged);
+        Toast.Connect(signal: Resource.SignalName.Changed, callable: _changed, flags: (uint)ConnectFlags.Deferred);  // A thread may change the text.
+        OnToastChanged();
     }
 
     public override void _ExitTree()
     {
         ToastServer.ToastRepeated -= OnToastRepeated;
+        Toast.Disconnect(signal: Resource.SignalName.Changed, callable: _changed);
+    }
+
+    private void OnToastChanged()
+    {
+        ShowCount(count: ToastServer.GetRepeatCount(toast: Toast));
     }
 
     private void OnToastRepeated(ToastMessage toast, long count)

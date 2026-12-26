@@ -20,8 +20,8 @@ func _ready() -> void:
 	ToastServer.toast_shown.connect(_on_toast_shown)
 	ToastServer.toast_closed.connect(_on_toast_closed)
 	# 11. Let the player decide
-	$SpeakToasts.toggled.connect(AccessibilitySettingsServer.set_speak_toasts)
-	$SlowToasts.toggled.connect(_on_slow_toasts_toggled)
+	$HUD/SpeakToasts.toggled.connect(AccessibilitySettingsServer.set_speak_toasts)
+	$HUD/SlowToasts.toggled.connect(_on_slow_toasts_toggled)
 
 
 # 2. Send a message

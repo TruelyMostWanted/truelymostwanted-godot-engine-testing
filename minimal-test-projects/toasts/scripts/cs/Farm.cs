@@ -29,8 +29,8 @@ public partial class Farm : Node2D
         ToastServer.ToastShown += OnToastShown;
         ToastServer.ToastClosed += OnToastClosed;
         // 11. Let the player decide
-        GetNode<CheckButton>(path: "SpeakToasts").Toggled += on => AccessibilitySettingsServer.SetSpeakToasts(enabled: on);
-        GetNode<CheckButton>(path: "SlowToasts").Toggled += on => ToastServer.DefaultDuration = Godot.TimeSpan.FromSeconds(seconds: on ? 8 : 4);
+        GetNode<CheckButton>(path: "HUD/SpeakToasts").Toggled += on => AccessibilitySettingsServer.SetSpeakToasts(enabled: on);
+        GetNode<CheckButton>(path: "HUD/SlowToasts").Toggled += on => ToastServer.DefaultDuration = Godot.TimeSpan.FromSeconds(seconds: on ? 8 : 4);
     }
 
     public override void _ExitTree()
