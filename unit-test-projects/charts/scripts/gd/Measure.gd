@@ -110,6 +110,9 @@ func _add_chart(chart: AxisChart, series: ChartSeries) -> void:
 # so the item draws between the two markers.
 func _median(item: Control, change: Callable = Callable()) -> float:
 	var times: Array[int] = []
+	# Redraws still queued from adding the nodes would run out of order.
+	await get_tree().process_frame
+	await get_tree().process_frame
 	for i: int in FRAMES:
 		_before.queue_redraw()
 		var start: int = Time.get_ticks_usec()
@@ -120,6 +123,8 @@ func _median(item: Control, change: Callable = Callable()) -> float:
 		_after.queue_redraw()
 		await _after.draw
 		times.append(spent + _to - _from)
+		# Inside its draw signal an item cannot be queued again.
+		await get_tree().process_frame
 	times.sort()
 	return times[FRAMES / 2] / 1000.0
 

@@ -280,6 +280,9 @@ public partial class Example : Control
 
     private void Step11StartInAnotherCorner()
     {
+        // The screen shows the four charts of the MOCKUP. The dive takes the place of the ring.
+        GetNode<Control>(path: "%Page/Income").Visible = false;
+        GetNode<Control>(path: "%Page/Dive").Visible = true;
         GetNode<LineChart>(path: "%Page/%DepthChart").CoordinateAnchor = Corner.TopLeft;
     }
 

@@ -76,6 +76,22 @@ resource_local_to_scene = true
 auto_max = false
 max_value = 100.0
 
+[sub_resource type="ChartSeries" id="Iron"]
+title = "Iron"
+values = PackedFloat64Array(320)
+
+[sub_resource type="ChartSeries" id="Wood"]
+title = "Wood"
+values = PackedFloat64Array(180)
+
+[sub_resource type="ChartSeries" id="Wheat"]
+title = "Wheat"
+values = PackedFloat64Array(240)
+
+[sub_resource type="ChartSeries" id="Fish"]
+title = "Fish"
+values = PackedFloat64Array(90)
+
 [node name="Heroes" type="GridContainer"]
 theme_override_constants/h_separation = 18
 theme_override_constants/v_separation = 18
@@ -147,9 +163,65 @@ unique_name_in_owner = true
 layout_mode = 2
 chart = NodePath("../WeaponChart")
 
+[node name="Income" type="PanelContainer" parent="."]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="Rows" type="VBoxContainer" parent="Income"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Income/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Income"
+
+[node name="IncomeChart" type="PieChart" parent="Income/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 260)
+layout_mode = 2
+suffix = " G"
+inner_radius_ratio = 0.6
+series = Array[ChartSeries]([SubResource("Iron"), SubResource("Wood"), SubResource("Wheat"), SubResource("Fish")])
+
+[node name="Sum" type="Label" parent="Income/Rows/IncomeChart"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_top = -6.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 24
+text = "830 G"
+
+[node name="Today" type="Label" parent="Income/Rows/IncomeChart/Sum"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -4.0
+grow_horizontal = 2
+grow_vertical = 1
+theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 1)
+theme_override_font_sizes/font_size = 14
+text = "today"
+
+[node name="IncomeLegend" type="ChartLegend" parent="Income/Rows" node_paths=PackedStringArray("chart")]
+unique_name_in_owner = true
+layout_mode = 2
+chart = NodePath("../IncomeChart")
+
 [node name="Dive" type="PanelContainer" parent="."]
 layout_mode = 2
 theme_override_styles/panel = SubResource("Panel")
+visible = false
 
 [node name="Rows" type="VBoxContainer" parent="Dive"]
 layout_mode = 2

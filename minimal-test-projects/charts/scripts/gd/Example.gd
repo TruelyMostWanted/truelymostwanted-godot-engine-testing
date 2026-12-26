@@ -228,6 +228,9 @@ func step_10_set_range_and_titles() -> void:
 
 
 func step_11_start_in_another_corner() -> void:
+	# The screen shows the four charts of the MOCKUP. The dive takes the place of the ring.
+	%Page/Income.visible = false
+	%Page/Dive.visible = true
 	%Page/%DepthChart.coordinate_anchor = CORNER_TOP_LEFT
 
 

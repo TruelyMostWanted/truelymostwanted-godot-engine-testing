@@ -11,6 +11,7 @@ content_margin_bottom = 10.0
 [sub_resource type="ChartAxis" id="Wave"]
 resource_local_to_scene = true
 title = "Wave"
+tick_step = 1.0
 
 [sub_resource type="ChartAxis" id="Enemies"]
 resource_local_to_scene = true
