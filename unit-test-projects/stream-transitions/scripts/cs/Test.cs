@@ -96,6 +96,8 @@ public partial class Test : FeatureTest
         TestClosestRule();
         TestEditList();
         TestSongsByPath();
+        TestWholeApi();
+        await TestOneLine();
         await TestCut();
         await TestCrossfade();
         await TestWithoutATransition();
@@ -178,6 +180,55 @@ public partial class Test : FeatureTest
         ExpectEqual(list.Rules.Count, 2, "rules is a copy");
         list.RemoveRule(index: 0);
         Expect(list.Rules.SequenceEqual([second]), "remove_rule removes one rule");
+    }
+
+    // REQ-21
+    private void TestWholeApi()
+    {
+        var transition = new AudioStreamTransition
+        {
+            Mode = AudioStreamTransition.ModeEnum.Cut,
+            Curve = AudioMixerServer.FadeCurve.Linear,
+            FadeOutDuration = 0.25f,
+            FadeInDuration = 0.5f,
+        };
+        ExpectEqual((transition.Mode, transition.Curve, transition.FadeOutDuration, transition.FadeInDuration), (AudioStreamTransition.ModeEnum.Cut, AudioMixerServer.FadeCurve.Linear, 0.25f, 0.5f), "REQ-21: every property of AudioStreamTransition");
+        var rule = new AudioStreamTransitionRule { FromPath = SongPath("calm"), ToPath = SongPath("fight"), Transition = transition };
+        ExpectEqual((rule.FromPath, rule.ToPath, rule.Transition), (SongPath("calm"), SongPath("fight"), transition), "REQ-21: every property of AudioStreamTransitionRule");
+        var list = new AudioStreamTransitions { DefaultTransition = transition, Rules = [rule] };
+        list.AddRule(rule: Rule("fight", "calm", 1.0f));
+        list.RemoveRule(index: 1);
+        Expect(list.DefaultTransition == transition && list.Rules.SequenceEqual([rule]) && list.FindRule(from: Song("calm"), to: Song("fight")) == rule, "REQ-21: every property and method of AudioStreamTransitions");
+        var fight = Song("fight");
+        var player = new AudioStreamPlayer { Transitions = list };
+        AddChild(node: player);
+        player.TransitionTo(stream: fight, transition: transition);
+        Expect(player.Transitions == list && player.Stream == fight, "REQ-21: transitions and transition_to() of AudioStreamPlayer");
+        player.QueueFree();
+        var player2D = new AudioStreamPlayer2D { Transitions = list };
+        AddChild(node: player2D);
+        player2D.TransitionTo(stream: fight, transition: transition);
+        Expect(player2D.Transitions == list && player2D.Stream == fight, "REQ-21: transitions and transition_to() of AudioStreamPlayer2D");
+        player2D.QueueFree();
+        var player3D = new AudioStreamPlayer3D { Transitions = list };
+        AddChild(node: player3D);
+        player3D.TransitionTo(stream: fight, transition: transition);
+        Expect(player3D.Transitions == list && player3D.Stream == fight, "REQ-21: transitions and transition_to() of AudioStreamPlayer3D");
+        player3D.QueueFree();
+    }
+
+    // REQ-6
+    private async Task TestOneLine()
+    {
+        var fight = Song("fight");
+        var player = AddPlayer(Song("calm"));
+        var watch = new Watch(player);
+        var frame = Engine.GetProcessFrames();
+        player.TransitionTo(stream: fight, transition: Transition(AudioStreamTransition.ModeEnum.Crossfade, 0.3f, 0.3f));
+        Expect(player.IsFading() && Engine.GetProcessFrames() == frame, "REQ-6: one line starts the change, the script goes on in the same frame");
+        await WaitUntil(() => watch.Faded > 0);
+        Expect(player.Stream == fight && player.GetFadeGain() == 1.0f, "REQ-6: the change ends without another line");
+        player.QueueFree();
     }
 
     // REQ-31

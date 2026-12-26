@@ -1,0 +1,376 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://responsive-layouts/scripts/cs/Example.cs" id="1"]
+
+[sub_resource type="DPITexture" id="item_1"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><path fill='none' stroke='#578a45' stroke-width='4' stroke-linecap='round' d='M24 14c0-4 1-7 4-9'/><ellipse cx='24' cy='29' rx='20' ry='15' fill='#e0843a'/><ellipse cx='24' cy='29' rx='9' ry='15' fill='#e49555'/></svg>"
+
+[sub_resource type="DPITexture" id="item_2"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><path fill='none' stroke='#578a45' stroke-width='4' stroke-linecap='round' d='M24 14c0-4 1-7 4-9'/><ellipse cx='24' cy='29' rx='20' ry='15' fill='#66a050'/><ellipse cx='24' cy='29' rx='9' ry='15' fill='#7bad68'/></svg>"
+
+[sub_resource type="DPITexture" id="item_3"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><path fill='none' stroke='#578a45' stroke-width='4' stroke-linecap='round' d='M24 14c0-4 1-7 4-9'/><ellipse cx='24' cy='29' rx='20' ry='15' fill='#d9b84a'/><ellipse cx='24' cy='29' rx='9' ry='15' fill='#dec263'/></svg>"
+
+[sub_resource type="DPITexture" id="item_4"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><path fill='none' stroke='#578a45' stroke-width='4' stroke-linecap='round' d='M24 14c0-4 1-7 4-9'/><ellipse cx='24' cy='29' rx='20' ry='15' fill='#b0553f'/><ellipse cx='24' cy='29' rx='9' ry='15' fill='#bb6d5a'/></svg>"
+
+[sub_resource type="DPITexture" id="item_5"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><path fill='none' stroke='#578a45' stroke-width='4' stroke-linecap='round' d='M24 14c0-4 1-7 4-9'/><ellipse cx='24' cy='29' rx='20' ry='15' fill='#8f78c9'/><ellipse cx='24' cy='29' rx='9' ry='15' fill='#9e8bd0'/></svg>"
+
+[sub_resource type="DPITexture" id="item_6"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><path fill='none' stroke='#578a45' stroke-width='4' stroke-linecap='round' d='M24 14c0-4 1-7 4-9'/><ellipse cx='24' cy='29' rx='20' ry='15' fill='#5aa0b8'/><ellipse cx='24' cy='29' rx='9' ry='15' fill='#71adc2'/></svg>"
+
+[sub_resource type="DPITexture" id="item_7"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><path fill='none' stroke='#578a45' stroke-width='4' stroke-linecap='round' d='M24 14c0-4 1-7 4-9'/><ellipse cx='24' cy='29' rx='20' ry='15' fill='#c96f9a'/><ellipse cx='24' cy='29' rx='9' ry='15' fill='#d083a8'/></svg>"
+
+[sub_resource type="DPITexture" id="item_8"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><path fill='none' stroke='#578a45' stroke-width='4' stroke-linecap='round' d='M24 14c0-4 1-7 4-9'/><ellipse cx='24' cy='29' rx='20' ry='15' fill='#9fb84a'/><ellipse cx='24' cy='29' rx='9' ry='15' fill='#acc263'/></svg>"
+
+[sub_resource type="DPITexture" id="item_9"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><path fill='none' stroke='#578a45' stroke-width='4' stroke-linecap='round' d='M24 14c0-4 1-7 4-9'/><ellipse cx='24' cy='29' rx='20' ry='15' fill='#d06a3a'/><ellipse cx='24' cy='29' rx='9' ry='15' fill='#d67f55'/></svg>"
+
+[sub_resource type="DPITexture" id="item_10"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><path fill='none' stroke='#578a45' stroke-width='4' stroke-linecap='round' d='M24 14c0-4 1-7 4-9'/><ellipse cx='24' cy='29' rx='20' ry='15' fill='#7a8f5a'/><ellipse cx='24' cy='29' rx='9' ry='15' fill='#8c9e71'/></svg>"
+
+[sub_resource type="DPITexture" id="item_11"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><path fill='none' stroke='#578a45' stroke-width='4' stroke-linecap='round' d='M24 14c0-4 1-7 4-9'/><ellipse cx='24' cy='29' rx='20' ry='15' fill='#c9a56a'/><ellipse cx='24' cy='29' rx='9' ry='15' fill='#d0b17f'/></svg>"
+
+[sub_resource type="DPITexture" id="item_12"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><path fill='none' stroke='#578a45' stroke-width='4' stroke-linecap='round' d='M24 14c0-4 1-7 4-9'/><ellipse cx='24' cy='29' rx='20' ry='15' fill='#6a7fc9'/><ellipse cx='24' cy='29' rx='9' ry='15' fill='#7f91d0'/></svg>"
+
+[sub_resource type="DPITexture" id="picture"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 48 48'><path fill='none' stroke='#578a45' stroke-width='4' stroke-linecap='round' d='M24 14c0-4 1-7 4-9'/><ellipse cx='24' cy='29' rx='20' ry='15' fill='#e0843a'/><ellipse cx='24' cy='29' rx='9' ry='15' fill='#e49555'/></svg>"
+
+[sub_resource type="StyleBoxFlat" id="back"]
+bg_color = Color(0.18, 0.18, 0.18, 1)
+
+[node name="InventoryCs" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Layout" type="ResponsiveContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+direction = 2
+gap = 16
+
+[node name="Cards" type="FlexContainer" parent="Layout"]
+layout_mode = 2
+gap = 8
+line_gap = 8
+
+[node name="Card1" type="Button" parent="Layout/Cards"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+icon = SubResource("item_1")
+icon_alignment = 1
+
+[node name="Count" type="Label" parent="Layout/Cards/Card1"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -40.0
+offset_top = -24.0
+offset_right = -6.0
+offset_bottom = -4.0
+theme_override_font_sizes/font_size = 12
+text = "1"
+horizontal_alignment = 2
+
+[node name="Card2" type="Button" parent="Layout/Cards"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+icon = SubResource("item_2")
+icon_alignment = 1
+
+[node name="Count" type="Label" parent="Layout/Cards/Card2"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -40.0
+offset_top = -24.0
+offset_right = -6.0
+offset_bottom = -4.0
+theme_override_font_sizes/font_size = 12
+text = "8"
+horizontal_alignment = 2
+
+[node name="Card3" type="Button" parent="Layout/Cards"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+icon = SubResource("item_3")
+icon_alignment = 1
+
+[node name="Count" type="Label" parent="Layout/Cards/Card3"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -40.0
+offset_top = -24.0
+offset_right = -6.0
+offset_bottom = -4.0
+theme_override_font_sizes/font_size = 12
+text = "3"
+horizontal_alignment = 2
+
+[node name="Card4" type="Button" parent="Layout/Cards"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+icon = SubResource("item_4")
+icon_alignment = 1
+
+[node name="Count" type="Label" parent="Layout/Cards/Card4"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -40.0
+offset_top = -24.0
+offset_right = -6.0
+offset_bottom = -4.0
+theme_override_font_sizes/font_size = 12
+text = "10"
+horizontal_alignment = 2
+
+[node name="Card5" type="Button" parent="Layout/Cards"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+icon = SubResource("item_5")
+icon_alignment = 1
+
+[node name="Count" type="Label" parent="Layout/Cards/Card5"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -40.0
+offset_top = -24.0
+offset_right = -6.0
+offset_bottom = -4.0
+theme_override_font_sizes/font_size = 12
+text = "5"
+horizontal_alignment = 2
+
+[node name="Card6" type="Button" parent="Layout/Cards"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+icon = SubResource("item_6")
+icon_alignment = 1
+
+[node name="Count" type="Label" parent="Layout/Cards/Card6"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -40.0
+offset_top = -24.0
+offset_right = -6.0
+offset_bottom = -4.0
+theme_override_font_sizes/font_size = 12
+text = "12"
+horizontal_alignment = 2
+
+[node name="Card7" type="Button" parent="Layout/Cards"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+icon = SubResource("item_7")
+icon_alignment = 1
+
+[node name="Count" type="Label" parent="Layout/Cards/Card7"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -40.0
+offset_top = -24.0
+offset_right = -6.0
+offset_bottom = -4.0
+theme_override_font_sizes/font_size = 12
+text = "7"
+horizontal_alignment = 2
+
+[node name="Card8" type="Button" parent="Layout/Cards"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+icon = SubResource("item_8")
+icon_alignment = 1
+
+[node name="Count" type="Label" parent="Layout/Cards/Card8"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -40.0
+offset_top = -24.0
+offset_right = -6.0
+offset_bottom = -4.0
+theme_override_font_sizes/font_size = 12
+text = "2"
+horizontal_alignment = 2
+
+[node name="Card9" type="Button" parent="Layout/Cards"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+icon = SubResource("item_9")
+icon_alignment = 1
+
+[node name="Count" type="Label" parent="Layout/Cards/Card9"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -40.0
+offset_top = -24.0
+offset_right = -6.0
+offset_bottom = -4.0
+theme_override_font_sizes/font_size = 12
+text = "9"
+horizontal_alignment = 2
+
+[node name="Card10" type="Button" parent="Layout/Cards"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+icon = SubResource("item_10")
+icon_alignment = 1
+
+[node name="Count" type="Label" parent="Layout/Cards/Card10"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -40.0
+offset_top = -24.0
+offset_right = -6.0
+offset_bottom = -4.0
+theme_override_font_sizes/font_size = 12
+text = "4"
+horizontal_alignment = 2
+
+[node name="Card11" type="Button" parent="Layout/Cards"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+icon = SubResource("item_11")
+icon_alignment = 1
+
+[node name="Count" type="Label" parent="Layout/Cards/Card11"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -40.0
+offset_top = -24.0
+offset_right = -6.0
+offset_bottom = -4.0
+theme_override_font_sizes/font_size = 12
+text = "11"
+horizontal_alignment = 2
+
+[node name="Card12" type="Button" parent="Layout/Cards"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+icon = SubResource("item_12")
+icon_alignment = 1
+
+[node name="Count" type="Label" parent="Layout/Cards/Card12"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -40.0
+offset_top = -24.0
+offset_right = -6.0
+offset_bottom = -4.0
+theme_override_font_sizes/font_size = 12
+text = "6"
+horizontal_alignment = 2
+
+[node name="Details" type="ResponsiveContainer" parent="Layout"]
+layout_mode = 2
+direction = 2
+gap = 8
+
+[node name="Picture" type="TextureRect" parent="Layout/Details"]
+custom_minimum_size = Vector2(128, 128)
+layout_mode = 2
+texture = SubResource("picture")
+stretch_mode = 3
+
+[node name="Back" type="Panel" parent="Layout/Details/Picture"]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("back")
+
+[node name="Text" type="Label" parent="Layout/Details"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Pumpkin
+Grows in 12 days and sells for 320 coins."
+autowrap_mode = 2
+
+[node name="Shapes" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -47.0
+offset_bottom = -16.0
+grow_vertical = 0
+
+[node name="Desktop" type="Button" parent="Shapes"]
+layout_mode = 2
+text = "Desktop"
+
+[node name="Tablet" type="Button" parent="Shapes"]
+layout_mode = 2
+text = "Tablet"
+
+[node name="Phone" type="Button" parent="Shapes"]
+layout_mode = 2
+text = "Phone"

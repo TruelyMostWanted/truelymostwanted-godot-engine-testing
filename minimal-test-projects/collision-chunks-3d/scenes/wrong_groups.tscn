@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://collision-chunks-3d/resources/dungeon.tscn" id="1"]
+
+[node name="Level" instance=ExtResource("1")]
+
+[node name="CollisionChunk3D" parent="."]
+collider_groups = Array[StringName]([&"wod", &""])

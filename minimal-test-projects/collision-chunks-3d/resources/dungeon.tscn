@@ -1,0 +1,223 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="PackedScene" path="res://collision-chunks-3d/resources/plate.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://collision-chunks-3d/resources/plank.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://collision-chunks-3d/resources/wall.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://collision-chunks-3d/resources/door.tscn" id="4"]
+[ext_resource type="Material" path="res://collision-chunks-3d/resources/stone.tres" id="5"]
+
+[sub_resource type="SphereShape3D" id="1"]
+radius = 0.4
+
+[sub_resource type="SphereMesh" id="2"]
+radius = 0.4
+height = 0.8
+
+[sub_resource type="BoxShape3D" id="3"]
+size = Vector3(0.4, 2, 0.4)
+
+[sub_resource type="BoxMesh" id="4"]
+size = Vector3(0.4, 2, 0.4)
+
+[sub_resource type="SphereShape3D" id="5"]
+radius = 0.2
+
+[sub_resource type="SphereMesh" id="6"]
+radius = 0.2
+height = 0.4
+
+[node name="Level" type="Node3D"]
+
+[node name="Walls" type="Node3D" parent="."]
+
+[node name="Plate1" parent="Walls" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, -0.125, -2.5)
+
+[node name="Plate2" parent="Walls" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, -0.125, -2.5)
+
+[node name="Plate3" parent="Walls" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, -0.125, -2.5)
+
+[node name="Plank1" parent="Walls" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, -0.125, -2.5)
+
+[node name="Plank2" parent="Walls" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, -0.125, -2.5)
+
+[node name="Plank3" parent="Walls" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, -0.125, -2.5)
+
+[node name="Plate4" parent="Walls" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, -0.125, -1.5)
+
+[node name="Plate5" parent="Walls" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, -0.125, -1.5)
+
+[node name="Plate6" parent="Walls" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, -0.125, -1.5)
+
+[node name="Plank4" parent="Walls" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, -0.125, -1.5)
+
+[node name="Plank5" parent="Walls" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, -0.125, -1.5)
+
+[node name="Plank6" parent="Walls" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, -0.125, -1.5)
+
+[node name="Plate7" parent="Walls" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, -0.125, -0.5)
+
+[node name="Plate8" parent="Walls" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, -0.125, -0.5)
+
+[node name="Plate9" parent="Walls" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, -0.125, -0.5)
+
+[node name="Plank7" parent="Walls" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, -0.125, -0.5)
+
+[node name="Plank8" parent="Walls" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, -0.125, -0.5)
+
+[node name="Plank9" parent="Walls" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, -0.125, -0.5)
+
+[node name="Plate10" parent="Walls" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, -0.125, 0.5)
+
+[node name="Plate11" parent="Walls" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, -0.125, 0.5)
+
+[node name="Plate12" parent="Walls" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, -0.125, 0.5)
+
+[node name="Plank10" parent="Walls" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, -0.125, 0.5)
+
+[node name="Plank11" parent="Walls" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, -0.125, 0.5)
+
+[node name="Plank12" parent="Walls" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, -0.125, 0.5)
+
+[node name="Plate13" parent="Walls" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, -0.125, 1.5)
+
+[node name="Plate14" parent="Walls" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, -0.125, 1.5)
+
+[node name="Plate15" parent="Walls" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, -0.125, 1.5)
+
+[node name="Plank13" parent="Walls" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, -0.125, 1.5)
+
+[node name="Plank14" parent="Walls" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, -0.125, 1.5)
+
+[node name="Plank15" parent="Walls" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, -0.125, 1.5)
+
+[node name="Plate16" parent="Walls" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, -0.125, 2.5)
+
+[node name="Plate17" parent="Walls" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, -0.125, 2.5)
+
+[node name="Plate18" parent="Walls" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, -0.125, 2.5)
+
+[node name="Plank16" parent="Walls" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, -0.125, 2.5)
+
+[node name="Plank17" parent="Walls" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, -0.125, 2.5)
+
+[node name="Plank18" parent="Walls" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, -0.125, 2.5)
+
+[node name="Block1" parent="Walls" groups=["stone"] instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.5, -2.5)
+
+[node name="Block2" parent="Walls" groups=["stone"] instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.5, -2.5)
+
+[node name="Block3" parent="Walls" groups=["stone"] instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.5, -2.5)
+
+[node name="Block4" parent="Walls" groups=["stone"] instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.5, -2.5)
+
+[node name="Block5" parent="Walls" groups=["stone"] instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.5, -2.5)
+
+[node name="Block6" parent="Walls" groups=["stone"] instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0.5, -2.5)
+
+[node name="Block7" parent="Walls" groups=["stone"] instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 1.5, -2.5)
+
+[node name="Block8" parent="Walls" groups=["stone"] instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.5, -2.5)
+
+[node name="Block9" parent="Walls" groups=["stone"] instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.5, -2.5)
+
+[node name="Block10" parent="Walls" groups=["stone"] instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.5, -2.5)
+
+[node name="Block11" parent="Walls" groups=["stone"] instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 1.5, -2.5)
+
+[node name="Block12" parent="Walls" groups=["stone"] instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 1.5, -2.5)
+
+[node name="Door" parent="Walls" instance=ExtResource("4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.8, 0.5)
+
+[node name="Rock" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.4, 0.5)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Walls/Rock"]
+shape = SubResource("1")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls/Rock"]
+mesh = SubResource("2")
+surface_material_override/0 = ExtResource("5")
+
+[node name="Crate" parent="Walls" groups=["crates"] instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.5, 2.25)
+
+[node name="Pillar" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 1, 2.5)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Walls/Pillar"]
+shape = SubResource("3")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls/Pillar"]
+mesh = SubResource("4")
+surface_material_override/0 = ExtResource("5")
+
+[node name="CollisionChunk3D" type="CollisionChunk3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+size = Vector3(6.8, 3.1, 6.8)
+collider_groups = Array[StringName]([&"wood", &"stone"])
+
+[node name="Ball" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.5, 1)
+freeze = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ball"]
+shape = SubResource("5")
+
+[node name="Mesh" type="MeshInstance3D" parent="Ball"]
+mesh = SubResource("6")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(0.780869, -0.330972, 0.529813, 0, 0.848115, 0.529813, -0.624695, -0.413714, 0.662266, 6, 6.5, 7.5)
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.857493, -0.415775, 0.303046, 0, 0.589015, 0.808122, -0.514496, -0.692959, 0.505076, 3, 8, 5)
+shadow_enabled = true
