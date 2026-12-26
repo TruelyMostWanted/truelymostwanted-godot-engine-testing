@@ -55,6 +55,7 @@ func _measure_play_next() -> void:
 ## The length of a frame with many players: never touched, and after a volume move that is over.
 func _measure_idle() -> void:
 	Engine.max_fps = 0
+	OS.low_processor_usage_mode_sleep_usec = 0 # Without a window each frame would sleep 6.9 ms.
 	var players: Array[VideoStreamPlayer] = []
 	for _i: int in PLAYERS:
 		players.append(_add_player(FILM))
