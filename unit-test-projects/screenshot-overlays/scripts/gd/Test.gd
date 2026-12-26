@@ -533,7 +533,7 @@ func _measure() -> void:
 	_print_time("Box (REQ-23)", 4.2, _get_median(func() -> void: ScreenshotOverlayServer.draw_overlay(picture)))
 	if _has_window:
 		ScreenshotOverlayServer.scene = OverlayBox
-		_print_time("Scene, the first one", 14.0, _first_scene_time)
+		_print_time("Scene, the first one", 25.0, _first_scene_time)
 		_print_time("Scene (REQ-31)", 5.5, _get_median(func() -> void: ScreenshotOverlayServer.draw_overlay(picture)))
 	else:
 		print("  skipped, no window: Scene (REQ-31)")

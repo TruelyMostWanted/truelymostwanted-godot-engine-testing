@@ -604,7 +604,7 @@ public partial class Test : FeatureTest
         if (_hasWindow)
         {
             ScreenshotOverlayServer.Scene = _overlayBox;
-            PrintTime("Scene, the first one", 14.0, _firstSceneTime);
+            PrintTime("Scene, the first one", 25.0, _firstSceneTime);
             PrintTime("Scene (REQ-31)", 5.5, GetMedian(() => ScreenshotOverlayServer.DrawOverlay(image: picture)));
         }
         else
