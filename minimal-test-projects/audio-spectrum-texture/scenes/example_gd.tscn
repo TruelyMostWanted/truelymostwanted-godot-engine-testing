@@ -1,0 +1,230 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://audio-spectrum-texture/scripts/gd/Example.gd" id="script"]
+[ext_resource type="AudioStream" path="res://audio-spectrum-texture/resources/music.wav" id="music"]
+[ext_resource type="Shader" path="res://audio-spectrum-texture/resources/audio_bars.gdshader" id="audio_bars"]
+[ext_resource type="Shader" path="res://audio-spectrum-texture/resources/audio_line.gdshader" id="audio_line"]
+
+[sub_resource type="Environment" id="room"]
+background_mode = 1
+background_color = Color(0.17, 0.145, 0.22, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.6, 0.55, 0.75, 1)
+ambient_light_energy = 0.35
+
+[sub_resource type="StandardMaterial3D" id="table"]
+albedo_color = Color(0.25, 0.19, 0.16, 1)
+
+[sub_resource type="BoxMesh" id="table_mesh"]
+material = SubResource("table")
+size = Vector3(14, 0.2, 5)
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.48, 0.29, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="body_mesh"]
+material = SubResource("wood")
+size = Vector3(3.8, 1.75, 1)
+
+[sub_resource type="StandardMaterial3D" id="cream"]
+albedo_color = Color(0.85, 0.78, 0.63, 1)
+
+[sub_resource type="SphereMesh" id="knob_mesh"]
+material = SubResource("cream")
+radius = 0.13
+height = 0.26
+
+[sub_resource type="StandardMaterial3D" id="metal"]
+albedo_color = Color(0.62, 0.62, 0.62, 1)
+
+[sub_resource type="CylinderMesh" id="antenna_mesh"]
+material = SubResource("metal")
+top_radius = 0.02
+bottom_radius = 0.02
+height = 0.8
+
+[sub_resource type="AudioSpectrumTexture" id="AudioSpectrumTexture_radio"]
+resource_local_to_scene = true
+player_path = NodePath("Radio/Player")
+width = 32
+max_frequency = 12000.0
+
+[sub_resource type="ShaderMaterial" id="radio_bars"]
+resource_local_to_scene = true
+shader = ExtResource("audio_bars")
+shader_parameter/audio_texture = SubResource("AudioSpectrumTexture_radio")
+shader_parameter/bar_color = Color(0.48, 0.88, 0.48, 1)
+shader_parameter/gap = 0.2
+
+[sub_resource type="ShaderMaterial" id="radio_line"]
+shader = ExtResource("audio_line")
+shader_parameter/line_color = Color(0.28, 0.84, 1, 1)
+shader_parameter/thickness = 0.03
+shader_parameter/glow = 0.5
+shader_parameter/crackle = 0.2
+
+[sub_resource type="ViewportTexture" id="screen"]
+viewport_path = NodePath("Radio/Screen")
+
+[sub_resource type="Gradient" id="evening"]
+colors = PackedColorArray(0.09, 0.14, 0.24, 1, 0.24, 0.13, 0.27, 1)
+
+[sub_resource type="GradientTexture2D" id="evening_texture"]
+gradient = SubResource("evening")
+fill_to = Vector2(1, 1)
+
+[sub_resource type="AudioSpectrumTexture" id="AudioSpectrumTexture_menu"]
+bus = &"Music"
+width = 32
+
+[sub_resource type="ShaderMaterial" id="menu_bars"]
+shader = ExtResource("audio_bars")
+shader_parameter/audio_texture = SubResource("AudioSpectrumTexture_menu")
+shader_parameter/bar_color = Color(0.5, 0.36, 0.68, 1)
+shader_parameter/gap = 0.2
+
+[node name="ExampleGd" type="Node3D"]
+script = ExtResource("script")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("room")
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9962, 0.0872, 0, -0.0872, 0.9962, 0, 0.6, 5.6)
+fov = 40.0
+
+[node name="FarAway" type="AudioListener3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 200)
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("music")
+autoplay = true
+bus = &"Music"
+playback_type = 1
+
+[node name="Lamp" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 2, 2.5)
+light_color = Color(1, 0.85, 0.65, 1)
+omni_range = 8.0
+
+[node name="Table" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.975, 0)
+mesh = SubResource("table_mesh")
+
+[node name="Radio" type="Node3D" parent="."]
+
+[node name="Player" type="AudioStreamPlayer3D" parent="Radio"]
+stream = ExtResource("music")
+
+[node name="Body" type="MeshInstance3D" parent="Radio"]
+mesh = SubResource("body_mesh")
+
+[node name="LeftKnob" type="MeshInstance3D" parent="Radio"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.46, -0.59, 0.5)
+mesh = SubResource("knob_mesh")
+
+[node name="RightKnob" type="MeshInstance3D" parent="Radio"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.46, -0.59, 0.5)
+mesh = SubResource("knob_mesh")
+
+[node name="Antenna" type="MeshInstance3D" parent="Radio"]
+transform = Transform3D(0.9511, 0.309, 0, -0.309, 0.9511, 0, 0, 0, 1, 1.48, 1.2, 0)
+mesh = SubResource("antenna_mesh")
+
+[node name="Display" type="Sprite3D" parent="Radio"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0.51)
+pixel_size = 0.005
+texture = SubResource("screen")
+
+[node name="Screen" type="SubViewport" parent="Radio"]
+disable_3d = true
+size = Vector2i(660, 184)
+render_target_update_mode = 4
+
+[node name="Back" type="ColorRect" parent="Radio/Screen"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.06, 0.07, 1)
+
+[node name="Bars" type="ColorRect" parent="Radio/Screen"]
+material = SubResource("radio_bars")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Line" type="ColorRect" parent="Radio/Screen"]
+visible = false
+material = SubResource("radio_line")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MainMenu" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="TextureRect" parent="MainMenu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("evening_texture")
+expand_mode = 1
+
+[node name="Bars" type="ColorRect" parent="MainMenu"]
+material = SubResource("menu_bars")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Buttons" type="VBoxContainer" parent="MainMenu"]
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 16
+
+[node name="Play" type="Button" parent="MainMenu/Buttons"]
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+text = "Play"
+
+[node name="Options" type="Button" parent="MainMenu/Buttons"]
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+disabled = true
+text = "Options"
+
+[node name="Quit" type="Button" parent="MainMenu/Buttons"]
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+text = "Quit"

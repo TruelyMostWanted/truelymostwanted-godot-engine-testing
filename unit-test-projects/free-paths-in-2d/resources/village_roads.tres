@@ -1,0 +1,12 @@
+[gd_resource type="WaypointGraph2D" format=3]
+
+[resource]
+_data = {
+"connections": PackedInt32Array(1, 2, 2, 3, 2, 4, 4, 5, 2, 6, 6, 5),
+"disabled": PackedInt32Array(),
+"ids": PackedInt32Array(1, 2, 3, 4, 5, 6),
+"next_id": 7,
+"one_way_connections": PackedInt32Array(3, 5),
+"positions": PackedVector2Array(96, 320, 288, 320, 288, 160, 480, 320, 672, 320, 480, 480),
+"weight_scales": PackedFloat32Array(1, 1, 1, 1, 1, 3)
+}

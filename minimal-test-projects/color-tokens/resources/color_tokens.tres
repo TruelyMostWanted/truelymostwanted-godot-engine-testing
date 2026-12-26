@@ -1,0 +1,17 @@
+[gd_resource type="ColorTokens" format=3]
+
+[resource]
+light = Dictionary[StringName, Color]({
+&"ink": Color(0.231, 0.184, 0.125, 1),
+&"paper": Color(0.957, 0.925, 0.847, 1),
+&"water": Color(0.561, 0.757, 0.851, 1)
+})
+dark = Dictionary[StringName, Color]({
+&"ink": Color(0.851, 0.812, 0.722, 1),
+&"paper": Color(0.137, 0.149, 0.169, 1),
+&"water": Color(0.173, 0.353, 0.451, 1)
+})
+high_contrast_dark = Dictionary[StringName, Color]({
+&"ink": Color(1, 1, 1, 1),
+&"paper": Color(0, 0, 0, 1)
+})

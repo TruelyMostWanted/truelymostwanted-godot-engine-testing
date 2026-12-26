@@ -1,0 +1,36 @@
+[gd_resource type="SpriteSet" format=3]
+
+[ext_resource type="Texture2D" path="res://resources/oak.png" id="oak"]
+[ext_resource type="Texture2D" path="res://resources/pine.png" id="pine"]
+[ext_resource type="Texture2D" path="res://resources/stone.png" id="stone"]
+[ext_resource type="SpriteFrames" path="res://resources/soldier_frames.tres" id="frames"]
+
+[sub_resource type="SpriteSetEntry" id="oak"]
+resource_name = "oak"
+texture = ExtResource("oak")
+origin_ratio = Vector2(0.5, 0.9)
+
+[sub_resource type="SpriteSetEntry" id="pine"]
+resource_name = "pine"
+texture = ExtResource("pine")
+origin_ratio = Vector2(0.5, 0.9)
+
+[sub_resource type="SpriteSetEntry" id="stone"]
+resource_name = "stone"
+texture = ExtResource("stone")
+origin_ratio = Vector2(0.5, 0.9)
+
+[sub_resource type="SpriteSetEntry" id="soldier"]
+resource_name = "soldier"
+sprite_frames = ExtResource("frames")
+animation = &"idle"
+origin_ratio = Vector2(0.5, 0.9)
+
+[resource]
+entries = Dictionary[int, SpriteSetEntry]({
+0: SubResource("oak"),
+1: SubResource("pine"),
+2: SubResource("stone"),
+3: SubResource("soldier")
+})
+next_id = 4
