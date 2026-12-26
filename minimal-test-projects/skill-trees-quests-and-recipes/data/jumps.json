@@ -1,0 +1,7 @@
+[
+	{ "from": "Sol", "to": "Vega", "fuel": 2.0 },
+	{ "from": "Vega", "to": "Rigel", "fuel": 2.0 },
+	{ "from": "Rigel", "to": "Deneb", "fuel": 2.0 },
+	{ "from": "Sol", "to": "Altair", "fuel": 9.0 },
+	{ "from": "Altair", "to": "Deneb", "fuel": 1.0 }
+]
