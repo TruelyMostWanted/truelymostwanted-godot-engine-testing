@@ -1,0 +1,66 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://collision-chunks/scripts/cs/Example.cs" id="1"]
+[ext_resource type="PackedScene" path="res://collision-chunks/wall.tscn" id="2"]
+
+[sub_resource type="RectangleShape2D" id="1"]
+size = Vector2(32, 64)
+
+[node name="Level" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Walls" type="Node2D" parent="."]
+
+[node name="Ramp" type="StaticBody2D" parent="Walls"]
+position = Vector2(80, 656)
+
+[node name="Polygon2D" type="Polygon2D" parent="Walls/Ramp"]
+polygon = PackedVector2Array(-32, 0, 0, -32, 0, 0)
+
+[node name="Wall1" parent="Walls" instance=ExtResource("2")]
+position = Vector2(96, 640)
+
+[node name="Wall2" parent="Walls" instance=ExtResource("2")]
+position = Vector2(128, 640)
+
+[node name="Wall3" parent="Walls" instance=ExtResource("2")]
+position = Vector2(160, 640)
+
+[node name="Wall4" parent="Walls" instance=ExtResource("2")]
+position = Vector2(192, 640)
+
+[node name="Plank1" parent="Walls" groups=["wood"] instance=ExtResource("2")]
+position = Vector2(224, 640)
+
+[node name="Plank2" parent="Walls" groups=["wood"] instance=ExtResource("2")]
+position = Vector2(256, 640)
+
+[node name="Plank3" parent="Walls" groups=["wood"] instance=ExtResource("2")]
+position = Vector2(288, 640)
+
+[node name="Plank4" parent="Walls" groups=["wood"] instance=ExtResource("2")]
+position = Vector2(320, 640)
+
+[node name="Stone1" parent="Walls" groups=["stone"] instance=ExtResource("2")]
+position = Vector2(352, 640)
+
+[node name="Stone2" parent="Walls" groups=["stone"] instance=ExtResource("2")]
+position = Vector2(384, 640)
+
+[node name="Stone3" parent="Walls" groups=["stone"] instance=ExtResource("2")]
+position = Vector2(416, 640)
+
+[node name="Stone4" parent="Walls" groups=["stone"] instance=ExtResource("2")]
+position = Vector2(448, 640)
+
+[node name="Door" type="StaticBody2D" parent="Walls" groups=["doors"]]
+position = Vector2(448, 592)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/Door"]
+shape = SubResource("1")
+
+[node name="CollisionChunk2D" type="CollisionChunk2D" parent="."]
+position = Vector2(512, 512)
+size = Vector2(1024, 768)
+collider_groups = Array[StringName]([&"wood", &"stone"])
+bake_polygons = true
