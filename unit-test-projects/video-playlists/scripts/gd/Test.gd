@@ -359,7 +359,10 @@ func _test_missing_film() -> void:
 	player.play()
 	await _wait_until(func() -> bool: return watch.finished > 0)
 	expect_equal(watch.tracks, [0, 2], "REQ-22: a film that cannot be opened is passed over")
-	expect_equal(_log.take().count(OPEN_ERROR), 1, "REQ-22: the player gives one error") # The format can add why.
+	var errors: String = _log.take()
+	expect_equal(errors.count(OPEN_ERROR), 1, "REQ-22: the player gives one error")
+	var others: Array = Array(errors.split("\n", false)).filter(func(line: String) -> bool: return not line.contains("missing.webm"))
+	expect_equal(others, [], "REQ-22: every other line is about the missing film") # The format can add why.
 	expect_equal(watch.finished, 1, "REQ-22: the list ends as always")
 	player.free()
 

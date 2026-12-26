@@ -417,7 +417,14 @@ public partial class Test : FeatureTest
         player.Play();
         await WaitUntil(() => watch.Finished > 0);
         ExpectEqual(watch.Order, "0 2", "REQ-22: a film that cannot be opened is passed over");
-        ExpectEqual(_log.Take().Split(OpenError).Length - 1, 1, "REQ-22: the player gives one error"); // The format can add why.
+        string errors = _log.Take();
+        ExpectEqual(errors.Split(OpenError).Length - 1, 1, "REQ-22: the player gives one error");
+        string others = "";
+        foreach (string line in errors.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            others += line.Contains("missing.webm") ? "" : line;
+        }
+        ExpectEqual(others, "", "REQ-22: every other line is about the missing film"); // The format can add why.
         ExpectEqual(watch.Finished, 1, "REQ-22: the list ends as always");
         player.Free();
     }
