@@ -6,6 +6,11 @@ var toast: ToastMessage
 
 func _ready() -> void:
 	ToastServer.toast_repeated.connect(_on_toast_repeated)
+	toast.changed.connect(_on_toast_changed, CONNECT_DEFERRED)  # A thread may change the text.
+	_on_toast_changed()
+
+
+func _on_toast_changed() -> void:
 	_show_count(ToastServer.get_repeat_count(toast))
 
 

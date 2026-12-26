@@ -19,8 +19,8 @@ const PHONE_PLACES: Dictionary[String, Array] = {
 	"HUD/Subtitles": [Vector4(0, 1, 1, 1), Vector4(10, -57, -10, -10)],
 	"HUD/Left": [Vector4(0, 0, 0.5, 0), Vector4(10, 290, -4, 496)],
 	"HUD/Right": [Vector4(0.5, 0, 1, 0), Vector4(4, 290, -10, 531)],
-	"SpeakToasts": [Vector4(0, 0, 0, 0), Vector4(10, 536, 250, 567)],
-	"SlowToasts": [Vector4(0, 0, 0, 0), Vector4(10, 569, 250, 600)],
+	"HUD/SpeakToasts": [Vector4(0, 0, 0, 0), Vector4(10, 536, 250, 567)],
+	"HUD/SlowToasts": [Vector4(0, 0, 0, 0), Vector4(10, 569, 250, 600)],
 }
 
 var _desktop_places: Dictionary[String, Array] = {}
@@ -86,7 +86,7 @@ func _update_layout() -> void:
 			control.set_anchor_and_offset(side, anchors[side], offsets[side], true)
 
 	var steps: bool = not phone or $Farm/HUD/Steps.button_pressed
-	for path: String in ["HUD/Left", "HUD/Right", "SpeakToasts", "SlowToasts"]:
+	for path: String in ["HUD/Left", "HUD/Right", "HUD/SpeakToasts", "HUD/SlowToasts"]:
 		$Farm.get_node(path).visible = steps
 	$Farm/Ground/Field.visible = not phone or not steps
 	$Farm/HUD/Steps.visible = phone
@@ -170,7 +170,7 @@ func _play() -> void:
 	print("desktop: ", $Farm/HUD/Toasts.get_rect(), ", ", $Farm/Ground/Field.get_child_count(), " plots")
 	$Farm/HUD/Right/OwnLook.button_pressed = true
 	$Farm/HUD/Right/Closable.button_pressed = false
-	$Farm/SlowToasts.button_pressed = true
+	$Farm/HUD/SlowToasts.button_pressed = true
 	print("default duration: ", ToastServer.default_duration.total_seconds, " s")
 	$Farm/HUD/Right/Cutscene.pressed.emit()
 	print("held: ", ToastServer.paused)
