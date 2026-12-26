@@ -115,7 +115,7 @@ func _read_dock_label(dock: Node, end: String) -> String:
 	return ""
 
 
-## Ctrl+S, as a person saves: EditorInterface.save_all_scenes() writes no data file while no scene is open.
+## Ctrl+S, as a person saves. EditorInterface.save_all_scenes() saves the file in the Tables dock too.
 func _press_save() -> void:
 	for is_pressed: bool in [true, false]:
 		var event := InputEventKey.new()
