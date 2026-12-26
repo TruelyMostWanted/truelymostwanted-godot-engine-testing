@@ -2,6 +2,8 @@ extends SceneTree
 ## Measurement of Video Playlists (REQ-2, REQ-4, REQ-30, REQ-31). Prints one table row per case: Expected | Measured.
 ## Run it from the repository folder, with the paths of two WebM films of 1280 x 720 pixels and 24 pictures per second:
 ##   godot --headless --fixed-fps 60 --path unit-test-projects/video-playlists --script res://scripts/gd/measure_playlists.gd -- <film A> <film B>
+## With --headless it measures the times. The headless renderer keeps no picture of a film, so the frames without a picture
+## are counted in a run with a window: the same line with --audio-driver Dummy instead of --headless.
 ## The films are too large for the repository. They are made with ffmpeg, 8 seconds each:
 ##   ffmpeg -f lavfi -i testsrc2=s=1280x720:r=24 -t 8 -c:v libvpx-vp9 -b:v 2M a.webm
 ##   ffmpeg -f lavfi -i mandelbrot=s=1280x720:r=24 -t 8 -c:v libvpx-vp9 -b:v 5M b.webm
@@ -26,11 +28,14 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var build: String = "debug" if OS.is_debug_build() else "release"
+	await process_frame # The root is not in the tree before.
 	print("%s, %s, %s build" % [OS.get_name(), OS.get_processor_name(), build])
 	print("| Case | Expected | Measured |")
 	print("|---|---|---|")
-	await _measure_pictures()
-	await _measure_times()
+	if DisplayServer.get_name() == "headless":
+		await _measure_times()
+	else:
+		await _measure_pictures()
 	quit()
 
 
