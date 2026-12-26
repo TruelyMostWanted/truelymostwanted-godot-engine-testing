@@ -1,0 +1,7 @@
+[gd_resource type="TileMapCells" format=4]
+
+[resource]
+tile_map_data = PackedByteArray("AAAAAAAAAAABAAAAAAABAAAAAAABAAAAAAA=")
+path_graph_neighbors = {
+Vector2i(1, 0): 11
+}
