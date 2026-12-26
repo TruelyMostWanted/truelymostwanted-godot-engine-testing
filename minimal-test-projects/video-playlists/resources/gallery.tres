@@ -5,4 +5,4 @@
 [ext_resource type="VideoStream" path="res://video-playlists/resources/story.ogv" id="3"]
 
 [resource]
-streams = Array[VideoStream]([ExtResource("1"), ExtResource("2"), ExtResource("3")])
+streams = Array[VideoStream]([ExtResource("3"), ExtResource("2"), ExtResource("1")])
