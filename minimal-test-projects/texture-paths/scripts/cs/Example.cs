@@ -22,6 +22,9 @@ public partial class Example : Node2D
 
     public override async void _Ready()
     {
+        // Run after the band has scrolled, or the boxes are one frame behind.
+        ProcessPriority = 1;
+
         // 2. Let the belt run. Belt.cs moves the first box, this script the other four.
         var belt = GetNode<Belt>(path: "Belt");
         _band.Autoscroll = 64.0f;

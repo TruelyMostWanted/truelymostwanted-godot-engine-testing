@@ -14,6 +14,8 @@ public partial class Belt : Path2D
     {
         _band = GetNode<TexturePath2D>(path: "Band");
         _box = GetNode<PathFollow2D>(path: "Box");
+        // Run after the band has scrolled, or the box is one frame behind.
+        ProcessPriority = 1;
     }
 
     public override void _Process(double delta)

@@ -5,5 +5,9 @@ extends Path2D
 @onready var band: TexturePath2D = $Band
 @onready var box: PathFollow2D = $Box
 
+func _ready() -> void:
+	# Run after the band has scrolled, or the box is one frame behind.
+	process_priority = 1
+
 func _process(_delta: float) -> void:
 	box.progress = start + band.scroll_offset

@@ -13,6 +13,9 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	# Run after the band has scrolled, or the boxes are one frame behind.
+	process_priority = 1
+
 	# 2. Let the belt run. Belt.gd moves the first box, this script the other four.
 	band.autoscroll = 64.0
 	for box: PathFollow2D in $Belt.find_children("Box?", "PathFollow2D", false):
