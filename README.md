@@ -108,6 +108,7 @@ One folder per wiki guide, in `minimal-test-projects/` and in `unit-test-project
 | `dates-and-times/` | [Dates-And-Times](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Dates-And-Times) | #920 |
 | `device-notifications/` | [Device-Notifications](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Device-Notifications) | #1115 |
 | `dialogue-graphs/` | [Dialogue-Graphs](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Dialogue-Graphs) | #259 |
+| `draw-batches/` | [Draw-Batches](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Draw-Batches) | #935 |
 | `engine-settings/` | [Engine-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Engine-Settings) | #26 |
 | `event-boards/` | [Event-Boards](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Event-Boards) | #1239 |
 | `file-manifests/` | [File-Manifests](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/File-Manifests) | #7, #8 |
