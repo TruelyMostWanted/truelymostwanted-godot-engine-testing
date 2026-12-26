@@ -123,15 +123,11 @@ public partial class Example : VBoxContainer
         return ClipRecorderServer.StartRecording(viewport: GetNode<SubViewport>(path: "Game/View"), options: chatGif);
     }
 
-    // Step 5: show the clip in the game.
+    // Step 5: show the clip in the game. The preview of a saved GIF is left out: it needs AnimatedImage (#931),
+    // which this engine does not have yet.
     private void ShowClip(string path)
     {
-        if (path.GetExtension() == "gif")
-        {
-            AnimatedImage image = AnimatedImage.LoadFromFile(path: path);
-            GetNode<TextureRect>(path: "Preview").Texture = AnimatedImageTexture.CreateFromAnimatedImage(animatedImage: image);
-        }
-        else
+        if (path.GetExtension() != "gif")
         {
             var player = GetNode<VideoStreamPlayer>(path: "Player");
             player.Stream = GD.Load<VideoStream>(path: path);
@@ -165,7 +161,6 @@ public partial class Example : VBoxContainer
         if (state == ClipRecorderServer.State.Recording)
         {
             _status.RemoveThemeColorOverride(name: "font_color");
-            GetNode<TextureRect>(path: "Preview").Texture = null;
             GetNode<VideoStreamPlayer>(path: "Player").Stream = null;
         }
     }

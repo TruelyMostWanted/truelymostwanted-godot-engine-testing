@@ -123,16 +123,6 @@ custom_minimum_size = Vector2(6, 0)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Preview" type="TextureRect" parent="."]
-top_level = true
-offset_left = 10.0
-offset_top = 10.0
-offset_right = 250.0
-offset_bottom = 145.0
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-
 [node name="Player" type="VideoStreamPlayer" parent="."]
 top_level = true
 offset_left = 10.0

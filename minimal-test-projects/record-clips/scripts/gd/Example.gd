@@ -86,11 +86,10 @@ func start_chat_gif() -> Error:
 	return ClipRecorderServer.start_recording($Game/View, chat_gif)
 
 
-# Step 5: show the clip in the game.
+# Step 5: show the clip in the game. The preview of a saved GIF is left out: it needs AnimatedImage (#931),
+# which this engine does not have yet.
 func show_clip(path: String) -> void:
-	if path.get_extension() == "gif":
-		$Preview.texture = AnimatedImageTexture.create_from_animated_image(AnimatedImage.load_from_file(path))
-	else:
+	if path.get_extension() != "gif":
 		$Player.stream = load(path)
 		$Player.play()
 
@@ -115,5 +114,4 @@ func _color_failed_text(_path: String, _error: Error) -> void:
 func _clear_last_clip(state: ClipRecorderServer.State) -> void:
 	if state == ClipRecorderServer.STATE_RECORDING:
 		status.remove_theme_color_override("font_color")
-		$Preview.texture = null
 		$Player.stream = null
