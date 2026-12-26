@@ -317,9 +317,12 @@ func _test_background() -> void:
 	var request := OSMDeserializer.request_deserialize_from_file_into(TOWN, target, _options())
 	expect(request.is_running(), "REQ-21: the request runs")
 	var ratios: Array[float] = []
-	request.changed.connect(func() -> void: ratios.append(request.get_ratio()))
+	# The lambda holds the request and the request holds the connection: taken off again, or both stay until the end.
+	var on_progress := func() -> void: ratios.append(request.get_ratio())
+	request.changed.connect(on_progress)
 	target.changed.connect(_on_changed)
 	await _wait(request)
+	request.changed.disconnect(on_progress)
 	expect_equal(request.get_state(), LoadRequest.STATE_FINISHED, "REQ-21: it finishes")
 	expect_equal(_finished_count, 1, "REQ-21: finished comes once")
 	expect(_changed_count > 0, "the map emits changed")
