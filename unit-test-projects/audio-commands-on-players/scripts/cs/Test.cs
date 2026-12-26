@@ -17,6 +17,8 @@ public partial class Test : FeatureTest
     private const string CommandsPath = "res://resources/jukebox_commands.tres";
     private const string RadioPath = "res://resources/radio.tres";
     private const string TonePath = "res://resources/tone.tres";
+    private const string RockPath = "res://resources/station_rock.tres";
+    private const string ChangePath = "res://resources/station_change.tres";
     // Longest wait for a change.
     private const ulong TimeoutMsec = 5000;
 
@@ -30,6 +32,11 @@ public partial class Test : FeatureTest
         public Func<bool> Playing;
         public Func<float> VolumeDb;
         public Func<float> PitchScale;
+        public Func<string> StreamPath;
+        public Func<bool> IsFading;
+        public Func<float> FadeGain;
+        public Func<AudioStreamPlayback> Playback;
+        public Func<float> Position;
         public readonly List<long> Tracks = [];
 
         public void OnTrackChanged(long index, AudioStream stream) => Tracks.Add(index);
@@ -53,7 +60,9 @@ public partial class Test : FeatureTest
             TestOnePlayer(add);
             TestList(add);
             await TestPlaylistMoves(add);
+            await TestUseTransition(add);
         }
+        await TestCoin();
         await TestSameList();
         await TestServer();
         await TestSpeaker(PlainSpeaker());
@@ -70,16 +79,24 @@ public partial class Test : FeatureTest
         }
         ExpectEqual((int)AudioCommand.CommandEnum.RestartTrack, 20, "REQ-22: the value of RestartTrack");
         ExpectEqual((int)AudioCommand.CommandEnum.FinishTrack, 21, "REQ-22: the value of FinishTrack");
+        ExpectEqual((int)AudioCommand.CommandEnum.UseTransition, 22, "REQ-22: the value of UseTransition");
+        ExpectEqual(new AudioCommand().TransitionPath, "", "REQ-22: TransitionPath is empty at first");
     }
 
     private void TestSavedList()
     {
         var commands = GD.Load<AudioCommands>(CommandsPath);
-        ExpectEqual(commands.Commands.Count, 4, "REQ-22: the list of the guide has four commands");
+        ExpectEqual(commands.Commands.Count, 6, "REQ-22: the list of the guide has six commands");
         ExpectEqual(commands.FindCommand(name: "next").Command, AudioCommand.CommandEnum.PlayNext, "REQ-22: next is Play Next");
         ExpectEqual(commands.FindCommand(name: "restart").Command, AudioCommand.CommandEnum.RestartTrack, "REQ-22: restart is Restart Track");
         ExpectEqual(commands.FindCommand(name: "speaker_down").VolumeDb, -80.0f, "REQ-22: speaker_down goes to -80 dB");
         ExpectEqual(commands.FindCommand(name: "speaker_up").FadeTime, 0.5f, "REQ-22: speaker_up takes half a second");
+        ExpectEqual(commands.FindCommand(name: "loud").VolumeDb, 0.0f, "REQ-22: loud goes to 0 dB");
+        AudioCommand station = commands.FindCommand(name: "station_rock");
+        ExpectEqual(station.Command, AudioCommand.CommandEnum.UseTransition, "REQ-22: station_rock is Use Transition");
+        ExpectEqual(station.StreamPath, RockPath, "REQ-22: station_rock names its playlist");
+        ExpectEqual(station.TransitionPath, ChangePath, "REQ-22: station_rock names its transition");
+        ExpectEqual(GD.Load<AudioStreamTransition>(ChangePath).Mode, AudioStreamTransition.ModeEnum.FadeOutIn, "REQ-22: the station changes with Fade Out In");
         ExpectEqual(GD.Load<AudioStreamPlaylist>(RadioPath).Streams.Count, 4, "REQ-22: the playlist of the example has four songs");
     }
 
@@ -151,6 +168,71 @@ public partial class Test : FeatureTest
         await ExpectMove(radio, Command(AudioCommand.CommandEnum.RestartTrack), 2, $"REQ-6: {type}, Restart Track starts the song again");
         await ExpectMove(radio, Command(AudioCommand.CommandEnum.FinishTrack), 3, $"REQ-6: {type}, Finish Track ends the song, the next one comes");
         radio.Node.Free();
+    }
+
+    // REQ-2: the coin of step 3 of the guide. The jukebox gets loud, and the next song plays.
+    private async Task TestCoin()
+    {
+        var player = new AudioStreamPlayer3D { Name = "Jukebox", Stream = Playlist(4), VolumeDb = -12.0f };
+        List<long> tracks = [];
+        player.TrackChanged += (index, _) => tracks.Add(index);
+        AddChild(player);
+        player.Play();
+        await WaitUntil(() => tracks.Count > 0);
+        var commands = GD.Load<AudioCommands>(CommandsPath);
+        var start = new AudioCommands();
+        start.AddCommand(command: commands.FindCommand(name: "loud"));
+        start.AddCommand(command: commands.FindCommand(name: "next"));
+        ExpectEqual(player.ExecuteCommands(commands: start), Error.Ok, "REQ-2: the coin runs loud and next as one list");
+        await WaitUntil(() => tracks.Count > 1 && player.VolumeDb == 0.0f);
+        Expect(tracks.SequenceEqual([0L, 1L]), "REQ-2: the coin starts the next song");
+        ExpectEqual(player.VolumeDb, 0.0f, "REQ-2: the coin makes the jukebox loud");
+        player.Free();
+    }
+
+    // REQ-24, REQ-26, REQ-32: step 6 of the guide, on the player itself and through the server.
+    private async Task TestUseTransition(Func<AudioStream, string, Radio> add)
+    {
+        var station = (AudioCommand)GD.Load<AudioCommands>(CommandsPath).FindCommand(name: "station_rock").Duplicate();
+        station.Channel = "Served*";
+        var stream = GD.Load<AudioStream>(RadioPath);
+        Radio[] radios = [add(stream, "Direct"), add(stream, "Served1"), add(stream, "Served2")];
+        string type = radios[0].Node.GetClass();
+        foreach (Radio radio in radios)
+        {
+            radio.Play();
+        }
+        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        await Frame();
+        ulong start = Time.GetTicksMsec();
+        ExpectEqual(radios[0].Execute(station), Error.Ok, $"REQ-32: {type} runs Use Transition");
+        ExpectEqual(AudioStreamPlayerServer.Execute(command: station), Error.Ok, $"REQ-32: the server runs Use Transition on {type}");
+        foreach (Radio radio in radios)
+        {
+            ExpectEqual(radio.StreamPath(), RadioPath, $"REQ-24: {type} {radio.Node.Name} fades the old station out first");
+        }
+        await WaitUntil(() => radios.All(radio => radio.StreamPath() == RockPath));
+        Expect(Time.GetTicksMsec() - start > 700, $"REQ-24: {type} waits for the fade out of the transition file");
+        await WaitUntil(() => radios.All(radio => !radio.IsFading()));
+        foreach (Radio radio in radios)
+        {
+            ExpectEqual(radio.StreamPath(), RockPath, $"REQ-24: {type} {radio.Node.Name} plays the new station");
+            ExpectEqual(radio.FadeGain(), 1.0f, $"REQ-24: {type} {radio.Node.Name} is loud again");
+        }
+
+        // The station that plays goes on.
+        AudioStreamPlayback playback = radios[0].Playback();
+        float position = radios[0].Position();
+        Expect(position > 0.0f, $"REQ-26: {type}, the station has a position");
+        ExpectEqual(radios[0].Execute(station), Error.Ok, $"REQ-26: {type}, the same station again is no error");
+        Expect(!radios[0].IsFading(), $"REQ-26: {type}, the same station again starts no fade");
+        await WaitUntil(() => radios[0].Position() > position);
+        Expect(radios[0].Position() > position, $"REQ-26: {type}, the position goes on");
+        Expect(radios[0].Playback() == playback, $"REQ-26: {type}, the station did not start again");
+        foreach (Radio radio in radios)
+        {
+            radio.Node.Free();
+        }
     }
 
     // REQ-3: a player does not read the channel, so one list works on the node and through the server.
@@ -268,6 +350,11 @@ public partial class Test : FeatureTest
             Playing = () => player.Playing,
             VolumeDb = () => player.VolumeDb,
             PitchScale = () => player.PitchScale,
+            StreamPath = () => player.Stream.ResourcePath,
+            IsFading = () => player.IsFading(),
+            FadeGain = () => player.GetFadeGain(),
+            Playback = () => player.GetStreamPlayback(),
+            Position = () => player.GetPlaybackPosition(),
         };
         player.TrackChanged += radio.OnTrackChanged;
         return radio;
@@ -286,6 +373,11 @@ public partial class Test : FeatureTest
             Playing = () => player.Playing,
             VolumeDb = () => player.VolumeDb,
             PitchScale = () => player.PitchScale,
+            StreamPath = () => player.Stream.ResourcePath,
+            IsFading = () => player.IsFading(),
+            FadeGain = () => player.GetFadeGain(),
+            Playback = () => player.GetStreamPlayback(),
+            Position = () => player.GetPlaybackPosition(),
         };
         player.TrackChanged += radio.OnTrackChanged;
         return radio;
@@ -304,6 +396,11 @@ public partial class Test : FeatureTest
             Playing = () => player.Playing,
             VolumeDb = () => player.VolumeDb,
             PitchScale = () => player.PitchScale,
+            StreamPath = () => player.Stream.ResourcePath,
+            IsFading = () => player.IsFading(),
+            FadeGain = () => player.GetFadeGain(),
+            Playback = () => player.GetStreamPlayback(),
+            Position = () => player.GetPlaybackPosition(),
         };
         player.TrackChanged += radio.OnTrackChanged;
         return radio;
@@ -373,6 +470,16 @@ public partial class Test : FeatureTest
             MixRate = 44100,
             Data = new byte[30 * 44100 * 2],
         };
+    }
+
+    /// <summary>Waits until the condition is true.</summary>
+    private async Task WaitUntil(Func<bool> condition)
+    {
+        ulong deadline = Time.GetTicksMsec() + TimeoutMsec;
+        while (!condition() && Time.GetTicksMsec() < deadline)
+        {
+            await Frame();
+        }
     }
 
     /// <summary>Waits until TrackChanged came more than count times.</summary>

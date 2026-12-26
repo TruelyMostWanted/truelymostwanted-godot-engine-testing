@@ -1,5 +1,5 @@
 extends Node3D
-## Step 4 of the guide Audio Commands On Players: a car radio with one player and two speakers. Click the car to get in and out.
+## Steps 4 and 6 of the guide Audio Commands On Players: a car radio with one player and two speakers. Click the car to get in and out.
 
 @export var commands: AudioCommands
 
@@ -12,7 +12,12 @@ func leave_car() -> void:
 	$Outside.execute(commands.find_command(&"speaker_up"))
 	$Inside.execute(commands.find_command(&"speaker_down"))
 
+# Step 6: change the station with a transition.
+func _on_rock_pressed() -> void:
+	$Radio.execute(commands.find_command(&"station_rock"))
+
 func _ready() -> void:
+	%Rock.pressed.connect(_on_rock_pressed)
 	%Door.toggled.connect(_on_door_toggled)
 
 func _on_door_toggled(inside: bool) -> void:
@@ -31,4 +36,4 @@ func _process(_delta: float) -> void:
 	elif $Outside.volume_db == -80.0:
 		%Caption.text = "The song comes from the speaker inside."
 	else:
-		%Caption.text = "Both speakers fade, the song goes on."
+		%Caption.text = "Half way both are quiet, the song goes on."

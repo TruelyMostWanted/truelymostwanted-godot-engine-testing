@@ -1,5 +1,5 @@
 extends AudioStreamPlayer3D
-## Minimal example of Audio Commands On Players: the snippets of the wiki guide, in order. This script is the jukebox, Car.gd is step 4.
+## Minimal example of Audio Commands On Players: the snippets of the wiki guide, in order. This script is the jukebox, Car.gd is steps 4 and 6.
 ## Wiki: https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Audio-Commands-On-Players
 ## Step 1 is the scene: the node Jukebox plays resources/radio.tres on the bus "Radio". With a window the example stays open.
 
@@ -14,7 +14,7 @@ func _on_next_pressed() -> void:
 # Step 3: move the playlist.
 func _on_coin_inserted() -> void:
 	var start := AudioCommands.new()
-	start.add_command(commands.find_command(&"restart"))
+	start.add_command(commands.find_command(&"loud"))
 	start.add_command(commands.find_command(&"next"))
 	execute_commands(start)
 
@@ -39,7 +39,7 @@ func _ready() -> void:
 	%AllRadios.pressed.connect(_on_all_radios_pressed)
 	track_changed.connect(func(index: int, _stream: AudioStream) -> void: %Song.text = (stream as AudioStreamPlaylist).get_stream_name(index))
 
-	# Without a window: one press on each button, a ride in the car, then quit.
+	# Without a window: one press on each button, a ride in the car, another station, then quit.
 	if DisplayServer.get_name() == "headless":
 		_on_next_pressed()
 		await track_changed
@@ -48,10 +48,13 @@ func _ready() -> void:
 		await track_changed
 		print("After Next: ", %Song.text)
 		_on_coin_inserted()
-		await get_tree().create_timer(0.5).timeout
-		print("After the coin: ", %Song.text)
+		await get_tree().create_timer(0.7).timeout
+		print("After the coin: %s at %d dB" % [%Song.text, volume_db])
 		_on_all_radios_pressed()
 		$"../Car".enter_car()
 		await get_tree().create_timer(1.0).timeout
 		print("In the car: outside %d dB, inside %d dB" % [$"../Car/Outside".volume_db, $"../Car/Inside".volume_db])
+		$"../Car"._on_rock_pressed()
+		await get_tree().create_timer(2.5).timeout
+		print("The station of the car: ", $"../Car/Radio".stream.resource_path.get_file())
 		get_tree().quit()

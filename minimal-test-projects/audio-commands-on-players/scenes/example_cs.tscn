@@ -98,6 +98,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 6)
 [node name="Jukebox" type="AudioStreamPlayer3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1, 0)
 stream = ExtResource("3")
+volume_db = -12.0
 bus = &"Radio"
 script = ExtResource("1")
 Commands = ExtResource("4")
@@ -245,10 +246,20 @@ unique_name_in_owner = true
 layout_mode = 0
 offset_left = 24.0
 offset_top = 112.0
-offset_right = 636.0
+offset_right = 540.0
 offset_bottom = 146.0
 theme_override_font_sizes/font_size = 22
 text = "The song comes from the speaker on the roof."
+
+[node name="Rock" type="Button" parent="View/Volumes"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 556.0
+offset_top = 112.0
+offset_right = 636.0
+offset_bottom = 146.0
+tooltip_text = "Change the station of the car radio"
+text = "Rock"
 
 [node name="Jukebox" type="Panel" parent="View"]
 layout_mode = 0

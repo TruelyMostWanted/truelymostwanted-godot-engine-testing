@@ -4,7 +4,7 @@ namespace TruelyInteractive.AudioCommandsOnPlayers;
 
 /// <summary>
 /// Minimal example of Audio Commands On Players: the snippets of the wiki guide, in order. Same as scripts/gd/Example.gd.
-/// This script is the jukebox, Car.cs is step 4. Step 1 is the scene: the node Jukebox plays resources/radio.tres on the bus "Radio".
+/// This script is the jukebox, Car.cs is steps 4 and 6. Step 1 is the scene: the node Jukebox plays resources/radio.tres on the bus "Radio".
 /// With a window the example stays open.
 /// </summary>
 public partial class Example : AudioStreamPlayer3D
@@ -25,7 +25,7 @@ public partial class Example : AudioStreamPlayer3D
     public void OnCoinInserted()
     {
         var start = new AudioCommands();
-        start.AddCommand(command: Commands.FindCommand(name: "restart"));
+        start.AddCommand(command: Commands.FindCommand(name: "loud"));
         start.AddCommand(command: Commands.FindCommand(name: "next"));
         ExecuteCommands(commands: start);
     }
@@ -61,7 +61,7 @@ public partial class Example : AudioStreamPlayer3D
         GetNode<Button>(path: "%AllRadios").Pressed += OnAllRadiosPressed;
         TrackChanged += (index, _) => song.Text = ((AudioStreamPlaylist)Stream).GetStreamName(index: (int)index);
 
-        // Without a window: one press on each button, a ride in the car, then quit.
+        // Without a window: one press on each button, a ride in the car, another station, then quit.
         if (DisplayServer.GetName() == "headless")
         {
             OnNextPressed();
@@ -71,13 +71,16 @@ public partial class Example : AudioStreamPlayer3D
             await ToSignal(this, SignalName.TrackChanged);
             GD.Print("After Next: ", song.Text);
             OnCoinInserted();
-            await ToSignal(GetTree().CreateTimer(0.5), SceneTreeTimer.SignalName.Timeout);
-            GD.Print("After the coin: ", song.Text);
+            await ToSignal(GetTree().CreateTimer(0.7), SceneTreeTimer.SignalName.Timeout);
+            GD.Print($"After the coin: {song.Text} at {VolumeDb} dB");
             OnAllRadiosPressed();
             var car = GetNode<Car>(path: "../Car");
             car.EnterCar();
             await ToSignal(GetTree().CreateTimer(1.0), SceneTreeTimer.SignalName.Timeout);
             GD.Print($"In the car: outside {car.GetNode<AudioSpeaker3D>(path: "Outside").VolumeDb} dB, inside {car.GetNode<AudioSpeaker>(path: "Inside").VolumeDb} dB");
+            car.OnRockPressed();
+            await ToSignal(GetTree().CreateTimer(2.5), SceneTreeTimer.SignalName.Timeout);
+            GD.Print("The station of the car: ", car.GetNode<AudioStreamPlayer3D>(path: "Radio").Stream.ResourcePath.GetFile());
             GetTree().Quit();
         }
     }

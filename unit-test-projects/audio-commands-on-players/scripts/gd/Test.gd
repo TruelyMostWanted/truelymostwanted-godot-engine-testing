@@ -6,6 +6,8 @@ extends FeatureTest
 const COMMANDS_PATH := "res://resources/jukebox_commands.tres"
 const RADIO_PATH := "res://resources/radio.tres"
 const TONE_PATH := "res://resources/tone.tres"
+const ROCK_PATH := "res://resources/station_rock.tres"
+const CHANGE_PATH := "res://resources/station_change.tres"
 ## Longest wait for a change.
 const TIMEOUT_MSEC := 5000
 
@@ -28,6 +30,8 @@ func _run_tests() -> void:
 		_test_one_player(type)
 		_test_list(type)
 		await _test_playlist_moves(type)
+		await _test_use_transition(type)
+	await _test_coin()
 	await _test_same_list()
 	await _test_server()
 	for type: String in ["AudioSpeaker", "AudioSpeaker2D", "AudioSpeaker3D"]:
@@ -40,15 +44,24 @@ func _test_api() -> void:
 		expect(ClassDB.class_has_method(type, "execute_commands"), "REQ-22: %s has execute_commands()" % type)
 	expect_equal(AudioCommand.COMMAND_RESTART_TRACK, 20, "REQ-22: the value of Restart Track")
 	expect_equal(AudioCommand.COMMAND_FINISH_TRACK, 21, "REQ-22: the value of Finish Track")
+	expect_equal(AudioCommand.COMMAND_USE_TRANSITION, 22, "REQ-22: the value of Use Transition")
+	expect_equal(AudioCommand.new().transition_path, "", "REQ-22: transition_path is empty at first")
 
 
 func _test_saved_list() -> void:
 	var commands: AudioCommands = load(COMMANDS_PATH)
-	expect_equal(commands.commands.size(), 4, "REQ-22: the list of the guide has four commands")
+	expect_equal(commands.commands.size(), 6, "REQ-22: the list of the guide has six commands")
 	expect_equal(commands.find_command(&"next").command, AudioCommand.COMMAND_PLAY_NEXT, "REQ-22: next is Play Next")
 	expect_equal(commands.find_command(&"restart").command, AudioCommand.COMMAND_RESTART_TRACK, "REQ-22: restart is Restart Track")
 	expect_equal(commands.find_command(&"speaker_down").volume_db, -80.0, "REQ-22: speaker_down goes to -80 dB")
 	expect_equal(commands.find_command(&"speaker_up").fade_time, 0.5, "REQ-22: speaker_up takes half a second")
+	expect_equal(commands.find_command(&"loud").volume_db, 0.0, "REQ-22: loud goes to 0 dB")
+	var station: AudioCommand = commands.find_command(&"station_rock")
+	expect_equal(station.command, AudioCommand.COMMAND_USE_TRANSITION, "REQ-22: station_rock is Use Transition")
+	expect_equal(station.stream_path, ROCK_PATH, "REQ-22: station_rock names its playlist")
+	expect_equal(station.transition_path, CHANGE_PATH, "REQ-22: station_rock names its transition")
+	var change: AudioStreamTransition = load(CHANGE_PATH)
+	expect_equal(change.mode, AudioStreamTransition.MODE_FADE_OUT_IN, "REQ-22: the station changes with Fade Out In")
 	var radio: AudioStreamPlaylist = load(RADIO_PATH)
 	expect_equal(radio.streams.size(), 4, "REQ-22: the playlist of the example has four songs")
 
@@ -112,6 +125,59 @@ func _test_playlist_moves(type: String) -> void:
 	await _expect_move(radio, _command(AudioCommand.COMMAND_RESTART_TRACK), 2, "REQ-6: %s, Restart Track starts the song again" % type)
 	await _expect_move(radio, _command(AudioCommand.COMMAND_FINISH_TRACK), 3, "REQ-6: %s, Finish Track ends the song, the next one comes" % type)
 	radio.player.free()
+
+
+# REQ-2: the coin of step 3 of the guide. The jukebox gets loud, and the next song plays.
+func _test_coin() -> void:
+	var jukebox := Radio.new(_add("AudioStreamPlayer3D", "Jukebox"), _playlist(4))
+	jukebox.player.volume_db = -12.0
+	jukebox.player.play()
+	await _wait_change(jukebox, 0)
+	var commands: AudioCommands = load(COMMANDS_PATH)
+	var start := AudioCommands.new()
+	start.add_command(commands.find_command(&"loud"))
+	start.add_command(commands.find_command(&"next"))
+	expect_equal(jukebox.player.execute_commands(start), OK, "REQ-2: the coin runs loud and next as one list")
+	await _wait_change(jukebox, 1)
+	await _wait_until(func() -> bool: return jukebox.player.volume_db == 0.0)
+	expect_equal(jukebox.tracks, [0, 1], "REQ-2: the coin starts the next song")
+	expect_equal(jukebox.player.volume_db, 0.0, "REQ-2: the coin makes the jukebox loud")
+	jukebox.player.free()
+
+
+# REQ-24, REQ-26, REQ-32: step 6 of the guide, on the player itself and through the server.
+func _test_use_transition(type: String) -> void:
+	var station: AudioCommand = (load(COMMANDS_PATH) as AudioCommands).find_command(&"station_rock").duplicate()
+	station.channel = &"Served*"
+	var players: Array[Variant] = [_add(type, "Direct"), _add(type, "Served1"), _add(type, "Served2")]
+	for player: Variant in players:
+		player.stream = load(RADIO_PATH)
+		player.play()
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	var start: int = Time.get_ticks_msec()
+	expect_equal(players[0].execute(station), OK, "REQ-32: %s runs Use Transition" % type)
+	expect_equal(AudioStreamPlayerServer.execute(station), OK, "REQ-32: the server runs Use Transition on %s" % type)
+	for player: Variant in players:
+		expect_equal(player.stream.resource_path, RADIO_PATH, "REQ-24: %s %s fades the old station out first" % [type, player.name])
+	await _wait_until(func() -> bool: return players.all(func(player: Variant) -> bool: return player.stream.resource_path == ROCK_PATH))
+	expect(Time.get_ticks_msec() - start > 700, "REQ-24: %s waits for the fade out of the transition file" % type)
+	await _wait_until(func() -> bool: return players.all(func(player: Variant) -> bool: return not player.is_fading()))
+	for player: Variant in players:
+		expect_equal(player.stream.resource_path, ROCK_PATH, "REQ-24: %s %s plays the new station" % [type, player.name])
+		expect_equal(player.get_fade_gain(), 1.0, "REQ-24: %s %s is loud again" % [type, player.name])
+
+	# The station that plays goes on.
+	var playback: AudioStreamPlayback = players[0].get_stream_playback()
+	var position: float = players[0].get_playback_position()
+	expect(position > 0.0, "REQ-26: %s, the station has a position" % type)
+	expect_equal(players[0].execute(station), OK, "REQ-26: %s, the same station again is no error" % type)
+	expect(not players[0].is_fading(), "REQ-26: %s, the same station again starts no fade" % type)
+	await _wait_until(func() -> bool: return players[0].get_playback_position() > position)
+	expect(players[0].get_playback_position() > position, "REQ-26: %s, the position goes on" % type)
+	expect(players[0].get_stream_playback() == playback, "REQ-26: %s, the station did not start again" % type)
+	for player: Variant in players:
+		player.free()
 
 
 # REQ-3: a player does not read the channel, so one list works on the node and through the server.
@@ -238,6 +304,13 @@ func _silence() -> AudioStreamWAV:
 	data.resize(30 * 44100 * 2)
 	wav.data = data
 	return wav
+
+
+## Waits until the condition is true.
+func _wait_until(condition: Callable) -> void:
+	var deadline: int = Time.get_ticks_msec() + TIMEOUT_MSEC
+	while not condition.call() and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
 
 
 ## Waits until track_changed came more than count times.
