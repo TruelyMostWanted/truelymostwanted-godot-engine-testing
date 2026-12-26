@@ -1,0 +1,32 @@
+[gd_resource type="FlowGraph" format=3]
+
+[ext_resource type="Script" path="res://skill-trees-quests-and-recipes/scripts/gd/quest_step.gd" id="1_03inl"]
+
+[sub_resource type="FlowStartNode" id="FlowStartNode_jmqjc"]
+
+[sub_resource type="FlowNode" id="FlowNode_8lfvo"]
+editor_position = Vector2(200, 0)
+script = ExtResource("1_03inl")
+text = "Find the sword"
+exits = PackedStringArray("done")
+
+[sub_resource type="FlowNode" id="FlowNode_bpdca"]
+editor_position = Vector2(400, 0)
+script = ExtResource("1_03inl")
+text = "Who gets the sword?"
+exits = PackedStringArray("king", "thief")
+
+[sub_resource type="FlowEndNode" id="FlowEndNode_5ngd1"]
+editor_position = Vector2(600, 0)
+end_name = &"king"
+
+[sub_resource type="FlowEndNode" id="FlowEndNode_5nie0"]
+editor_position = Vector2(600, 100)
+end_name = &"thief"
+
+[resource]
+start_node_id = 0
+node_ids = PackedInt32Array(0, 1, 2, 3, 4)
+nodes = Array[FlowNode]([SubResource("FlowStartNode_jmqjc"), SubResource("FlowNode_8lfvo"), SubResource("FlowNode_bpdca"), SubResource("FlowEndNode_5ngd1"), SubResource("FlowEndNode_5nie0")])
+connections = [0, &"out", 1, &"in", 1, &"done", 2, &"in", 2, &"king", 3, &"in", 2, &"thief", 4, &"in"]
+next_node_id = 5
