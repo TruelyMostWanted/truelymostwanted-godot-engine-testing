@@ -136,7 +136,7 @@ public partial class Test : FeatureTest
         list.AddCommand(command: new VideoCommand { Command = VideoCommand.CommandEnum.SetVolume, VolumeDb = -6.0f });
         ExpectEqual(list.Commands.Count, 4, "REQ-2: AddCommand() adds at the end");
         ExpectEqual(player.ExecuteCommands(commands: list), Error.Ok, "REQ-2: a list without a mistake gives Ok");
-        ExpectEqual(player.VolumeDb, -6.0f, "REQ-2: the last volume counts, so the order is kept");
+        ExpectVolume(player, -6.0f, "REQ-2: the last volume counts, so the order is kept");
         await WaitUntil(() => player.GetCurrentTrackIndex() == 1);
         ExpectEqual(player.GetCurrentTrackIndex(), 1, "REQ-2: first film 0, then the next one");
 
@@ -149,7 +149,7 @@ public partial class Test : FeatureTest
         string errors = _log.Take();
         Expect(errors.Contains("'Set Speed' needs a speed above 0, got 0."), "REQ-2: the message names the speed");
         Expect(errors.Contains("res://resources/missing.webm"), "REQ-2: the second mistake gives its error too");
-        ExpectEqual(player.VolumeDb, -9.0f, "REQ-2: the commands after a mistake still run");
+        ExpectVolume(player, -9.0f, "REQ-2: the commands after a mistake still run");
         Expect(player.IsPlaying() && player.SpeedScale == 1.0f, "REQ-2: a command with a mistake changes nothing");
         player.Free();
     }
@@ -255,9 +255,9 @@ public partial class Test : FeatureTest
         await Wait(0.5);
         Expect(player.VolumeDb < -7.0f && player.VolumeDb > -13.0f, $"REQ-10: it is on its way at half of the time ({player.VolumeDb:F1} dB)");
         await Wait(0.7);
-        ExpectEqual(player.VolumeDb, -20.0f, "REQ-10: it ends exactly at the volume");
+        ExpectVolume(player, -20.0f, "REQ-10: it ends exactly at the volume");
         player.Execute(command: new VideoCommand { Command = VideoCommand.CommandEnum.SetVolume, VolumeDb = -5.0f, FadeTime = -1.0f });
-        ExpectEqual(player.VolumeDb, -5.0f, "REQ-10: a negative time sets it at once");
+        ExpectVolume(player, -5.0f, "REQ-10: a negative time sets it at once");
         player.Free();
     }
 
@@ -321,12 +321,12 @@ public partial class Test : FeatureTest
         command.Set("command", 8);
         command.Set("volume_db", -12.0);
         ExpectEqual(player.Call("execute", command).As<Error>(), Error.Ok, "REQ-22: execute() runs by its name");
-        ExpectEqual(player.Get("volume_db").AsSingle(), -12.0f, "REQ-22: with the values set by name");
+        ExpectVolume(player, -12.0f, "REQ-22: with the values set by name");
         command.Set("volume_db", -3.0);
         var list = ClassDB.Instantiate("VideoCommands").As<Resource>();
         list.Call("add_command", command);
         ExpectEqual(player.Call("execute_commands", list).As<Error>(), Error.Ok, "REQ-22: execute_commands() runs by its name");
-        ExpectEqual(player.Get("volume_db").AsSingle(), -3.0f, "REQ-22: and runs the list");
+        ExpectVolume(player, -3.0f, "REQ-22: and runs the list");
         player.Free();
     }
 
@@ -337,7 +337,7 @@ public partial class Test : FeatureTest
         ExpectEqual(player.IsProcessingInternal(), untouched.IsProcessingInternal(), "REQ-23: a player without a command does no extra work");
         player.Execute(command: new VideoCommand { Command = VideoCommand.CommandEnum.SetVolume, VolumeDb = -20.0f, FadeTime = 0.2f });
         await Wait(0.5);
-        ExpectEqual(player.VolumeDb, -20.0f, "REQ-23: a volume move runs on a stopped player too");
+        ExpectVolume(player, -20.0f, "REQ-23: a volume move runs on a stopped player too");
         ExpectEqual(player.IsProcessingInternal(), untouched.IsProcessingInternal(), "REQ-23: after the move the player does no extra work");
         player.Free();
         untouched.Free();
@@ -363,6 +363,13 @@ public partial class Test : FeatureTest
         player.Execute(command: new VideoCommand { Command = kind });
         await WaitUntil(() => player.GetCurrentTrackIndex() == index);
         ExpectEqual(player.GetCurrentTrackIndex(), index, message);
+    }
+
+    /// <summary>The player keeps the volume linear, so its value in dB is not exact to the last digit.</summary>
+    private void ExpectVolume(Node player, float volumeDb, string message)
+    {
+        float now = player.Get("volume_db").AsSingle();
+        Expect(Math.Abs(now - volumeDb) < 0.001f, $"{message} (expected {volumeDb} dB, got {now} dB)");
     }
 
     private async Task Wait(double seconds)

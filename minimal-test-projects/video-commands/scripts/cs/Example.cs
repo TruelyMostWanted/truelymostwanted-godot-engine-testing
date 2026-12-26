@@ -1,3 +1,4 @@
+using System;
 using Godot;
 
 namespace TruelyInteractive.VideoCommands;
@@ -44,7 +45,7 @@ public partial class Example : Node3D
         voice.FadeTime = 0.5f;
         tv.Execute(command: voice);
         await ToSignal(GetTree().CreateTimer(timeSec: 1.0), SceneTreeTimer.SignalName.Timeout);
-        GD.Print("The film sound is at ", tv.VolumeDb, " dB");
+        GD.Print(FormattableString.Invariant($"The film sound is at {tv.VolumeDb:F1} dB"));
 
         // 4. End a cutscene with a list: the AnimationPlayer calls OnEnd()
         tv.Stop();
@@ -52,7 +53,7 @@ public partial class Example : Node3D
         film.Play();
         GetNode<AnimationPlayer>(path: "AnimationPlayer").Play(name: "scene");
         await ToSignal(GetTree().CreateTimer(timeSec: 3.5), SceneTreeTimer.SignalName.Timeout);
-        GD.Print("The cutscene shows ", film.Stream.ResourcePath.GetFile(), " at ", film.VolumeDb, " dB");
+        GD.Print(FormattableString.Invariant($"The cutscene shows {film.Stream.ResourcePath.GetFile()} at {film.VolumeDb:F1} dB"));
 
         // 5. Slow replay
         var slow = new VideoCommand();

@@ -7,3 +7,9 @@ minimal-test-projects/environment-transition-areas/resources/assets/ground.gdsha
 minimal-test-projects/environment-transition-areas/resources/assets/plants.gdshader	shader	developer (AI agent)	made here	own
 minimal-test-projects/environment-transition-areas/resources/assets/valley_sky.gdshader	shader	developer (AI agent)	made here	own
 minimal-test-projects/environment-transition-areas/resources/assets/water.gdshader	shader	developer (AI agent)	made here	own
+minimal-test-projects/video-commands/resources/film_1.webm	video	developer (AI agent)	made here, gradient of ffmpeg with a tone	own
+minimal-test-projects/video-commands/resources/film_2.webm	video	developer (AI agent)	made here, gradient of ffmpeg with a tone	own
+minimal-test-projects/video-commands/resources/credits.webm	video	developer (AI agent)	made here, gradient of ffmpeg with a tone	own
+unit-test-projects/video-commands/resources/film_a.webm	video	developer (AI agent)	made here, test sources of ffmpeg with a tone	own
+unit-test-projects/video-commands/resources/film_b.webm	video	developer (AI agent)	made here, test sources of ffmpeg with a tone	own
+unit-test-projects/video-commands/resources/film_c.ogv	video	developer (AI agent)	made here, test sources of ffmpeg with a tone	own

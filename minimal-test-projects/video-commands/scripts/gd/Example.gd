@@ -32,7 +32,7 @@ func _ready() -> void:
 	voice.fade_time = 0.5
 	$TV.execute(voice)
 	await get_tree().create_timer(1.0).timeout
-	print("The film sound is at ", $TV.volume_db, " dB")
+	print("The film sound is at %.1f dB" % $TV.volume_db)
 
 	# 4. End a cutscene with a list: the AnimationPlayer calls _on_end()
 	$TV.stop()
@@ -40,7 +40,7 @@ func _ready() -> void:
 	$Film.play()
 	$AnimationPlayer.play("scene")
 	await get_tree().create_timer(3.5).timeout
-	print("The cutscene shows ", $Film.stream.resource_path.get_file(), " at ", $Film.volume_db, " dB")
+	print("The cutscene shows %s at %.1f dB" % [$Film.stream.resource_path.get_file(), $Film.volume_db])
 
 	# 5. Slow replay
 	var slow := VideoCommand.new()

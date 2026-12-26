@@ -109,7 +109,7 @@ func _test_list() -> void:
 	list.add_command(_command(VideoCommand.COMMAND_SET_VOLUME, {"volume_db": -6.0}))
 	expect_equal(list.commands.size(), 4, "REQ-2: add_command() adds at the end")
 	expect_equal(player.execute_commands(list), OK, "REQ-2: a list without a mistake gives OK")
-	expect_equal(player.volume_db, -6.0, "REQ-2: the last volume counts, so the order is kept")
+	_expect_volume(player, -6.0, "REQ-2: the last volume counts, so the order is kept")
 	await _wait_until(func() -> bool: return player.get_current_track_index() == 1)
 	expect_equal(player.get_current_track_index(), 1, "REQ-2: first film 0, then the next one")
 
@@ -122,7 +122,7 @@ func _test_list() -> void:
 	var errors: String = _log.take()
 	expect(errors.contains("'Set Speed' needs a speed above 0, got 0."), "REQ-2: the message names the speed")
 	expect(errors.contains("res://resources/missing.webm"), "REQ-2: the second mistake gives its error too")
-	expect_equal(player.volume_db, -9.0, "REQ-2: the commands after a mistake still run")
+	_expect_volume(player, -9.0, "REQ-2: the commands after a mistake still run")
 	expect(player.is_playing() and player.speed_scale == 1.0, "REQ-2: a command with a mistake changes nothing")
 	player.free()
 
@@ -221,9 +221,9 @@ func _test_volume() -> void:
 	await _wait(0.5)
 	expect(player.volume_db < -7.0 and player.volume_db > -13.0, "REQ-10: it is on its way at half of the time (%.1f dB)" % player.volume_db)
 	await _wait(0.7)
-	expect_equal(player.volume_db, -20.0, "REQ-10: it ends exactly at the volume")
+	_expect_volume(player, -20.0, "REQ-10: it ends exactly at the volume")
 	player.execute(_command(VideoCommand.COMMAND_SET_VOLUME, {"volume_db": -5.0, "fade_time": -1.0}))
-	expect_equal(player.volume_db, -5.0, "REQ-10: a negative time sets it at once")
+	_expect_volume(player, -5.0, "REQ-10: a negative time sets it at once")
 	player.free()
 
 
@@ -283,12 +283,12 @@ func _test_by_name() -> void:
 	command.set("command", 8)
 	command.set("volume_db", -12.0)
 	expect_equal(player.call("execute", command), OK, "REQ-22: execute() runs by its name")
-	expect_equal(player.get("volume_db"), -12.0, "REQ-22: with the values set by name")
+	_expect_volume(player, -12.0, "REQ-22: with the values set by name")
 	command.set("volume_db", -3.0)
 	var list: Resource = ClassDB.instantiate("VideoCommands")
 	list.call("add_command", command)
 	expect_equal(player.call("execute_commands", list), OK, "REQ-22: execute_commands() runs by its name")
-	expect_equal(player.get("volume_db"), -3.0, "REQ-22: and runs the list")
+	_expect_volume(player, -3.0, "REQ-22: and runs the list")
 	player.free()
 
 
@@ -298,7 +298,7 @@ func _test_no_work_while_idle() -> void:
 	expect_equal(player.is_processing_internal(), untouched.is_processing_internal(), "REQ-23: a player without a command does no extra work")
 	player.execute(_command(VideoCommand.COMMAND_SET_VOLUME, {"volume_db": -20.0, "fade_time": 0.2}))
 	await _wait(0.5)
-	expect_equal(player.volume_db, -20.0, "REQ-23: a volume move runs on a stopped player too")
+	_expect_volume(player, -20.0, "REQ-23: a volume move runs on a stopped player too")
 	expect_equal(player.is_processing_internal(), untouched.is_processing_internal(), "REQ-23: after the move the player does no extra work")
 	player.free()
 	untouched.free()
@@ -330,6 +330,12 @@ func _expect_track(player: VideoStreamPlayer, kind: VideoCommand.Command, index:
 	player.execute(_command(kind))
 	await _wait_until(func() -> bool: return player.get_current_track_index() == index)
 	expect_equal(player.get_current_track_index(), index, message)
+
+
+## The player keeps the volume linear, so its value in dB is not exact to the last digit.
+func _expect_volume(player: Node, volume_db: float, message: String) -> void:
+	var now: float = player.get("volume_db")
+	expect(absf(now - volume_db) < 0.001, "%s (expected %s dB, got %s dB)" % [message, volume_db, now])
 
 
 func _wait(seconds: float) -> void:
