@@ -8,9 +8,9 @@ const SPEED := 6.0
 const BORDER := -4.0
 
 ## Where the walker goes by himself, in meters along the road.
-@export var stops: PackedFloat32Array = [2, 11, 2, -20]
+@export var stops: PackedFloat32Array = PackedFloat32Array([2, 11, 2, -20])
 ## What the check without a window has to hear.
-@export var songs: PackedStringArray = ["forest", "calm", "river", "calm", "forest"]
+@export var songs: PackedStringArray = PackedStringArray(["forest", "calm", "river", "calm", "forest"])
 
 var _route: PackedFloat32Array
 var _heard: PackedStringArray

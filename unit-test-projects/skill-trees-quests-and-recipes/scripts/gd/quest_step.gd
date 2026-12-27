@@ -4,7 +4,7 @@ class_name QuestStep extends FlowNode
 ## A step of a quest. It waits until the game continues through one of its exits.
 
 @export var text: String
-@export var exits: PackedStringArray = ["done"]:
+@export var exits: PackedStringArray = PackedStringArray(["done"]):
 	set(value):
 		exits = value
 		notify_ports_changed()
