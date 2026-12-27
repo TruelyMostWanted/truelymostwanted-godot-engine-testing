@@ -328,7 +328,8 @@ func _test_window_size() -> void:
 	add_child(square)
 	window.size = Vector2i(640, 360)
 	await _wait(0.2)
-	var clip_size: Vector2i = window.size
+	# On the web the page decides the size of the game, and Window.size only holds what was asked for.
+	var clip_size: Vector2i = DisplayServer.window_get_size() if OS.has_feature("web") else window.size
 	var count: int = _saved_paths.size()
 	ClipRecorderServer.start_recording(null, options)
 	await _wait(0.2)
