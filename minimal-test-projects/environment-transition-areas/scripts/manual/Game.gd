@@ -54,8 +54,53 @@ func _ready() -> void:
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	_choose(0)
 	_show_at_once(CLEAR_DAY)
+	if OS.has_feature("web"):
+		await _show_all_once()
 	if "--tour" in OS.get_cmdline_user_args():
 		_start_tour()
+
+
+## In the browser the game stands still while a shader is built, and that happens when it is first seen. So every look
+## and the middle of every change are shown once behind black, before the walk starts: from above, in the forest where
+## no lamp reaches, and from the walker.
+func _show_all_once() -> void:
+	_is_starting_tour = true # No keys and no tour yet.
+	set_process(false)
+	_hud.cover()
+	_world.set_block_signals(true) # These changes are none of the walk.
+	var near := get_viewport().get_camera_3d()
+	var above := Camera3D.new()
+	var forest := Camera3D.new()
+	for camera: Camera3D in [above, forest]:
+		camera.far = near.far
+		add_child(camera)
+	above.look_at_from_position(Vector3(0.0, 60.0, 130.0), Vector3(10.0, 0.0, -10.0))
+	forest.look_at_from_position(_road.sample_baked(85.0) + Vector3.UP * 2.0, _road.sample_baked(94.0) + Vector3.UP * 2.0)
+	var cameras: Array[Camera3D] = [above, forest, near]
+
+	for look: Environment in [EVENING, STORM_NIGHT, FOGGY_FOREST, CLEAR_DAY]:
+		_from = _now.duplicate()
+		_look = look
+		_world.transition_to(look, TRANSITIONS[0])
+		for weight: float in [0.5, 1.0]:
+			_move_companions(weight)
+			await _show_from(cameras)
+		_world.environment = look # Without the look before it, some shaders are others.
+		await _show_from(cameras)
+
+	above.queue_free()
+	forest.queue_free()
+	_world.set_block_signals(false)
+	_show_at_once(CLEAR_DAY)
+	set_process(true)
+	_is_starting_tour = false
+	_hud.fade(0.0)
+
+
+func _show_from(cameras: Array[Camera3D]) -> void:
+	for camera: Camera3D in cameras:
+		camera.make_current()
+		await get_tree().process_frame
 
 
 func _process(delta: float) -> void:

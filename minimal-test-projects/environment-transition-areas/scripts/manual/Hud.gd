@@ -41,6 +41,11 @@ func show_tour(is_on: bool) -> void:
 	$Tour.visible = is_on
 
 
+## Black at once, until fade() takes it away.
+func cover() -> void:
+	$Fade.color.a = 1.0
+
+
 ## 1 is black, 0 is clear. Wait for it with await.
 func fade(alpha: float) -> void:
 	var tween := create_tween()
