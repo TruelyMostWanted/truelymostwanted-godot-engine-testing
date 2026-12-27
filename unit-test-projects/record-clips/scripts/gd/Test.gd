@@ -189,6 +189,8 @@ func _test_window_clip() -> void:
 
 
 func _test_view_clip() -> void:
+	if _is_skipped_on_web("REQ-2, 3, 22, 26"):
+		return
 	var path: String = await _record(_view)
 	await _play(path)
 	var method: String = RenderingServer.get_current_rendering_method()
@@ -222,6 +224,8 @@ func _test_last_pictures() -> void:
 
 
 func _test_silent_clip() -> void:
+	if _is_skipped_on_web("REQ-4"):
+		return
 	var path: String = await _record(_view, load("res://resources/silent_webm.tres"))
 	await _play(path)
 	expect(_picture != null and _length > 0.5, "REQ-4: a WebM without sound plays")
@@ -242,6 +246,8 @@ func _test_chosen_options() -> void:
 	var own_path: String = FOLDER.path_join("own/clip.gif")
 	path = await _record(_view, null, own_path)
 	expect(path == own_path and FileAccess.get_file_as_bytes(own_path).slice(0, 6).get_string_from_ascii() == "GIF89a", "REQ-6: the ending of an own path picks the format")
+	if _is_skipped_on_web("REQ-6, the project settings without options"):
+		return
 	ProjectSettings.set_setting("display/clips/max_height", 90)
 	path = await _record(_view)
 	ProjectSettings.set_setting("display/clips/max_height", 0)
@@ -250,6 +256,8 @@ func _test_chosen_options() -> void:
 
 
 func _test_longest_time() -> void:
+	if _is_skipped_on_web("REQ-9"):
+		return
 	var options := ClipRecordingOptions.new()
 	options.max_length = 1.0
 	var count: int = _saved_paths.size()
@@ -263,6 +271,8 @@ func _test_longest_time() -> void:
 
 
 func _test_cancel() -> void:
+	if _is_skipped_on_web("REQ-10"):
+		return
 	var path: String = FOLDER.path_join("cancelled.webm")
 	var count: int = _saved_paths.size()
 	for while_saving: bool in [false, true]:
@@ -280,6 +290,8 @@ func _test_cancel() -> void:
 
 
 func _test_slow_game() -> void:
+	if _is_skipped_on_web("REQ-13"):
+		return
 	var max_fps: int = Engine.max_fps
 	Engine.max_fps = 5
 	var path: String = await _record(_view)
@@ -293,6 +305,8 @@ func _test_slow_game() -> void:
 
 
 func _test_pause_and_slow_motion() -> void:
+	if _is_skipped_on_web("REQ-15"):
+		return
 	get_tree().paused = true
 	Engine.time_scale = 0.25
 	var path: String = await _record(_view)
@@ -331,6 +345,8 @@ func _test_window_size() -> void:
 
 
 func _test_unwritable_file() -> void:
+	if _is_skipped_on_web("REQ-17"):
+		return
 	var blocker: String = FOLDER.path_join("blocker")
 	FileAccess.open(blocker, FileAccess.WRITE).close()
 	var path: String = blocker.path_join("clip.webm")
@@ -340,6 +356,8 @@ func _test_unwritable_file() -> void:
 
 
 func _test_removed_view() -> void:
+	if _is_skipped_on_web("REQ-18, a removed view"):
+		return
 	var view: SubViewport = _view.duplicate()
 	add_child(view)
 	var count: int = _saved_paths.size()
@@ -374,6 +392,14 @@ func _test_quit() -> void:
 
 
 func _test_wrong_start() -> void:
+	if not _is_skipped_on_web("REQ-19, a second start"):
+		await _test_second_start()
+	var wrong: String = FOLDER.path_join("clip.mp4")
+	expect_equal(ClipRecorderServer.start_recording(_view, null, wrong), ERR_FILE_UNRECOGNIZED, "REQ-19: another file ending gives an error")
+	expect(ClipRecorderServer.get_state() == ClipRecorderServer.STATE_IDLE and not FileAccess.file_exists(wrong), "REQ-19: a wrong ending breaks nothing")
+
+
+func _test_second_start() -> void:
 	var first: String = FOLDER.path_join("first.webm")
 	var count: int = _saved_paths.size()
 	expect_equal(ClipRecorderServer.start_recording(_view, null, first), OK, "REQ-19: a clip with an own path starts")
@@ -383,9 +409,6 @@ func _test_wrong_start() -> void:
 	ClipRecorderServer.stop_recording()
 	var path: String = await _wait_saved(count)
 	expect_equal(path, first, "REQ-19: the running clip is saved")
-	var wrong: String = FOLDER.path_join("clip.mp4")
-	expect_equal(ClipRecorderServer.start_recording(_view, null, wrong), ERR_FILE_UNRECOGNIZED, "REQ-19: another file ending gives an error")
-	expect(ClipRecorderServer.get_state() == ClipRecorderServer.STATE_IDLE and not FileAccess.file_exists(wrong), "REQ-19: a wrong ending breaks nothing")
 
 
 func _test_record_key() -> void:
@@ -399,6 +422,15 @@ func _test_record_key() -> void:
 		await _wait(0.5)
 	var path: String = await _wait_saved(count)
 	expect(FileAccess.file_exists(path), "REQ-25: the steps of the guide save a clip")
+
+
+## On the web the browser records the whole game, so a SubViewport as WebM is not possible there (class page of
+## ClipRecorderServer). The checks that need one are left out on the web only.
+func _is_skipped_on_web(checks: String) -> bool:
+	if not OS.has_feature("web"):
+		return false
+	print("  SKIP  %s: the web records no SubViewport as WebM" % checks)
+	return true
 
 
 ## Waits in real time, also in a paused game, in slow motion and with few frames.
