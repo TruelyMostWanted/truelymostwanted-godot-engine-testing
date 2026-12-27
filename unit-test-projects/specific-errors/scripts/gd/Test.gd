@@ -252,11 +252,15 @@ func _test_save() -> void:
 
 
 ## REQ-24. The first request may be finished already, so the second one is canceled.
+## Without threads (a web export built without them) a save is over when the call returns: cancel() does nothing then.
 func _test_canceled_save() -> void:
 	var first: SaveRequest = ResourceSaver.save_threaded_request(Resource.new(), DIR + "/canceled.res")
 	var second: SaveRequest = ResourceSaver.save_threaded_request(Resource.new(), DIR + "/canceled.res")
 	second.cancel()
-	expect_equal(second.result.error, _exact(ERR_CANCELED, ERR_SKIP), "canceled: SaveRequest")
+	if OS.has_feature("threads"):
+		expect_equal(second.result.error, _exact(ERR_CANCELED, ERR_SKIP), "canceled: SaveRequest")
+	else:
+		expect_equal([second.state, second.result.error, FileAccess.file_exists(DIR + "/canceled.res")], [SaveRequest.STATE_FINISHED, OK, true], "canceled: SaveRequest without threads is saved already")
 	await _wait_until(func() -> bool: return first.state != SaveRequest.STATE_RUNNING)
 	expect_equal(first.state, SaveRequest.STATE_FINISHED, "canceled: the first save ends")
 	_finished += 1
