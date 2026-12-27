@@ -12,8 +12,6 @@ namespace TruelyInteractive.LargeDataTables;
 public partial class Test : FeatureTest
 {
     private const string Path = "user://large_view.csv";
-    /// <summary>Edits and save need a binary .gdtable: a CSV view is read-only by design (DataTableView doc, #879).</summary>
-    private const string GdPath = "user://large_view.gdtable";
     private const int Rows = 20000;
     private static readonly string[] Names = ["banana", "Apple", "apple", "éclair", "zebra", "common_prefix_b", "common_prefix_a", "common_pre", "Zulu", "mango"];
 
@@ -25,11 +23,10 @@ public partial class Test : FeatureTest
         await TestOpenAndPages();
         await TestSort();
         await TestFilter();
-        await TestEditsAndSave();
+        await TestReadOnly();
         TestBudget();
         await TestContainer();
         DirAccess.RemoveAbsolute(Path);
-        DirAccess.RemoveAbsolute(GdPath);
     }
 
     private static void WriteFile()
@@ -156,49 +153,16 @@ public partial class Test : FeatureTest
         view.Close();
     }
 
-    private async Task TestEditsAndSave()
+    private async Task TestReadOnly()
     {
-        DataTable seed = LoadFull(Path);
-        ResourceSaver.Save(seed, GdPath);
-        DataTableView view = await Open(GdPath);
-        DataTable table = view.GetTable();
-        Expect(!view.IsModified(), "a new view has no edits");
-        ExpectEqual(view.SetCell(3, 2, 999), Error.Ok, "SetCell edits a cell of the page");
-        ExpectEqual(table.GetCell(3, 2).AsInt32(), 999, "the page shows the edit");
-        int insertedId = view.InsertRow(2, new Dictionary { { "id", 5000 }, { "name", "inserted" } });
-        ExpectEqual(insertedId, Rows, "InsertRow returns the new row id");
-        int[] removed = view.RemoveRows([5, 6]);
-        ExpectEqual(string.Join(",", removed), "4,5", "RemoveRows returns the row ids");
-        ExpectEqual(view.GetRowCount(), Rows - 1, "the view has the edits");
-        Expect(view.IsModified(), "IsModified after edits");
-        ExpectEqual(view.EraseCell(3, 2), Error.Ok, "EraseCell");
-        Expect(!table.HasCell(3, 2), "the cell is absent");
-        ExpectEqual(view.SetRowCell(3, 2, 7), Error.Ok, "SetRowCell by row id");
-        ExpectEqual(view.GetRowValues(3)["score"].AsInt32(), 7, "GetRowValues has the edits");
-        ExpectEqual(view.RestoreRows(removed, new int[] { 5, 6 }), Error.Ok, "RestoreRows brings removed rows back");
-        ExpectEqual(view.GetRowCount(), Rows + 1, "the rows are back");
-        ExpectEqual(view.FindViewRow(4), 5, "FindViewRow");
-        ExpectEqual(view.RestoreRows(removed, new int[] { 5, 6 }), Error.Ok, "RestoreRows of rows that are not removed is accepted");
-        ExpectEqual(view.GetRowCount(), Rows + 1, "RestoreRows of rows that are not removed adds no row");
-        view.RemoveRows([5, 6]);
-        ExpectEqual(view.Save(), Error.Ok, "Save writes the file");
+        Expect(!new DataTableView().IsReadOnly(), "a closed view is not read-only");
+        DataTableView view = await Open();
+        Expect(view.IsReadOnly(), "an open view is read-only");
+        ExpectEqual(view.GetRowValues(4)["id"].AsInt32(), 4, "GetRowValues reads a row by its id");
+        ExpectEqual(view.Sort(0, DataTable.SortOrder.Descending), Error.Ok, "Sort a read-only view");
         await WaitReady(view);
-        ExpectEqual(view.GetGeneration(), 1, "a save is a new generation");
-        Expect(!view.IsModified(), "no edits after the save");
-        ExpectEqual(view.GetRowCount(), Rows - 1, "the saved file has the edits");
-        ExpectEqual(view.TranslateRowId(Rows, 0), 2, "the inserted row got its place");
-        ExpectEqual(view.TranslateRowId(4, 0), -1, "a removed and saved row has no id");
-        ExpectEqual(view.TranslateRowId(6, 0), 5, "later rows moved up");
-        int row = view.InsertRowAt(view.GetRowCount(), new Dictionary { { "id", 4 } });
-        view.RegisterRowAlias(4, 0, row);
-        ExpectEqual(view.TranslateRowId(4, 0), row, "an alias finds a revived row");
-        view.ClearHistory();
-        ExpectEqual(view.TranslateRowId(6, 0), -1, "ClearHistory forgets the remaps");
-        DataTable saved = ResourceLoader.Load<DataTable>(GdPath, null, ResourceLoader.CacheMode.Ignore);
-        ExpectEqual(saved.GetRowCount(), Rows - 1, "the file on disk has the edits");
-        ExpectEqual(saved.GetCell(2, 0).AsInt32(), 5000, "the inserted row is in the file");
+        ExpectEqual(view.FindViewRow(4), Rows - 5, "FindViewRow finds the row in the sorted view");
         view.Close();
-        WriteFile();
     }
 
     private void TestBudget()

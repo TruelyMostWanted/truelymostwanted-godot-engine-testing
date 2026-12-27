@@ -8,7 +8,7 @@ namespace TruelyInteractive.UserClassRows;
 /// <summary>Full API test of typed rows: the deserializers of the formats into your own classes and DataTableArrayIndex. Same tests as scripts/gd/Test.gd, except hot reload: that is GDScript-only.</summary>
 public partial class Test : TruelyInteractive.UserClassRowsCsharp.TestCsharp
 {
-    private static readonly string[] Formats = { "csv", "json", "ini", "xml", "yaml", "toml", "gdtable" };
+    private static readonly string[] Formats = { "csv", "json", "ini", "xml", "yaml", "toml", "tres" };
 
     protected override Task RunTests()
     {
@@ -160,7 +160,7 @@ public partial class Test : TruelyInteractive.UserClassRowsCsharp.TestCsharp
     {
         var items = MakeItems();
         var layout = DataLayout.CreateFromArray((Godot.Collections.Array)items);
-        foreach (var format in new[] { "csv", "json", "gdtable" })
+        foreach (var format in new[] { "csv", "json" })
         {
             var path = "user://user_class_rows_cs_each." + format;
             ExpectEqual(SaveRows((Godot.Collections.Array)items, path), Error.Ok, $"{format}: each: save");
@@ -243,10 +243,10 @@ public partial class Test : TruelyInteractive.UserClassRowsCsharp.TestCsharp
     private void TestColumnHooks()
     {
         var items = MakeItems();
-        var path = "user://user_class_rows_cs_columns.gdtable";
+        var path = "user://user_class_rows_cs_columns.csv";
         ExpectEqual(SaveRows((Godot.Collections.Array)items, path), Error.Ok, "hooks: save");
         var reader = new DataTableReader();
-        ExpectEqual(reader.Open(path), Error.Ok, "hooks: Open");
+        ExpectEqual(reader.Open(path, DataLayout.CreateFromArray((Godot.Collections.Array)items)), Error.Ok, "hooks: Open");
         var names = new System.Collections.Generic.List<string>();
         foreach (var column in reader.GetColumns())
         {

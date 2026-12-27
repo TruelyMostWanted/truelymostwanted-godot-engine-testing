@@ -164,14 +164,31 @@ public partial class Example : Node
         int attack = levels.GetValue(2, "attack").AsInt32();
         GD.Print("Level 2 attack: ", attack);
 
-        // The key column is marked in the file: CSV leaves the corner cell empty, XML writes key="Level".
-        const string matrixPath = "user://levels_example.gdtable";
-        ResourceSaver.Save(levels, matrixPath);
+        // A dictionary of records names its rows: the reader calls that column Key.
+        const string levelsPath = "user://levels_example.json";
+        JsonSerializer.SerializeToFile(levelsPath, new Dictionary
+        {
+            { "level_1", new Dictionary { { "hp", 10 }, { "attack", 3 } } },
+            { "level_2", new Dictionary { { "hp", 20 }, { "attack", 12 } } },
+        });
         var reader = new DataTableReader();
-        reader.Open(matrixPath);
+        reader.Open(levelsPath);
+        GD.Print("First level: ", reader.ReadRow());
         GD.Print("Key column of the file: ", reader.GetKeyColumn());
+
+        // Jump to row 1 (0-based) and read from there.
+        reader.SeekRow(1);
+        GD.Print("Row at 1: ", reader.ReadRow());
         reader.Close();
-        DirAccess.RemoveAbsolute(matrixPath);
+        DirAccess.RemoveAbsolute(levelsPath);
+
+        // Read one row into an object: the properties are named like the columns.
+        CsvSerializer.SerializeToFile("user://squad.csv", squad);
+        var firstUnit = new UnitRecord();
+        reader.Open("user://squad.csv");
+        reader.ReadObject(firstUnit);
+        GD.Print("First unit: ", firstUnit.Name);
+        reader.Close();
 
         // Item ids x locales: String keys.
         DataTable texts = DataTable.CreateMatrix(new Array { "sword", "shield" }, new[] { "en", "de" }, Variant.Type.String, "", "", Variant.Type.String);

@@ -1,7 +1,7 @@
 extends FeatureTest
 ## INI section tables (engine #728): a section prefix of an INI file is a table of its own, read and written as one block of INIOptions.name.
 ## Same tests as scripts/cs/Test.cs.
-## Ported to #879: DataTable.load/save of INI files and comment-keeping saves are gone (DataTable loads .gdtable only);
+## Ported to #879: DataTable.load/save of INI files and comment-keeping saves are gone (a DataTable is saved as .tres or .res only);
 ## the table names are the keys of INIDeserializer.deserialize_from_file() without a type.
 
 const ROOT := "user://ini-section-tables/gd/"

@@ -8,9 +8,9 @@ namespace TruelyInteractive.UserClassRowsCsharp;
 /// <summary>Full API test of C# DataTableRows&lt;T&gt;: every format, pages, keys, enums, renamed columns, Resource rows.</summary>
 public abstract partial class TestCsharp : FeatureTest
 {
-    private static readonly string[] Formats = ["csv", "json", "ini", "xml", "yaml", "toml", "gdtable"];
+    private static readonly string[] Formats = ["csv", "json", "ini", "xml", "yaml", "toml", "tres"];
 
-    /// <summary>Writes the rows in the format of the extension: the serializer of the format, or a table saved as .gdtable.</summary>
+    /// <summary>Writes the rows in the format of the extension: the serializer of the format, or a table saved as .tres.</summary>
     protected static Error SaveRows(Godot.Collections.Array rows, string path)
     {
         switch (path.GetExtension())
@@ -21,7 +21,7 @@ public abstract partial class TestCsharp : FeatureTest
             case "xml": return XmlSerializer.SerializeToFile(path, rows);
             case "yaml": return YamlSerializer.SerializeToFile(path, rows);
             case "toml": return TomlSerializer.SerializeToFile(path, rows);
-            case "gdtable": return ResourceSaver.Save(DataTable.CreateFromArray(rows), path);
+            case "tres": return ResourceSaver.Save(DataTable.CreateFromArray(rows), path);
         }
         return Error.FileUnrecognized;
     }
@@ -37,7 +37,7 @@ public abstract partial class TestCsharp : FeatureTest
             case "xml": return XmlDeserializer.DeserializeFromFileInto(path, target);
             case "yaml": return YamlDeserializer.DeserializeFromFileInto(path, target);
             case "toml": return TomlDeserializer.DeserializeFromFileInto(path, target);
-            case "gdtable":
+            case "tres":
                 var table = ResourceLoader.Load<DataTable>(path, null, ResourceLoader.CacheMode.Ignore);
                 return table != null ? table.FillArray(target) : Error.FileCantOpen;
         }
@@ -92,12 +92,16 @@ public abstract partial class TestCsharp : FeatureTest
     private static Error SaveAll<T>(List<T> items, string path) where T : IDataTableRow<T>, new()
     {
         DataTable table = DataTableRows.ToTable(items);
-        return path.GetExtension() == "gdtable" ? ResourceSaver.Save(table, path) : SaveRows((Godot.Collections.Array)table.Rows, path);
+        return path.GetExtension() == "tres" ? ResourceSaver.Save(table, path) : SaveRows((Godot.Collections.Array)table.Rows, path);
     }
 
-    /// <summary>The file read row by row into a table: DataTableReader for .gdtable, CSV and JSON; the reader of its module for INI, XML, YAML and TOML.</summary>
+    /// <summary>The file read row by row into a table: DataTableReader for CSV and JSON; the resource itself for .tres; the reader of its module for INI, XML, YAML and TOML.</summary>
     private static DataTable ReadTable(string path)
     {
+        if (path.GetExtension() == "tres")
+        {
+            return ResourceLoader.Load<DataTable>(path, null, ResourceLoader.CacheMode.Ignore);
+        }
         var table = new DataTable();
         GodotObject moduleReader = path.GetExtension() switch
         {

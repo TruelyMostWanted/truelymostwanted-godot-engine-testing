@@ -6,7 +6,7 @@ using TruelyInteractive.Checks;
 namespace TruelyInteractive.IniSectionTables;
 
 /// <summary>INI section tables (engine #728): a section prefix of an INI file is a table of its own, read and written as one block of IniOptions.Name. Same tests as scripts/gd/Test.gd.
-/// Ported to #879: DataTable.Load/Save of INI files and comment-keeping saves are gone (DataTable loads .gdtable only); the table names are the keys of IniDeserializer.DeserializeFromFile() without a type.</summary>
+/// Ported to #879: DataTable.Load/Save of INI files and comment-keeping saves are gone (a DataTable is saved as .tres or .res only); the table names are the keys of IniDeserializer.DeserializeFromFile() without a type.</summary>
 public partial class Test : FeatureTest
 {
     private const string Root = "user://ini-section-tables/cs/";
