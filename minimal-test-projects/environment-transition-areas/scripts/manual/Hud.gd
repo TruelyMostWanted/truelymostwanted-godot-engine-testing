@@ -28,7 +28,7 @@ func show_look(title: String) -> void:
 
 
 func show_change(from: String, to: String, cause: String) -> void:
-	_looks.text = "%s  →  %s" % [from, to]
+	_looks.text = "%s  »  %s" % [from, to]
 	_cause.text = cause
 
 

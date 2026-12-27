@@ -43,7 +43,7 @@ public partial class Hud : CanvasLayer
 
     public void ShowChange(string from, string to, string cause)
     {
-        _looks.Text = $"{from}  →  {to}";
+        _looks.Text = $"{from}  »  {to}";
         _cause.Text = cause;
     }
 
