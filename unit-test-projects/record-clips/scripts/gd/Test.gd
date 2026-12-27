@@ -372,6 +372,9 @@ func _test_removed_view() -> void:
 
 
 func _test_quit() -> void:
+	if OS.has_feature("web"):
+		print("  SKIP  REQ-18, quitting: a game in the browser cannot start a second one")
+		return
 	var path: String = FOLDER.path_join("quit.webm")
 	var method: String = RenderingServer.get_current_rendering_method()
 	var arguments: PackedStringArray = ["--path", ProjectSettings.globalize_path("res://"), "--rendering-method", method, "res://scenes/quit_while_recording.tscn"]
