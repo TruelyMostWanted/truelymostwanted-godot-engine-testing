@@ -285,13 +285,23 @@ public partial class Test : FeatureTest
         _finished++;
     }
 
-    /// <summary>REQ-24. The first request may be finished already, so the second one is canceled.</summary>
+    /// <summary>
+    /// REQ-24. The first request may be finished already, so the second one is canceled.
+    /// Without threads (a web export built without them) a save is over when the call returns: Cancel() does nothing then.
+    /// </summary>
     private async Task TestCanceledSave()
     {
         SaveRequest first = ResourceSaver.SaveThreadedRequest(resource: new Resource(), path: Dir + "/canceled.res");
         SaveRequest second = ResourceSaver.SaveThreadedRequest(resource: new Resource(), path: Dir + "/canceled.res");
         second.Cancel();
-        ExpectError(second.Result.Error, Exact(Error.Canceled, Error.Skip), "canceled: SaveRequest");
+        if (OS.HasFeature(tagName: "threads"))
+        {
+            ExpectError(second.Result.Error, Exact(Error.Canceled, Error.Skip), "canceled: SaveRequest");
+        }
+        else
+        {
+            ExpectList([(int)second.State, (int)second.Result.Error, FileAccess.FileExists(path: Dir + "/canceled.res") ? 1 : 0], [(int)SaveRequest.StateEnum.Finished, (int)Error.Ok, 1], "canceled: SaveRequest without threads is saved already");
+        }
         await WaitUntil(() => first.State != SaveRequest.StateEnum.Running);
         ExpectEqual((int)first.State, (int)SaveRequest.StateEnum.Finished, "canceled: the first save ends");
         _finished++;
