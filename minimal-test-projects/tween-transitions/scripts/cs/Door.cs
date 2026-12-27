@@ -9,7 +9,7 @@ public partial class Door : Area2D
     public TransitionScreenTweener LeaveHouse()
     {
         Tween tween = GetTree().CreateTween();
-        tween.TweenProperty(@object: GetNode(path: "Wing"), property: "rotation", finalVal: Mathf.Pi / 2, duration: 0.4);
+        tween.TweenProperty(@object: GetNode(path: "Wing"), property: "skew", finalVal: Mathf.DegToRad(152.0f), duration: 0.4);
         PackedScene screen = AccessibilitySettingsServer.IsReducingMotion() ? null : _wipe;
         TransitionScreenTweener step = tween.TweenTransitionScreen(path: "res://tween-transitions/scenes/garden_cs.tscn", transitionScene: screen);
         tween.TweenCallback(callback: Callable.From(action: () =>

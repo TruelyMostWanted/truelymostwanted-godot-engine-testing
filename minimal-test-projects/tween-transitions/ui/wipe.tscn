@@ -61,6 +61,7 @@ show_percentage = false
 
 [node name="Observer" type="LoadRequestObserver" parent="Cover/Bar"]
 source = 1
+smoothing = 1.0
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 libraries/ = SubResource("library")
