@@ -2,7 +2,7 @@ extends "res://scripts/gd/TestNative.gd"
 ## Full API test of typed rows: the deserializers of the formats into your own classes (typed cells, enums by name, setters, _set(), missing and extra columns) and DataTableArrayIndex. Same tests as scripts/cs/Test.cs.
 ## Then the native C++ class of the GDExtension in native/ (scripts/gd/TestNative.gd).
 
-const FORMATS: Array[String] = ["csv", "json", "ini", "xml", "yaml", "toml", "gdtable"]
+const FORMATS: Array[String] = ["csv", "json", "ini", "xml", "yaml", "toml", "tres"]
 
 
 
@@ -150,7 +150,7 @@ func _test_errors() -> void:
 func _test_each_into() -> void:
 	var items := _make_items()
 	var layout := DataLayout.create_from_array(items)
-	for format: String in ["csv", "json", "gdtable"]:
+	for format: String in ["csv", "json"]:
 		var path := "user://user_class_rows_each." + format
 		expect_equal(_save_items(items, path), OK, "%s: each: save" % format)
 		var reader := DataTableReader.new()
@@ -213,10 +213,10 @@ func _test_each_record_into() -> void:
 
 func _test_column_hooks() -> void:
 	var items := _make_items()
-	var path := "user://user_class_rows_columns.gdtable"
+	var path := "user://user_class_rows_columns.csv"
 	expect_equal(_save_items(items, path), OK, "hooks: save")
 	var reader := DataTableReader.new()
-	expect_equal(reader.open(path), OK, "hooks: open")
+	expect_equal(reader.open(path, DataLayout.create_from_array(items)), OK, "hooks: open")
 	var names: Array = []
 	for column in reader.get_columns():
 		names.append(column.name)

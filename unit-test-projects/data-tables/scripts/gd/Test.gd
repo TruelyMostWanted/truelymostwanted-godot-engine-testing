@@ -15,7 +15,7 @@ func _run_tests() -> void:
 	_test_find_and_sort()
 	_test_validate()
 	_test_records()
-	_test_gdtable_file()
+	_test_resource_file()
 	_test_save_and_load()
 	_test_names_and_columns()
 	_test_bulk_rows()
@@ -29,6 +29,10 @@ func _run_tests() -> void:
 	_test_table_container()
 	_test_operations()
 	_test_odd_files()
+	_test_reader()
+	_test_reader_errors()
+	_test_reader_csv()
+	_test_reader_free()
 	await _test_load_table()
 
 
@@ -229,15 +233,15 @@ func _make_items() -> DataTable:
 	return table
 
 
-func _test_gdtable_file() -> void:
+func _test_resource_file() -> void:
 	var items := _make_items()
 	items.key_column = &"Id"
-	var path := "user://data_tables_formats.gdtable"
-	expect_equal(ResourceSaver.save(items, path), OK, "a table saves as .gdtable")
+	var path := "user://data_tables_formats.res"
+	expect_equal(ResourceSaver.save(items, path), OK, "a table saves as .res")
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as DataTable
-	expect_equal(loaded.rows, items.rows, "a loaded .gdtable has the same rows")
-	expect_equal(loaded.key_column, &"Id", "the .gdtable keeps the key column")
-	expect_equal(loaded.table_name, &"Items", "the .gdtable keeps the table name")
+	expect_equal(loaded.rows, items.rows, "a loaded .res has the same rows")
+	expect_equal(loaded.key_column, &"Id", "the .res keeps the key column")
+	expect_equal(loaded.table_name, &"Items", "the .res keeps the table name")
 	var weapons := DataTable.new()
 	weapons.add_column(&"Key", TYPE_STRING)
 	weapons.add_column(&"Damage", TYPE_INT)
@@ -325,17 +329,22 @@ func _test_row_header_and_matrix() -> void:
 	texts.set_value("shield", &"de", "Schild")
 	expect_equal(texts.get_value("shield", &"de"), "Schild", "set_value writes a String key")
 	expect_equal(texts.get_value("sword", &"de"), "", "a default String cell is empty")
-	# The .gdtable keeps the key column.
-	var matrix_path := "user://data_tables_matrix.gdtable"
-	expect_equal(ResourceSaver.save(levels, matrix_path), OK, "a matrix saves as .gdtable")
+	# The .tres keeps the key column.
+	var matrix_path := "user://data_tables_matrix.tres"
+	expect_equal(ResourceSaver.save(levels, matrix_path), OK, "a matrix saves as .tres")
 	var matrix_back := ResourceLoader.load(matrix_path, "", ResourceLoader.CACHE_MODE_IGNORE) as DataTable
-	expect_equal(matrix_back.key_column, &"Level", "the .gdtable keeps the key column")
-	expect_equal(matrix_back.get_value(3, &"hp"), 30, "the .gdtable matrix keeps its cells")
-	var matrix_reader := DataTableReader.new()
-	expect_equal(matrix_reader.open(matrix_path), OK, "the reader opens the matrix")
-	expect_equal(matrix_reader.get_key_column(), &"Level", "DataTableReader.get_key_column() names the key column")
-	matrix_reader.close()
+	expect_equal(matrix_back.key_column, &"Level", "the .tres keeps the key column")
+	expect_equal(matrix_back.get_value(3, &"hp"), 30, "the .tres matrix keeps its cells")
 	DirAccess.remove_absolute(matrix_path)
+	# A dictionary of records: the reader names the key column.
+	var keyed_path := "user://data_tables_matrix.json"
+	_store_bytes(keyed_path, '{"sword":{"hp":1},"shield":{"hp":2}}'.to_utf8_buffer())
+	var matrix_reader := DataTableReader.new()
+	expect_equal(matrix_reader.open(keyed_path), OK, "the reader opens the matrix")
+	expect_equal(matrix_reader.read_row(), { &"Key": "sword", &"hp": 1 }, "the key is a cell of the row")
+	expect_equal(matrix_reader.get_key_column(), &"Key", "DataTableReader.get_key_column() names the key column")
+	matrix_reader.close()
+	DirAccess.remove_absolute(keyed_path)
 	var items: DataTable = DataTable.new()
 	items.add_columns({ "id": TYPE_INT, "name": TYPE_STRING })
 	items.add_rows([{ "id": 1, "name": "Archer" }, { "id": 2, "name": "Knight" }])
@@ -786,6 +795,78 @@ func _test_odd_files() -> void:
 	expect_equal(JSONReader.open(path).read_record(), { "a": "x\ufffdy" }, "a byte that is no UTF-8 reads as the replacement character")
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(csv_path)
+
+
+const READER_ITEMS := '[{"id":1,"name":"Archer","hp":40},{"id":2,"name":"Knight"},{"id":3,"name":"Mage","hp":30}]'
+
+
+func _test_reader() -> void:
+	var path := "user://data_tables_reader.json"
+	_store_bytes(path, READER_ITEMS.to_utf8_buffer())
+	var reader := DataTableReader.new()
+	expect_equal(reader.is_open(), false, "reader starts closed")
+	expect_equal(reader.open(path), OK, "open a JSON file")
+	expect_equal(reader.is_open(), true, "reader is open")
+	expect_equal(reader.get_row_index(), 0, "row index at the start")
+	expect_equal(reader.read_row()["id"], 1, "first row id")
+	var columns := reader.get_columns()
+	expect_equal(columns.size(), 3, "column count")
+	expect_equal(columns[0].name, &"id", "column 1 name")
+	expect_equal(reader.get_row_index(), 1, "row index after one row")
+	expect_equal(reader.read_row().has("hp"), false, "absent cell is not in the row")
+	var rest := DataTable.new()
+	expect_equal(reader.read_rows(rest, 5), ERR_FILE_EOF, "read_rows at the end of the file")
+	expect_equal(rest.get_row_count(), 1, "read_rows stops at the end")
+	expect_equal(reader.is_eof(), true, "eof after the last row")
+	expect_equal(reader.get_row_count(), 3, "row count is known at the end")
+	expect_equal(reader.read_row(), {}, "read_row at the end is empty")
+	expect_equal(reader.read_object(DataTableUnit.new()), ERR_FILE_EOF, "read_object at the end")
+	expect_equal(reader.seek_row(0), OK, "seek back to row 0")
+	var unit := DataTableUnit.new()
+	expect_equal(reader.read_object(unit), OK, "read_object sets the properties")
+	expect_equal([unit.id, unit.name, unit.hp], [1, "Archer", 40], "read_object: id, name, hp")
+	expect_equal(reader.seek_row(2), OK, "seek forward to row 2")
+	expect_equal(reader.read_row()["id"], 3, "row 2 after seek forward")
+	# Expected error: seeking after the end fails.
+	expect(reader.seek_row(10) != OK, "seek after the end fails")
+	reader.close()
+	expect_equal(reader.is_open(), false, "reader is closed")
+	expect_equal(reader.get_row_count(), 0, "row count is 0 when closed")
+	DirAccess.remove_absolute(path)
+
+
+func _test_reader_errors() -> void:
+	var path := "user://data_tables_bad.json"
+	_store_bytes(path, "NOPE".to_utf8_buffer())
+	var reader := DataTableReader.new()
+	# Expected error: the file is not a table.
+	expect_equal(reader.open(path), ERR_CANT_OPEN, "bad file opens with ERR_CANT_OPEN")
+	expect_equal(reader.is_open(), false, "bad file leaves the reader closed")
+	DirAccess.remove_absolute(path)
+
+
+func _test_reader_csv() -> void:
+	# The reader types a CSV cell by its text without a layout.
+	var path := "user://data_tables_reader.csv"
+	_store_bytes(path, "id,name,hp\n1,Archer,40\n2,Knight,\n3,Mage,30\n".to_utf8_buffer())
+	var reader := DataTableReader.new()
+	reader.open(path)
+	expect_equal(reader.get_row_count(), -1, "csv row count is unknown")
+	var row := reader.read_row()
+	expect_equal(row["id"], 1, "csv int cell value")
+	expect_equal(typeof(row["id"]), TYPE_INT, "csv int cell is typed by the reader")
+	reader.close()
+	DirAccess.remove_absolute(path)
+
+
+func _test_reader_free() -> void:
+	var path := "user://data_tables_free.json"
+	_store_bytes(path, READER_ITEMS.to_utf8_buffer())
+	var reader := DataTableReader.new()
+	reader.open(path)
+	reader.read_row()
+	reader = null
+	expect_equal(DirAccess.remove_absolute(path), OK, "file deleted after the reader is freed mid-file")
 
 
 func _test_load_table() -> void:

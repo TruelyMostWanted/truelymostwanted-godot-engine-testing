@@ -167,14 +167,26 @@ func _ready() -> void:
 	var attack: int = levels.get_value(2, &"attack")
 	print("Level 2 attack: ", attack)
 
-	# The key column is marked in the file: CSV leaves the corner cell empty, XML writes key="Level".
-	var matrix_path := "user://levels_example.gdtable"
-	ResourceSaver.save(levels, matrix_path)
+	# A dictionary of records names its rows: the reader calls that column Key.
+	var levels_path := "user://levels_example.json"
+	JSONSerializer.serialize_to_file(levels_path, { "level_1": { "hp": 10, "attack": 3 }, "level_2": { "hp": 20, "attack": 12 } })
 	var reader := DataTableReader.new()
-	reader.open(matrix_path)
+	reader.open(levels_path)
+	print("First level: ", reader.read_row())
 	print("Key column of the file: ", reader.get_key_column())
+
+	# Jump to row 1 (0-based) and read from there.
+	reader.seek_row(1)
+	print("Row at 1: ", reader.read_row())
 	reader.close()
-	DirAccess.remove_absolute(matrix_path)
+	DirAccess.remove_absolute(levels_path)
+
+	# Read one row into an object: the properties are named like the columns.
+	var first_unit := DataTableUnit.new()
+	reader.open("user://squad.csv")
+	reader.read_object(first_unit)
+	print("First unit: ", first_unit.name)
+	reader.close()
 
 	# Item ids x locales: String keys.
 	var texts: DataTable = DataTable.create_matrix(["sword", "shield"], ["en", "de"], TYPE_STRING, "")

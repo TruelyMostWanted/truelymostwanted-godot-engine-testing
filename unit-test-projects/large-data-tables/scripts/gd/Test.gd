@@ -13,11 +13,10 @@ func _run_tests() -> void:
 	await _test_open_and_pages()
 	await _test_sort()
 	await _test_filter()
-	await _test_edits_and_save()
+	await _test_read_only()
 	_test_budget()
 	await _test_container()
 	DirAccess.remove_absolute(PATH)
-	DirAccess.remove_absolute(GD_PATH)
 
 
 func _write_file() -> void:
@@ -119,51 +118,16 @@ func _test_filter() -> void:
 	view.close()
 
 
-## Edits and save need a binary .gdtable: a CSV view is read-only by design (DataTableView doc, #879).
-const GD_PATH := "user://large_view.gdtable"
-
-
-func _test_edits_and_save() -> void:
-	ResourceSaver.save(_load_full(), GD_PATH)
-	var view := await _open(GD_PATH)
-	var table := view.get_table()
-	expect(not view.is_modified(), "a new view has no edits")
-	expect_equal(view.set_cell(3, 2, 999), OK, "set_cell edits a cell of the page")
-	expect_equal(table.get_cell(3, 2), 999, "the page shows the edit")
-	var inserted_id := view.insert_row(2, { "id": 5000, "name": "inserted" })
-	expect_equal(inserted_id, ROWS, "insert_row returns the new row id")
-	var removed := view.remove_rows(PackedInt32Array([5, 6]))
-	expect_equal(removed, PackedInt32Array([4, 5]), "remove_rows returns the row ids")
-	expect_equal(view.get_row_count(), ROWS - 1, "the view has the edits")
-	expect(view.is_modified(), "is_modified after edits")
-	expect_equal(view.erase_cell(3, 2), OK, "erase_cell")
-	expect(not table.has_cell(3, 2), "the cell is absent")
-	expect_equal(view.set_row_cell(3, 2, 7), OK, "set_row_cell by row id")
-	expect_equal(view.get_row_values(3)["score"], 7, "get_row_values has the edits")
-	expect_equal(view.restore_rows(removed, PackedInt32Array([5, 6])), OK, "restore_rows brings removed rows back")
-	expect_equal(view.get_row_count(), ROWS + 1, "the rows are back")
-	expect_equal(view.find_view_row(4), 5, "find_view_row")
-	expect_equal(view.restore_rows(removed, PackedInt32Array([5, 6])), OK, "restore_rows of rows that are not removed is accepted")
-	expect_equal(view.get_row_count(), ROWS + 1, "restore_rows of rows that are not removed adds no row")
-	view.remove_rows(PackedInt32Array([5, 6]))
-	expect_equal(view.save(), OK, "save writes the file")
+func _test_read_only() -> void:
+	var view := DataTableView.new()
+	expect(not view.is_read_only(), "a closed view is not read-only")
+	view = await _open()
+	expect(view.is_read_only(), "an open view is read-only")
+	expect_equal(view.get_row_values(4)["id"], 4, "get_row_values reads a row by its id")
+	expect_equal(view.sort(0, DataTable.SORT_ORDER_DESCENDING), OK, "sort a read-only view")
 	await _wait_ready(view)
-	expect_equal(view.get_generation(), 1, "a save is a new generation")
-	expect(not view.is_modified(), "no edits after the save")
-	expect_equal(view.get_row_count(), ROWS - 1, "the saved file has the edits")
-	expect_equal(view.translate_row_id(ROWS, 0), 2, "the inserted row got its place")
-	expect_equal(view.translate_row_id(4, 0), -1, "a removed and saved row has no id")
-	expect_equal(view.translate_row_id(6, 0), 5, "later rows moved up")
-	var row := view.insert_row_at(view.get_row_count(), { "id": 4 })
-	view.register_row_alias(4, 0, row)
-	expect_equal(view.translate_row_id(4, 0), row, "an alias finds a revived row")
-	view.clear_history()
-	expect_equal(view.translate_row_id(6, 0), -1, "clear_history forgets the remaps")
-	var saved := ResourceLoader.load(GD_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as DataTable
-	expect_equal(saved.get_row_count(), ROWS - 1, "the file on disk has the edits")
-	expect_equal(saved.get_cell(2, 0), 5000, "the inserted row is in the file")
+	expect_equal(view.find_view_row(4), ROWS - 5, "find_view_row finds the row in the sorted view")
 	view.close()
-	_write_file()
 
 
 func _test_budget() -> void:

@@ -24,7 +24,7 @@ public partial class Test : FeatureTest
         TestFindAndSort();
         TestValidate();
         TestRecords();
-        TestGdtableFile();
+        TestResourceFile();
         TestSaveAndLoad();
         TestNamesAndColumns();
         TestBulkRows();
@@ -40,6 +40,10 @@ public partial class Test : FeatureTest
         TestTableContainer();
         TestOperations();
         TestOddFiles();
+        TestReader();
+        TestReaderErrors();
+        TestReaderCsv();
+        TestReaderFree();
         await TestLoadTable();
     }
 
@@ -498,6 +502,83 @@ public partial class Test : FeatureTest
         DirAccess.RemoveAbsolute(csvPath);
     }
 
+    private const string ReaderItems = "[{\"id\":1,\"name\":\"Archer\",\"hp\":40},{\"id\":2,\"name\":\"Knight\"},{\"id\":3,\"name\":\"Mage\",\"hp\":30}]";
+
+    private void TestReader()
+    {
+        const string path = "user://data_tables_reader_cs.json";
+        StoreText(path, ReaderItems);
+        var reader = new DataTableReader();
+        ExpectEqual(reader.IsOpen(), false, "reader starts closed");
+        ExpectEqual(reader.Open(path), Error.Ok, "open a JSON file");
+        ExpectEqual(reader.IsOpen(), true, "reader is open");
+        ExpectEqual(reader.GetRowIndex(), 0L, "row index at the start");
+        ExpectEqual(reader.ReadRow()["id"].AsInt32(), 1, "first row id");
+        Array<DataLayoutColumn> columns = reader.GetColumns();
+        ExpectEqual(columns.Count, 3, "column count");
+        ExpectEqual(columns[0].Name.ToString(), "id", "column 1 name");
+        ExpectEqual(reader.GetRowIndex(), 1L, "row index after one row");
+        ExpectEqual(reader.ReadRow().ContainsKey("hp"), false, "absent cell is not in the row");
+        var rest = new DataTable();
+        ExpectEqual(reader.ReadRows(rest, 5), Error.FileEof, "ReadRows at the end of the file");
+        ExpectEqual((long)rest.GetRowCount(), 1L, "ReadRows stops at the end");
+        ExpectEqual(reader.IsEof(), true, "eof after the last row");
+        ExpectEqual(reader.GetRowCount(), 3L, "row count is known at the end");
+        ExpectEqual(reader.ReadRow().Count, 0, "ReadRow at the end is empty");
+        ExpectEqual(reader.ReadObject(new UnitRecord()), Error.FileEof, "ReadObject at the end");
+        ExpectEqual(reader.SeekRow(0), Error.Ok, "seek back to row 0");
+        var unit = new UnitRecord();
+        ExpectEqual(reader.ReadObject(unit), Error.Ok, "ReadObject sets the properties");
+        ExpectEqual(unit.Id, 1L, "ReadObject: Id");
+        ExpectEqual(unit.Name, "Archer", "ReadObject: Name");
+        ExpectEqual(unit.Hp, 40L, "ReadObject: Hp");
+        ExpectEqual(reader.SeekRow(2), Error.Ok, "seek forward to row 2");
+        ExpectEqual(reader.ReadRow()["id"].AsInt32(), 3, "row 2 after seek forward");
+        // Expected error: seeking after the end fails.
+        Expect(reader.SeekRow(10) != Error.Ok, "seek after the end fails");
+        reader.Close();
+        ExpectEqual(reader.IsOpen(), false, "reader is closed");
+        ExpectEqual(reader.GetRowCount(), 0L, "row count is 0 when closed");
+        DirAccess.RemoveAbsolute(path);
+    }
+
+    private void TestReaderErrors()
+    {
+        const string path = "user://data_tables_bad_cs.json";
+        StoreText(path, "NOPE");
+        var reader = new DataTableReader();
+        // Expected error: the file is not a table.
+        ExpectEqual(reader.Open(path), Error.CantOpen, "bad file opens with ERR_CANT_OPEN");
+        ExpectEqual(reader.IsOpen(), false, "bad file leaves the reader closed");
+        DirAccess.RemoveAbsolute(path);
+    }
+
+    private void TestReaderCsv()
+    {
+        // The reader types a CSV cell by its text without a layout.
+        const string path = "user://data_tables_reader_cs.csv";
+        StoreText(path, "id,name,hp\n1,Archer,40\n2,Knight,\n3,Mage,30\n");
+        var reader = new DataTableReader();
+        reader.Open(path);
+        ExpectEqual(reader.GetRowCount(), -1L, "csv row count is unknown");
+        Dictionary row = reader.ReadRow();
+        ExpectEqual(row["id"].AsInt32(), 1, "csv int cell value");
+        Expect(row["id"].VariantType == Variant.Type.Int, "csv int cell is typed by the reader");
+        reader.Close();
+        DirAccess.RemoveAbsolute(path);
+    }
+
+    private void TestReaderFree()
+    {
+        const string path = "user://data_tables_free_cs.json";
+        StoreText(path, ReaderItems);
+        var reader = new DataTableReader();
+        reader.Open(path);
+        reader.ReadRow();
+        reader.Dispose();
+        ExpectEqual(DirAccess.RemoveAbsolute(path), Error.Ok, "file deleted after the reader is freed mid-file");
+    }
+
     private async Task TestLoadTable()
     {
         const string path = "user://load_table_200.csv";
@@ -769,16 +850,16 @@ public partial class Test : FeatureTest
         return table;
     }
 
-    private void TestGdtableFile()
+    private void TestResourceFile()
     {
         DataTable items = MakeItems();
         items.KeyColumn = "Id";
-        const string path = "user://data_tables_formats_cs.gdtable";
-        ExpectEqual(ResourceSaver.Save(items, path), Error.Ok, "a table saves as .gdtable");
+        const string path = "user://data_tables_formats_cs.res";
+        ExpectEqual(ResourceSaver.Save(items, path), Error.Ok, "a table saves as .res");
         var loaded = ResourceLoader.Load<DataTable>(path, null, ResourceLoader.CacheMode.Ignore);
-        ExpectEqual(Json.Stringify(loaded.Rows), Json.Stringify(items.Rows), "a loaded .gdtable has the same rows");
-        ExpectEqual(loaded.KeyColumn.ToString(), "Id", "the .gdtable keeps the key column");
-        ExpectEqual(loaded.TableName.ToString(), "Items", "the .gdtable keeps the table name");
+        ExpectEqual(Json.Stringify(loaded.Rows), Json.Stringify(items.Rows), "a loaded .res has the same rows");
+        ExpectEqual(loaded.KeyColumn.ToString(), "Id", "the .res keeps the key column");
+        ExpectEqual(loaded.TableName.ToString(), "Items", "the .res keeps the table name");
         var weapons = new DataTable();
         weapons.AddColumn("Key", Variant.Type.String);
         weapons.AddColumn("Damage", Variant.Type.Int);
@@ -871,17 +952,22 @@ public partial class Test : FeatureTest
         texts.SetValue("shield", "de", "Schild");
         ExpectEqual(texts.GetValue("shield", "de").AsString(), "Schild", "SetValue writes a String key");
         ExpectEqual(texts.GetValue("sword", "de").AsString(), "", "a default String cell is empty");
-        // The .gdtable keeps the key column.
-        const string matrixPath = "user://data_tables_matrix_cs.gdtable";
-        ExpectEqual(ResourceSaver.Save(levels, matrixPath), Error.Ok, "a matrix saves as .gdtable");
+        // The .tres keeps the key column.
+        const string matrixPath = "user://data_tables_matrix_cs.tres";
+        ExpectEqual(ResourceSaver.Save(levels, matrixPath), Error.Ok, "a matrix saves as .tres");
         var matrixBack = ResourceLoader.Load<DataTable>(matrixPath, null, ResourceLoader.CacheMode.Ignore);
-        ExpectEqual(matrixBack.KeyColumn.ToString(), "Level", "the .gdtable keeps the key column");
-        ExpectEqual(matrixBack.GetValue(3, "hp").AsInt32(), 30, "the .gdtable matrix keeps its cells");
-        var matrixReader = new DataTableReader();
-        ExpectEqual(matrixReader.Open(matrixPath), Error.Ok, "the reader opens the matrix");
-        ExpectEqual(matrixReader.GetKeyColumn().ToString(), "Level", "DataTableReader.GetKeyColumn() names the key column");
-        matrixReader.Close();
+        ExpectEqual(matrixBack.KeyColumn.ToString(), "Level", "the .tres keeps the key column");
+        ExpectEqual(matrixBack.GetValue(3, "hp").AsInt32(), 30, "the .tres matrix keeps its cells");
         DirAccess.RemoveAbsolute(matrixPath);
+        // A dictionary of records: the reader names the key column.
+        const string keyedPath = "user://data_tables_matrix_cs.json";
+        StoreText(keyedPath, "{\"sword\":{\"hp\":1},\"shield\":{\"hp\":2}}");
+        var matrixReader = new DataTableReader();
+        ExpectEqual(matrixReader.Open(keyedPath), Error.Ok, "the reader opens the matrix");
+        ExpectEqual(matrixReader.ReadRow()["Key"].AsString(), "sword", "the key is a cell of the row");
+        ExpectEqual(matrixReader.GetKeyColumn().ToString(), "Key", "DataTableReader.GetKeyColumn() names the key column");
+        matrixReader.Close();
+        DirAccess.RemoveAbsolute(keyedPath);
         var items = new DataTable();
         items.AddColumns(new Dictionary { { "id", (int)Variant.Type.Int }, { "name", (int)Variant.Type.String } });
         items.AddRows(new Array<Dictionary> { new Dictionary { { "id", 1 }, { "name", "Archer" } }, new Dictionary { { "id", 2 }, { "name", "Knight" } } });

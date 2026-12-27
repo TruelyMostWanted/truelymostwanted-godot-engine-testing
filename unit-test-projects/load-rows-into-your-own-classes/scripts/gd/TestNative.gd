@@ -3,11 +3,11 @@ extends FeatureTest
 ## Base of scripts/gd/Test.gd, which calls _run_native_tests(); every name has a native prefix so that Test.gd overrides nothing.
 ## The array is typed at runtime, so that no other check parses a missing class when the extension is not built.
 
-const NATIVE_FORMATS: Array[String] = ["csv", "json", "ini", "xml", "yaml", "toml", "gdtable"]
+const NATIVE_FORMATS: Array[String] = ["csv", "json", "ini", "xml", "yaml", "toml", "tres"]
 const NATIVE_CLASS := &"ShopItemNative"
 
 
-## Writes the items in the format of the extension: the serializer of the format, or a table saved as .gdtable.
+## Writes the items in the format of the extension: the serializer of the format, or a table saved as .tres.
 func _save_items(items: Array, path: String) -> int:
 	match path.get_extension():
 		"csv": return CSVSerializer.serialize_to_file(path, items)
@@ -16,7 +16,7 @@ func _save_items(items: Array, path: String) -> int:
 		"xml": return XMLSerializer.serialize_to_file(path, items)
 		"yaml": return YAMLSerializer.serialize_to_file(path, items)
 		"toml": return TOMLSerializer.serialize_to_file(path, items)
-		"gdtable": return ResourceSaver.save(DataTable.create_from_array(items), path)
+		"tres": return ResourceSaver.save(DataTable.create_from_array(items), path)
 	return ERR_FILE_UNRECOGNIZED
 
 
@@ -29,7 +29,7 @@ func _load_items(path: String, target: Array) -> int:
 		"xml": return XMLDeserializer.deserialize_from_file_into(path, target)
 		"yaml": return YAMLDeserializer.deserialize_from_file_into(path, target)
 		"toml": return TOMLDeserializer.deserialize_from_file_into(path, target)
-		"gdtable":
+		"tres":
 			var table := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as DataTable
 			return table.fill_array(target) if table != null else ERR_FILE_CANT_OPEN
 	return ERR_FILE_UNRECOGNIZED
@@ -106,6 +106,8 @@ func _native_test_each_into() -> void:
 	var items := _native_make_items()
 	var layout := DataLayout.create_from_array(items)
 	for format: String in NATIVE_FORMATS:
+		if format == "tres":
+			continue # A resource is loaded whole, no reader opens it.
 		var path := "user://native_rows_each." + format
 		expect_equal(_save_items(items, path), OK, "%s: each: save" % format)
 		var flyweight: Object = ClassDB.instantiate(NATIVE_CLASS)

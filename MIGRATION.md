@@ -15,7 +15,6 @@ Source: origin/main of the old layout; guides from wiki page names; issues from 
 | audio-mixer | audio-mixer | #74 | #706 |
 | audio-player-fades-and-playlists | audio-player-fades-and-playlists | #362 | #706 |
 | audio-track-information | audio-track-information | #363 | #706 |
-| binary-table-format | binary-table-format | #528 | #706 |
 | cached-resource-paths | cached-resource-paths | #37 | #706 |
 | callable-server | callable-server | #599 | #706 |
 | camera-3d-settings | camera-3d-settings | #28 | #706 |
