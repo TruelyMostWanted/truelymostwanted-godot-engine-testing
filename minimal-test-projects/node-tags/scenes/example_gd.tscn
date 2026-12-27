@@ -2,15 +2,22 @@
 
 [ext_resource type="Script" path="res://node-tags/scripts/gd/Example.gd" id="1"]
 
-[node name="ExampleGd" type="Node2D"]
+[node name="FireTower" type="Node2D"]
+position = Vector2(96, -4)
 script = ExtResource("1")
 targets = 6
 
 [node name="Knight" type="Node2D" parent="."]
+position = Vector2(160, 220)
+self_modulate = Color(0.604, 0.655, 0.722, 1)
 node_tags = 1
 
 [node name="Bat" type="Node2D" parent="."]
+position = Vector2(460, 220)
+self_modulate = Color(0.553, 0.424, 0.753, 1)
 node_tags = 3
 
 [node name="Dragon" type="Node2D" parent="."]
+position = Vector2(780, 208)
+self_modulate = Color(0.702, 0.282, 0.29, 1)
 node_tags = 11
