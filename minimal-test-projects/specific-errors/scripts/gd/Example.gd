@@ -143,6 +143,7 @@ func closed(panel: PanelContainer) -> void:
 	if DisplayServer.get_name() == "headless":
 		get_viewport().gui_get_focus_owner().pressed.emit.call_deferred()
 	await panel.hidden
+	await get_tree().process_frame # A panel shown again from inside its own signal stays empty.
 
 
 func protect_save(on: bool) -> void:

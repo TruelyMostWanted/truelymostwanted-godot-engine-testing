@@ -198,6 +198,7 @@ public partial class Example : Control
             GetViewport().GuiGetFocusOwner().CallDeferred(method: GodotObject.MethodName.EmitSignal, args: BaseButton.SignalName.Pressed);
         }
         await ToSignal(source: panel, signal: CanvasItem.SignalName.Hidden);
+        await ToSignal(source: GetTree(), signal: SceneTree.SignalName.ProcessFrame);  // A panel shown again from inside its own signal stays empty.
     }
 
     private static void ProtectSave(bool on)
