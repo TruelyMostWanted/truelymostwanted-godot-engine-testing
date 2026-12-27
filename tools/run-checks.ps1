@@ -13,7 +13,7 @@
       -Changed      projects and guides with changes since -Base (default: merge base with origin/main).
     A copy of tools/shared/checks (addons/truely_checks) that differs from the source fails the run (DRIFT, exit 1):
     run tools/sync-shared.ps1.
-    Exit code 0: everything passed; 1: a check failed, DRIFT or MISSING.
+    Exit code 0: everything passed; 1: a check failed, a scene did not run (NOT RUN), DRIFT or MISSING.
 .EXAMPLE
     ./tools/run-checks.ps1 -Godot <godot.windows.editor.x86_64.mono.exe> -Feature 15
 .EXAMPLE
@@ -142,6 +142,16 @@ function Complete-Job($job) {
         }
     }
     else { $script:results += [pscustomobject]@{ Project = $job.Label; Kind = 'run'; Language = '-'; Result = 'FAILED (no result)'; PeakMB = 0 } }
+    # A run that stops early leaves out its last scenes and no line says so: compare with the scenes it was given.
+    $ran = @($script:results | Where-Object { $_.Project -eq $job.Label } | ForEach-Object { $_.Scene })
+    foreach ($entry in ($job.Scenes -split ',' | Where-Object { $_ })) {
+        $kind, $scene = $entry -split '=', 2
+        $scene = $scene -replace '^res://', ''
+        if ($ran -notcontains $scene) {
+            $language = if ($scene -match '_cs\.tscn$') { 'cs' } else { 'gd' }
+            $script:results += [pscustomobject]@{ Project = $job.Label; Kind = $kind; Language = $language; Result = 'NOT RUN'; PeakMB = 0; Scene = $scene }
+        }
+    }
     Remove-Item $job.Log, "$($job.Log).err", $job.Result -ErrorAction SilentlyContinue
 }
 
@@ -158,7 +168,7 @@ while ($index -lt $queue.Count -or $running.Count -gt 0) {
             '-Label', "`"$($item.Label)`"", '-ResultFile', "`"$result`"", '-Scenes', "`"$($item.Scenes)`"", '-Timeout', $Timeout)
         if ($NoBuild) { $arguments += '-NoBuild' }
         $process = Start-Process -FilePath $psExe -ArgumentList $arguments -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
-        $running += [pscustomobject]@{ Label = $item.Label; Process = $process; Log = $log; Result = $result; Watch = [Diagnostics.Stopwatch]::StartNew() }
+        $running += [pscustomobject]@{ Label = $item.Label; Scenes = $item.Scenes; Process = $process; Log = $log; Result = $result; Watch = [Diagnostics.Stopwatch]::StartNew() }
     }
     Start-Sleep -Milliseconds 500
     $done = @($running | Where-Object { $_.Process.HasExited })
