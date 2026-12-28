@@ -1,8 +1,0 @@
-[gd_resource type="GraphicsPreset" load_steps=2 format=3]
-
-[sub_resource type="ShadowSettings" id="ShadowSettings_high"]
-directional_shadow_atlas_size = 2048
-
-[resource]
-preset_name = "High"
-shadow = SubResource("ShadowSettings_high")

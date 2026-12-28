@@ -1,9 +1,9 @@
-# Runs every unit-test project (unit-test-projects/<guide>/) and every guide example (minimal-test-projects/) on Linux against
+# Builds and starts every guide example (minimal-test-projects/) on Linux against
 # the .NET (Mono) Linux editor of an engine release (#695).
 # Started by hand (workflow_dispatch, empty tag = newest release) or by the engine after a release
 # (repository_dispatch, type engine-release, client_payload.tag = release tag).
-# Same runner as locally: tools/run-checks.ps1 in pwsh. Benchmarks (unit-test-projects/benchmarks/) do not run here.
-name: Unit tests
+# Same runner as locally: tools/run-checks.ps1 in pwsh. Unit tests are written in C++ in the engine repository.
+name: Examples
 
 on:
   workflow_dispatch:
@@ -19,13 +19,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: unit-tests-${{ github.ref }}
+  group: examples-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  unit-tests:
+  examples:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 60
     env:
       ENGINE_REPO: TruelyMostWanted/truelymostwanted-godot-engine
       TAG: ${{ inputs.tag || github.event.client_payload.tag || '' }}
@@ -40,10 +40,6 @@ jobs:
           dotnet-version: 11.0.x
           dotnet-quality: preview
 
-      # unit-test-projects/load-rows-into-your-own-classes/native builds a GDExtension with SCons.
-      - name: Install SCons
-        run: pipx install scons
-
       - name: Download the Linux .NET editor
         run: |
           if [ -z "$TAG" ]; then TAG="$(gh release list -R "$ENGINE_REPO" -L 1 --json tagName -q '.[0].tagName')"; fi
@@ -56,6 +52,6 @@ jobs:
           "$GODOT" --headless --version
           echo "GODOT=$GODOT" >> "$GITHUB_ENV"
 
-      - name: Run all unit tests and guide examples
+      - name: Run all guide examples
         shell: pwsh
-        run: ./tools/run-checks.ps1 -Godot $env:GODOT -All -Guides -Jobs 2
+        run: ./tools/run-checks.ps1 -Godot $env:GODOT -Guides

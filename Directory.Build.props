@@ -1,5 +1,5 @@
 <Project>
-  <!-- Shared by minimal-test-projects/ and every unit-test-projects/<guide>/ project. Godot checks Sdk and TargetFramework in each .csproj itself:
+  <!-- Shared by the project in minimal-test-projects/. Godot checks Sdk and TargetFramework in each .csproj itself:
        tools/use-engine.ps1 sets the Sdk version there, the TargetFramework stays in the project file. -->
   <PropertyGroup>
     <EnableDynamicLoading>true</EnableDynamicLoading>

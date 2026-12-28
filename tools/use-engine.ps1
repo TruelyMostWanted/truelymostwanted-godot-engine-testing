@@ -6,7 +6,7 @@
     packages only from the feed folder (default: ../nuget-local, one level above the repository). This script
       1. copies the packages of the engine to the feed (-Feed),
       2. removes cached copies of a changed package from the NuGet cache,
-      3. sets Sdk="Godot.NET.Sdk/<version>" in minimal-test-projects/, every unit-test-projects/ and every unit-test-projects/benchmarks/ project (tools/templates/ stays as is: new-feature.ps1 copies the version). Godot checks the
+      3. sets Sdk="Godot.NET.Sdk/<version>" in minimal-test-projects/. Godot checks the
          version in each .csproj when it opens a project and rewrites a file that differs.
     run-checks.ps1 calls it before the build.
 .EXAMPLE
@@ -51,7 +51,7 @@ foreach ($file in Get-ChildItem $nupkgs -File | Where-Object { $_.Name -match $p
     Write-Host "  copied $($file.Name)"
 }
 
-$csprojs = @(Get-ChildItem -Path (Join-Path $script:RepoRoot 'minimal-test-projects'), (Join-Path $script:RepoRoot 'unit-test-projects'), (Join-Path $script:RepoRoot 'unit-test-projects/benchmarks') -Filter *.csproj -Recurse -Depth 1)
+$csprojs = @(Get-ChildItem -Path (Join-Path $script:RepoRoot 'minimal-test-projects') -Filter *.csproj)
 foreach ($csproj in $csprojs) {
     $text = [IO.File]::ReadAllText($csproj.FullName)
     $updated = [regex]::Replace($text, 'Sdk="Godot\.NET\.Sdk/[^"]+"', "Sdk=`"Godot.NET.Sdk/$version`"")

@@ -1,8 +1,0 @@
-[gd_scene format=4]
-
-[ext_resource type="TileSet" path="res://resources/isometric_diagonal_axes.tres" id="1_oho5w"]
-
-[node name="IsometricAxes" type="TileMapLayer" unique_id=1847964661]
-position = Vector2(160, 260)
-tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAABAAAAAAABAAAAAAAAAAEAAAACAAAAAAACAAAAAAABAAAAAAAAAAIAAAACAAAAAAADAAAAAAABAAAAAAAAAAMAAAACAAAAAAAEAAAAAAABAAAAAAAAAAQAAAACAAAAAAA=")
-tile_set = ExtResource("1_oho5w")

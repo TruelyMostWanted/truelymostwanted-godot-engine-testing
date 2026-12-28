@@ -1,5 +1,0 @@
-[gd_resource type="InputMapSetting" format=3]
-
-[resource]
-action = &"jump"
-bindings = "Keyboard:W; Gamepad:B"

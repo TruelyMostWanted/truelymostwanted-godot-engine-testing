@@ -1,5 +1,0 @@
-[gd_resource type="AudioBusSetting" format=3]
-
-[resource]
-bus_name = "Sfx"
-volume_db = -3.0

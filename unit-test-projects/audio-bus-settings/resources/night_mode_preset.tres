@@ -1,9 +1,0 @@
-[gd_resource type="AudioBusSettings" load_steps=2 format=3]
-
-[sub_resource type="AudioBusSetting" id="AudioBusSettings_music"]
-bus_name = "Music"
-volume_db = -18.0
-mute = true
-
-[resource]
-buses = Array[AudioBusSetting]([SubResource("AudioBusSettings_music")])

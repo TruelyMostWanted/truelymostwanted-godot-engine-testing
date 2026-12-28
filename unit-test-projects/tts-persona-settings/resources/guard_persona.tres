@@ -1,8 +1,0 @@
-[gd_resource type="TTSPersona" format=3]
-
-[resource]
-persona_name = &"guard"
-language = "de"
-volume = 70
-pitch = 0.9
-rate = 0.8

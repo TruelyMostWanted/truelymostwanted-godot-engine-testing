@@ -1,4 +1,0 @@
-[gd_resource type="Preloads" format=3]
-
-[resource]
-paths = PackedStringArray("res://resources/assets/sky_gradient.tres", "res://resources/assets/jump_curve.tres")

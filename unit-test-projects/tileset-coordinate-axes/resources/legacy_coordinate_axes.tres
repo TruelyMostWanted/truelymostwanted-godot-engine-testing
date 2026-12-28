@@ -1,5 +1,0 @@
-[gd_resource type="TileSet" format=3]
-
-[resource]
-coordinate_axes = 6
-tile_size = Vector2i(32, 16)

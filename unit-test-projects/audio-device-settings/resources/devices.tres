@@ -1,5 +1,0 @@
-[gd_resource type="AudioDeviceSettings" format=3]
-
-[resource]
-output_device = "Default"
-input_device = "Default"

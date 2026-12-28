@@ -1,6 +1,0 @@
-[gd_resource type="RenderEffectSettings" format=3]
-
-[resource]
-allow_volumetric_fog = false
-contrast = 1.1
-saturation = 1.15

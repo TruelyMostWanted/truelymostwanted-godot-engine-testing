@@ -1,6 +1,0 @@
-[gd_scene format=3]
-
-[node name="Unit" type="Node2D"]
-
-[node name="Body" type="Polygon2D" parent="."]
-polygon = PackedVector2Array(-4, -4, 4, -4, 4, 4, -4, 4)
