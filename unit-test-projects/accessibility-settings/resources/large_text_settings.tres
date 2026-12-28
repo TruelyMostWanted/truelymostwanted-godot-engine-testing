@@ -1,8 +1,0 @@
-[gd_resource type="AccessibilitySettings" format=3]
-
-[resource]
-ui_scale = 1.25
-font_size_factor = 1.5
-reduce_motion = true
-subtitles_enabled = true
-subtitle_scale = 1.25

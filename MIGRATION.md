@@ -1,5 +1,8 @@
 # #699 mapping: folder | guide | issues
 
+Since #895 this repository holds examples only: the unit-test projects and benchmarks are removed (last commit with them: `757828f`),
+unit tests are written in C++ in the engine repository. C++ GDExtensions of guides are in `minimal-test-projects/<guide>/native/`.
+
 Source: origin/main of the old layout; guides from wiki page names; issues from the old `<issue>-<type>-<name>` folder prefixes in history (engine issues), else commit subjects (`?`).
 
 | folder | guide | issues | moved |
@@ -122,18 +125,18 @@ Source: origin/main of the old layout; guides from wiki page names; issues from 
 
 Guide notes (resolved by topic, not `?`): database-dock, dataset-dock -> data-docks; mask-2d -> mask2d; markdown -> markdown-validation; user-class-rows* -> load-rows-into-your-own-classes. Issue numbers below 100 in commit subjects were engine PR numbers and were dropped.
 
-Note user-class-rows (#713): `user-class-rows` and `user-class-rows-csharp` are one unit-test project (`Test.cs` derives from `TestCsharp`, the C# part of -csharp) and one guide (`ExampleCsharp` has its own scene `example_csharp_cs.tscn`, not run by the runner). `user-class-rows-gdextension` moved with #661 (the `Array(int)` constructor that made `Array(Variant)` ambiguous in godot-cpp's `typed_array.hpp`, MSVC error C2440, became the static `Array.with_capacity()`): the sources are in `unit-test-projects/load-rows-into-your-own-classes/native/`, built by `tools/run-project.ps1` before the import; its tests are `scripts/gd/TestNative.gd`, the base of `Test.gd`; the guide example `ExampleNative.gd` has its own scene `example_native_gd.tscn`, not run by the runner. -csharp had only test_cs, -gdextension only test_gd.
+Note user-class-rows (#713): `user-class-rows` and `user-class-rows-csharp` were one unit-test project (`Test.cs` derived from `TestCsharp`, the C# part of -csharp) and one guide (`ExampleCsharp` has its own scene `example_csharp_cs.tscn`, not run by the runner). `user-class-rows-gdextension` moved with #661 (the `Array(int)` constructor that made `Array(Variant)` ambiguous in godot-cpp's `typed_array.hpp`, MSVC error C2440, became the static `Array.with_capacity()`): the sources are in `unit-test-projects/load-rows-into-your-own-classes/native/`, built by `tools/run-project.ps1` before the import; its tests are `scripts/gd/TestNative.gd`, the base of `Test.gd`; the guide example `ExampleNative.gd` has its own scene `example_native_gd.tscn`, not run by the runner. -csharp had only test_cs, -gdextension only test_gd.
 
 ## Not feature folders
 Resolved by #695; the old project folder is gone.
-- `checks`: FeatureTest base and run scripts, no guide. Replaced by `tools/shared/checks/` and `tools/`; deleted.
-- `_feature-template`: template. Replaced by `tools/templates/unit-test/` and `tools/templates/guide/`; deleted.
-- `threaded-save-bench`: benchmark of #689 (PERFORMANCE), no guide, no feature API. Moved to `unit-test-projects/benchmarks/threaded-save/`, own project, outside `-All`.
-- `canvas-culling`: only `sprites.tscn`/`y_sort.tscn`, no `test_*`; PERFORMANCE #620. Moved to `unit-test-projects/benchmarks/canvas-culling/`, own project, outside `-All`.
+- `checks`: FeatureTest base and run scripts, no guide. Replaced by `tools/`; deleted.
+- `_feature-template`: template. Replaced by `tools/templates/guide/`; deleted.
+- `threaded-save-bench`: benchmark of #689 (PERFORMANCE), no guide, no feature API. Removed with #895.
+- `canvas-culling`: only `sprites.tscn`/`y_sort.tscn`, no `test_*`; PERFORMANCE #620. Removed with #895.
 - Count by origin/main: 116 feature rows.
 
 ## Wiki guides without a folder
-Flow-Graph-Editor, Folder-Colors, Property-Filter, Keep-Comments-YAML, INI-Dock, Data-Grid, Data-Formats-Tree-Model (Video-* pages are moved stubs). Recommendation: list them as "no unit-test project" (editor UI or covered by another row, e.g. Data-Grid by data-table-grid, INI-Dock by ini) so "every feature has a sample" stays checkable.
+Flow-Graph-Editor, Folder-Colors, Property-Filter, Keep-Comments-YAML, INI-Dock, Data-Grid, Data-Formats-Tree-Model (Video-* pages are moved stubs). Recommendation: list them as "no project" (editor UI or covered by another row, e.g. Data-Grid by data-table-grid, INI-Dock by ini) so "every feature has a sample" stays checkable.
 
 ## Open Questions
 - `cfg`: no CFG guide page, only Class-CFG; no own issue, #612 is shared. Recommendation: guide `cfg` (format class like ini/json), write the wiki guide in its batch, keep #612.

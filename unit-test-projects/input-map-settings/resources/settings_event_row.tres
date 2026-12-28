@@ -1,6 +1,0 @@
-[gd_resource type="InputMapSettingEvent" format=3]
-
-[resource]
-action = &"jump"
-device = 2
-input = "B"

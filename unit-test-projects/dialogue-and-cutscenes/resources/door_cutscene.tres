@@ -1,5 +1,0 @@
-[gd_resource type="Cutscene" format=3]
-
-[resource]
-scene_path = "res://packed-scenes/door.tscn"
-animation = &"open"

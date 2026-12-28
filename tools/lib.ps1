@@ -3,37 +3,6 @@
 
 $script:RepoRoot = Split-Path -Parent $PSScriptRoot
 
-function Get-TreeHash([string]$Dir) {
-    # One hash over relative paths and contents (line endings ignored), so a changed, added or removed file shows.
-    $base = (Resolve-Path $Dir).Path.TrimEnd('\', '/')
-    $sha = [System.Security.Cryptography.SHA256]::Create()
-    $files = Get-ChildItem -Path $base -Recurse -File | Sort-Object { $_.FullName.Substring($base.Length).Replace('\', '/') }
-    foreach ($file in $files) {
-        $relative = $file.FullName.Substring($base.Length).Replace('\', '/')
-        $text = [IO.File]::ReadAllText($file.FullName).Replace("`r`n", "`n")
-        $bytes = [Text.Encoding]::UTF8.GetBytes("$relative`n$text`n")
-        [void]$sha.TransformBlock($bytes, 0, $bytes.Length, $null, 0)
-    }
-    [void]$sha.TransformFinalBlock([byte[]]@(), 0, 0)
-    return ([BitConverter]::ToString($sha.Hash)).Replace('-', '').ToLowerInvariant()
-}
-
-function Get-FeatureIssues([string]$ProjectDir) {
-    # feature.cfg: [feature] issues=[15, 71, 189]
-    $cfg = Join-Path $ProjectDir 'feature.cfg'
-    if (-not (Test-Path $cfg)) { return @() }
-    $text = [IO.File]::ReadAllText($cfg)
-    $match = [regex]::Match($text, '(?m)^\s*issues\s*=\s*\[([^\]]*)\]')
-    if (-not $match.Success) { return @() }
-    return @($match.Groups[1].Value -split '[,\s]+' | Where-Object { $_ -match '^\d+$' } | ForEach-Object { [int]$_ })
-}
-
-function Get-UnitTestProjects {
-    $root = Join-Path $script:RepoRoot 'unit-test-projects'
-    if (-not (Test-Path $root)) { return @() }
-    return @(Get-ChildItem -Path $root -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'feature.cfg') })
-}
-
 function Get-GuideFolders {
     $root = Join-Path $script:RepoRoot 'minimal-test-projects'
     if (-not (Test-Path $root)) { return @() }

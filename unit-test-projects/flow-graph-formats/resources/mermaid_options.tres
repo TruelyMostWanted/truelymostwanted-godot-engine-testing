@@ -1,5 +1,0 @@
-[gd_resource type="FlowGraphMermaidOptions" format=3]
-
-[resource]
-direction = 1
-draw_data_connections = false

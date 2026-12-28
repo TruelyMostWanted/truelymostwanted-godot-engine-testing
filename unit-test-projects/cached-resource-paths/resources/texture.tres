@@ -1,6 +1,0 @@
-[gd_resource type="GradientTexture1D" load_steps=2 format=3]
-
-[sub_resource type="Gradient" id="Gradient_sample"]
-
-[resource]
-gradient = SubResource("Gradient_sample")

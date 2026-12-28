@@ -1,5 +1,0 @@
-[gd_resource type="TileMapPathGraphOptions" format=3]
-
-[resource]
-blocked_data_layer = "blocked"
-cost_data_layer = "cost"

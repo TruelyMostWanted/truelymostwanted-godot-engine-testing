@@ -1,5 +1,0 @@
-[gd_resource type="PCKPackage" format=3]
-
-[resource]
-files = [{"destination_path": "icon.svg", "source": "res://icon.svg"}, {"destination_path": "dlc/readme.txt", "data": PackedByteArray(104, 105)}, {"destination_path": "dlc/settings.cfg", "source": "user://dlc_settings.cfg"}]
-removals = PackedStringArray("old/unused.png")

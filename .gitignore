@@ -23,6 +23,4 @@ obj/
 *.DotSettings.user
 
 # Test translations of the language settings checks (binary, made from .tres in a clean project)
-!unit-test-projects/language-settings/resources/*.translation
 !minimal-test-projects/language-settings/resources/*.translation
-!unit-test-projects/locale-channels/resources/*.translation

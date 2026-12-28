@@ -1,7 +1,0 @@
-[gd_resource type="AccessibilityColorScheme" format=3]
-
-[resource]
-text_color = Color(1, 0.95, 0.3, 1)
-focus_color = Color(0.3, 0.8, 1, 1)
-surface_color = Color(0.05, 0.05, 0.08, 1)
-border_width = 3

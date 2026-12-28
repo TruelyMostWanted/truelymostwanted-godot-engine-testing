@@ -1,5 +1,5 @@
 extends Node
-## Example of rows in a native C++ class: ShopItemNative from the GDExtension in unit-test-projects/load-rows-into-your-own-classes/native/
+## Example of rows in a native C++ class: ShopItemNative from the GDExtension in load-rows-into-your-own-classes/native/
 ## (build steps: its README.md). Not run by the runner: the guides project does not load that extension.
 ## Wiki: https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/User-Class-Rows
 

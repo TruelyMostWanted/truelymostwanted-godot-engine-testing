@@ -1,4 +1,0 @@
-[
-	{ "id": "strike", "title": "Strike", "needs": ["charge"] },
-	{ "id": "charge", "title": "Charge", "needs": ["strike"] }
-]
