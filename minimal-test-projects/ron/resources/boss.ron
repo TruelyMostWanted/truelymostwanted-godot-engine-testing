@@ -1,0 +1,6 @@
+#![enable(unwrap_newtypes)]
+(
+    name: "Dragon",
+    hp: 500,
+    reward: 200,
+)

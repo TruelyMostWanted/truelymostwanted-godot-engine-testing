@@ -1,0 +1,40 @@
+# Checks the example minimal-test-projects/ron with a real Rust program (engine #3192): the files the game loads are what
+# Rust writes, and Rust reads the files the game is expected to save. The engine is not started here.
+# Started by hand, or by a push that changes the folder of the example.
+name: RON with Rust
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - minimal-test-projects/ron/**
+      - .github/workflows/ron-rust.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ron-rust-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04 # Cargo is in the image.
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: minimal-test-projects/ron/rust
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the Rust program
+        run: cargo build
+
+      - name: Compare the files the game loads with what Rust writes
+        run: |
+          cargo run --quiet -- write "$RUNNER_TEMP/from_rust"
+          diff "$RUNNER_TEMP/from_rust/enemies.ron" ../resources/enemies.ron
+          diff "$RUNNER_TEMP/from_rust/boss.ron" ../resources/boss.ron
+
+      - name: Read the files the game is expected to save
+        run: cargo run --quiet -- check expected_from_game

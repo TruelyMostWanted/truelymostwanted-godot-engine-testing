@@ -1,0 +1,43 @@
+[
+    Enemy(
+        name: "Orc",
+        hp: 15,
+        speed: 2.0,
+        state: Up,
+        attack: Fire(5),
+        armor: Some(3),
+        pet: None,
+        rank: 'A',
+        position: (4, 2),
+        weak_to: [
+            Ice,
+            Fire,
+        ],
+        loot: {
+            10: "Coin",
+            50: "Axe",
+        },
+        id: 340282366920938463463374607431768211455,
+    ),
+    Enemy(
+        name: "Goblin",
+        hp: 7,
+        speed: 1.5,
+        state: MoveLeft,
+        attack: Ice(
+            damage: 2,
+            seconds: 0.5,
+        ),
+        armor: Some(1),
+        pet: Some("Wolf"),
+        rank: 'C',
+        position: (-3, 8),
+        weak_to: [
+            Fire,
+        ],
+        loot: {
+            5: "Coin",
+        },
+        id: 7,
+    ),
+]
