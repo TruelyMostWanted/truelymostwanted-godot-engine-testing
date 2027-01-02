@@ -1,0 +1,4 @@
+[gd_resource type="VehicleWheelData" format=3]
+
+[resource]
+wheel_friction_slip = 0.9

@@ -161,6 +161,7 @@ One folder per wiki guide, in `minimal-test-projects/`. Before #384 (engine), th
 | `seeds/` | [Seeds](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Seeds) | #11 |
 | `settings-servers/` | [Settings-Servers](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Settings-Servers) | #15, #189 |
 | `shadow-settings/` | [Shadow-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Shadow-Settings) | #23 |
+| `shared-vehicle-tuning/` | [Shared-Vehicle-Tuning](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Shared-Vehicle-Tuning) | #3337 |
 | `simple-resource-formats/` | [Simple-Resource-Formats](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Simple-Resource-Formats) | #35 |
 | `skill-trees-quests-and-recipes/` | [Skill-Trees-Quests-And-Recipes](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Skill-Trees-Quests-And-Recipes) | #960 |
 | `sprite-sheet/` | [Sprite-Sheet](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Sprite-Sheet) | #50, #51 |

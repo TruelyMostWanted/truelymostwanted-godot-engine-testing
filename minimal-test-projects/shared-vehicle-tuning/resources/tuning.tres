@@ -1,0 +1,9 @@
+[gd_resource type="VehicleData" format=3]
+
+[ext_resource type="VehicleWheelData" path="res://shared-vehicle-tuning/resources/rear.tres" id="1"]
+
+[sub_resource type="VehicleWheelData" id="all"]
+
+[resource]
+wheels = SubResource("all")
+rear_wheels = ExtResource("1")
