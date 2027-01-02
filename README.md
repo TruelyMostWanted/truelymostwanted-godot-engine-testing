@@ -97,6 +97,7 @@ One folder per wiki guide, in `minimal-test-projects/`. Before #384 (engine), th
 | `background-data-files/` | [Background-Data-Files](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Background-Data-Files) | #919 |
 | `binary-layout-module/` | [Binary-Layout](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Binary-Layout) | #859, #860 |
 | `bit-flags/` | [Bit-Flags](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Bit-Flags) | #946 |
+| `bson/` | [BSON](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/BSON) | #3221 |
 | `cached-resource-paths/` | [Cached-Resource-Paths](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Cached-Resource-Paths) | #1, #37 |
 | `camera-3d-settings/` | [Camera-3D-Settings](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Camera-3D-Settings) | #28 |
 | `charts/` | [Charts](https://github.com/TruelyMostWanted/truelymostwanted-godot-engine/wiki/Charts) | #937 |
