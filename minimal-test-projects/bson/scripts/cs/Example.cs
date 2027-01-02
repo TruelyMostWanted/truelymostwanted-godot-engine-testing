@@ -211,6 +211,15 @@ public partial class Example : HBoxContainer
         BsonSerializer.SerializeToFile(path: Folder + "values.bson", value: ids);
         var loaded = BsonDeserializer.DeserializeFromFile(path: Folder + "values.bson", type: new Godot.Collections.Array()).AsGodotArray();
         ShowLine($"Saved {ids}, loaded {loaded}, the same: {ids.RecursiveEqual(other: loaded)}");
+        // A `value` that holds a Dictionary is a field of its own: the records stay records.
+        var wrapped = new Godot.Collections.Array
+        {
+            new Godot.Collections.Dictionary { ["value"] = 5 },
+            new Godot.Collections.Dictionary { ["value"] = new Godot.Collections.Dictionary { ["a"] = 1 } },
+        };
+        BsonSerializer.SerializeToFile(path: Folder + "values.bson", value: wrapped);
+        loaded = BsonDeserializer.DeserializeFromFile(path: Folder + "values.bson", type: new Godot.Collections.Array()).AsGodotArray();
+        ShowLine($"Saved {wrapped}, loaded {loaded}, the same: {wrapped.RecursiveEqual(other: loaded)}");
         var mixed = new Godot.Collections.Array { 5, new Godot.Collections.Dictionary { ["hp"] = 15 } };
         ShowResult("A record among them", BsonSerializer.TrySerializeToFile(path: Folder + "mixed.bson", value: mixed));
         ShowLine($"A file was written: {FileAccess.FileExists(path: Folder + "mixed.bson")}");

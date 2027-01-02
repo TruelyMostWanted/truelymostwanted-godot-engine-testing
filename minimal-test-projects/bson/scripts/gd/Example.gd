@@ -156,7 +156,9 @@ func load_empty_file() -> void:
 
 func save_plain_values() -> void:
 	var ids := [{ "$oid": "65a1f0c2e4b0a1b2c3d40001" }, { "$oid": "65a1f0c2e4b0a1b2c3d40002" }, { "$oid": "65a1f0c2e4b0a1b2c3d40003" }]
-	for values: Array in [[5, 7], ids]:
+	# A `value` that holds a Dictionary is a field of its own: the records stay records.
+	var wrapped := [{ "value": 5 }, { "value": { "a": 1 } }]
+	for values: Array in [[5, 7], ids, wrapped]:
 		BSONSerializer.serialize_to_file(FOLDER + "values.bson", values)
 		var loaded: Array = BSONDeserializer.deserialize_from_file(FOLDER + "values.bson", [])
 		show_line("Saved %s, loaded %s, the same: %s" % [values, loaded, values == loaded])

@@ -1,8 +1,9 @@
 """The other program of the BSON example: pymongo, the Python driver of MongoDB (pip install pymongo).
 
 python bson_files.py write             writes ../resources/players.bson and lookalike.bson, the files that come with the game
-python bson_files.py check <folder>    reads player.bson and players.bson, which the game saved there, and writes my_file.bson
-                                       for the button "Load my own file". The button "Open the folder" shows the folder.
+python bson_files.py check <folder>    reads player.bson, players.bson and players_class.bson, which the game saved there, and
+                                       writes my_file.bson for the button "Load my own file". The button "Open the folder"
+                                       shows the folder.
 """
 
 import sys
@@ -39,8 +40,9 @@ def check(folder):
     for name, value in bson.decode((folder / "player.bson").read_bytes()).items():
         print(f"{name}: {type(value).__name__} {value!r}"[:100])
     before = bson.decode_all((RESOURCES / "players.bson").read_bytes())
-    after = bson.decode_all((folder / "players.bson").read_bytes())
-    print(f"{len(after)} players, changed: {[new for old, new in zip(before, after) if old != new]}")
+    for name in ("players.bson", "players_class.bson"):
+        after = bson.decode_all((folder / name).read_bytes())
+        print(f"{name}: {len(after)} players, changed: {[new for old, new in zip(before, after) if old != new]}")
     (folder / "my_file.bson").write_bytes(b"".join(bson.encode(make_player(number)) for number in range(1, 4)))
     print("Wrote my_file.bson with 3 players.")
 
